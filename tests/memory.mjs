@@ -1,0 +1,52 @@
+import {_electron as electron} from 'playwright';
+import {mkdtemp,readFile,writeFile,mkdir} from 'node:fs/promises';
+import {join,resolve} from 'node:path';
+import {tmpdir} from 'node:os';
+import assert from 'node:assert/strict';
+import {createState} from '../src/domain.mjs';
+const dir=await mkdtemp(join(tmpdir(),'ideadrop-memory-'));
+const env={...process.env,IDEADROP_TEST_DATA:dir};delete env.ELECTRON_RUN_AS_NODE;
+const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGLZt6oHAAAA//9KiiBgAAAABklEQVQDAAQuAfnWqewqAAAAAElFTkSuQmCC','base64');
+await writeFile(join(dir,'photo.png'),png);await writeFile(join(dir,'unregistered.png'),png);
+const state=createState();state.settings.spacePages.personal='memory';state.settings.pet=false;
+state.items=[{id:'photo',title:'山间照片',kind:'file',path:join(dir,'missing.jpg'),memory:true,memoryDate:'2025-05-10',created:'2025-05-10T10:00:00Z',tags:'旅行'},{id:'note',title:'旅途笔记',kind:'note',memory:true,created:'2026-10-20T10:00:00Z',body:'隔离测试，不写入用户数据',tags:'旅行'},{id:'plain',title:'尚未归档的想法',kind:'idea',memory:false,created:'2026-10-20T10:00:00Z'}];
+state.items.push({id:'image-ok',title:'有效图片',kind:'file',path:join(dir,'photo.png'),memory:true,memoryDate:'2025-05-11',created:'2025-05-11T10:00:00Z'});
+state.achievements=[{id:'first',title:'迈出第一步',date:'2026-10-21T10:00:00Z'}];
+await writeFile(join(dir,'workbench.json'),JSON.stringify(state));await mkdir('test-results',{recursive:true});
+let app,page;const errors=[];
+async function launch(){app=await electron.launch({args:[resolve('.')],executablePath:process.env.IDEADROP_PACKAGED_EXECUTABLE,env});page=await app.firstWindow();page.setDefaultTimeout(12000);page.on('pageerror',e=>errors.push(e.message));await page.getByRole('heading',{name:'记忆空间',exact:true}).waitFor();await page.context().setOffline(true);}
+async function selectMode(label){await page.getByRole('button',{name:'视图选项',exact:true}).click();await page.getByRole('menuitemradio',{name:label,exact:true}).click();}
+try{
+ await launch();assert.equal(await page.locator('.section-toolbar .segmented').count(),0,'模式选择不占主视觉区域');
+ await page.getByRole('button',{name:'视图选项',exact:true}).waitFor();
+ await page.locator('.memory-scene canvas').waitFor();
+ const canvas=await page.locator('.memory-scene canvas').elementHandle();
+ await page.getByRole('button',{name:'选择记忆：旅途笔记',exact:true}).click();
+ await selectMode('记忆树');await selectMode('记忆球');
+ assert.equal(await page.evaluate(el=>el===document.querySelector('.memory-scene canvas'),canvas),true,'切换保留同一画布');
+ await page.getByRole('complementary',{name:'记忆详情'}).getByRole('heading',{name:'旅途笔记',exact:true}).waitFor();
+ await page.getByLabel('记忆开始日期').fill('2025-05-01');await page.getByLabel('记忆结束日期').fill('2025-05-31');
+ await page.getByRole('button',{name:'选择记忆：山间照片',exact:true}).click();
+ await page.getByRole('status').filter({hasText:'预览不可用'}).waitFor();
+ await page.getByRole('button',{name:'选择记忆：有效图片',exact:true}).click();await page.getByRole('img',{name:'有效图片的预览',exact:true}).waitFor();
+ await assert.rejects(page.evaluate(path=>window.desktop.preview(path),join(dir,'unregistered.png')),/授权|关联/);
+ await page.getByRole('button',{name:'选择记忆：山间照片',exact:true}).click();
+ await page.getByRole('button',{name:'查看原内容',exact:true}).click();await page.getByRole('dialog').getByRole('heading',{name:'山间照片',exact:true}).waitFor();await page.keyboard.press('Escape');
+ await page.getByRole('button',{name:'清除记忆筛选',exact:true}).click();
+ await selectMode('时间宇宙');await page.waitForFunction(()=>getComputedStyle(document.querySelector('.page-content')).opacity==='1');
+ await page.screenshot({path:'test-results/memory-universe.png',fullPage:true});
+ await page.getByRole('button',{name:'视图选项',exact:true}).click();await page.getByRole('menuitem',{name:'缓慢旋转',exact:true}).click();
+ const box=await page.locator('.memory-scene canvas').boundingBox();await page.mouse.move(box.x+box.width/2,box.y+box.height/2);await page.mouse.down();await page.mouse.move(box.x+box.width/2+25,box.y+box.height/2+10,{steps:4});await page.mouse.up();
+ await page.getByRole('button',{name:'视图选项',exact:true}).click();assert.equal(await page.getByRole('menuitem',{name:'缓慢旋转',exact:true}).count(),1,'手动旋转后，菜单也应同步为已暂停');await page.keyboard.press('Escape');
+ await page.getByRole('navigation').getByRole('button',{name:'设置',exact:true}).click();assert.equal(await page.getByLabel('记忆空间视图').inputValue(),'universe');await page.getByLabel('记忆空间视图').selectOption('sphere');
+ await page.getByRole('navigation').getByRole('button',{name:'记忆空间',exact:true}).click();await page.getByRole('button',{name:'视图选项',exact:true}).click();assert.equal(await page.getByRole('menuitemradio',{name:'记忆球',exact:true}).getAttribute('aria-checked'),'true');await page.keyboard.press('Escape');
+ await page.getByRole('navigation').getByRole('button',{name:'日历与时间线',exact:true}).click();await page.getByRole('button',{name:'在记忆空间回顾此日',exact:true}).waitFor();
+ await page.getByRole('navigation').getByRole('button',{name:'记忆空间',exact:true}).click();
+ await page.setViewportSize({width:390,height:844});await page.waitForTimeout(600);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+ await page.screenshot({path:'test-results/memory-mobile.png',fullPage:true});
+ await page.waitForFunction(()=>document.querySelector('.save-status').textContent.includes('已保存在本机'));
+ assert.equal(errors.length,0,errors.join('\n'));
+ await app.evaluate(({app})=>app.exit(0));await launch();await page.getByRole('button',{name:'视图选项',exact:true}).click();assert.equal(await page.getByRole('menuitemradio',{name:'记忆球',exact:true}).getAttribute('aria-checked'),'true');
+ assert.equal(JSON.parse(await readFile(join(dir,'workbench.json'),'utf8')).items.length,4);
+ console.log('PASS: E+D 三投影同画布、安静菜单、选择连续、时间筛选、详情来源、设置同步、离线/窄屏与重启。');
+}finally{await app?.evaluate(({app})=>app.exit(0)).catch(()=>{});}

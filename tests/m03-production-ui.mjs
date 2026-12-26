@@ -1,0 +1,20 @@
+import {chromium} from 'playwright';
+import assert from 'node:assert/strict';
+import {mkdir,writeFile} from 'node:fs/promises';
+import {resolve} from 'node:path';import {fileURLToPath} from 'node:url';
+export async function exerciseM03(p,dir){await mkdir(dir,{recursive:true});let passed=0;const check=(v,s)=>{assert.ok(v,s);passed++;};const errors=[];p.on('pageerror',e=>errors.push(String(e)));p.setDefaultTimeout(9000);
+
+ await p.getByRole('heading',{name:'给想法一个落脚点。',exact:true}).waitFor();const nav=p.locator('nav[aria-label="个人工作区导航"]');
+ if(await nav.getByRole('button',{name:'展开侧边栏',exact:true}).count())await nav.getByRole('button',{name:'展开侧边栏',exact:true}).click();await p.waitForTimeout(700);
+ const sample=()=>nav.locator('.sidebar-label').first().evaluate(el=>({x:new DOMMatrix(getComputedStyle(el).transform).m41,opacity:Number(getComputedStyle(el).opacity),hidden:el.classList.contains('sr-only')}));
+ await nav.getByRole('button',{name:'折叠侧边栏',exact:true}).click();await p.waitForTimeout(600);let end=await sample();check(Math.abs(end.x+8)<.05&&end.opacity===0&&end.hidden,'正式收起终点必须是已交付A的-8px/透明0，而不是旧-2px');
+ await nav.getByRole('button',{name:'展开侧边栏',exact:true}).click();await p.waitForTimeout(150);const mid=await sample();check(mid.x>-8&&mid.x<0&&mid.opacity>0&&mid.opacity<1,'系统reduce下真实标签仍有A的移动和透明度过程');await p.waitForTimeout(550);end=await sample();check(Math.abs(end.x)<.05&&end.opacity===1&&!end.hidden,'展开准确到位且不残留sr-only');
+ const geometry=await nav.locator('.sidebar-item-wrap').first().evaluate(el=>{const i=el.querySelector('.sidebar-icon').getBoundingClientRect(),t=el.querySelector('.sidebar-label').getBoundingClientRect();return {gap:t.left-i.right,height:el.getBoundingClientRect().height};});check(geometry.gap===12&&geometry.height===40,'保持真实图标、文字间距和行高');
+ for(let i=0;i<4;i++){await nav.getByRole('button',{name:'折叠侧边栏',exact:true}).click();await p.waitForTimeout(80);await nav.getByRole('button',{name:'展开侧边栏',exact:true}).click();await p.waitForTimeout(90);}await p.waitForTimeout(650);end=await sample();check(end.opacity===1&&!end.hidden&&Math.abs(end.x)<.05,'快速反向后最终状态正确');
+ await nav.getByRole('button',{name:'项目',exact:true}).press('Enter');await p.getByRole('heading',{name:'项目',exact:true}).waitFor();check(await nav.getByRole('button',{name:'项目',exact:true}).getAttribute('aria-current')==='page','键盘导航和选中同步');
+ await nav.getByRole('button',{name:'折叠侧边栏',exact:true}).click();await p.waitForTimeout(650);await nav.getByRole('button',{name:'想法与笔记',exact:true}).hover();await nav.getByRole('tooltip').waitFor();check(await nav.getByRole('tooltip').innerText()==='想法与笔记','原生产Tooltip保留');await p.mouse.move(700,100);check(await nav.getByRole('tooltip').count()===0,'原Tooltip退出无残留，不冒充候选平滑退出');
+ await p.screenshot({path:dir+'/production-collapsed.png'});await nav.getByRole('button',{name:'展开侧边栏',exact:true}).click();await p.waitForTimeout(650);await p.screenshot({path:dir+'/production-expanded.png'});
+ await p.setViewportSize({width:390,height:844});await p.getByRole('button',{name:'打开侧边栏',exact:true}).click();await p.waitForTimeout(600);check(await nav.getAttribute('aria-hidden')==='false','手机抽屉可打开');await nav.getByRole('button',{name:'待办',exact:true}).press('Enter');await p.getByRole('heading',{name:'待办',exact:true}).waitFor();check(await nav.getAttribute('aria-hidden')==='true','手机导航后正常关闭');check(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'手机无横向溢出');check(errors.length===0,errors.join('\n'));
+ const report={passed,failed:0,mid,geometry,errors};await writeFile(dir+'/production-ui.json',JSON.stringify(report,null,2));return report;
+}
+if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){const browser=await chromium.launch({executablePath:'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',headless:true});try{const p=await browser.newPage({viewport:{width:1440,height:1000},reducedMotion:'reduce'});await p.goto('http://127.0.0.1:5177/');const r=await exerciseM03(p,'test-results/e01-m03-final/browser');console.log('PASS M03 A生产浏览器：'+r.passed+'项断言');}finally{await browser.close();}}

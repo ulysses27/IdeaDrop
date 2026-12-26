@@ -1,0 +1,32 @@
+import {chromium} from 'playwright';
+import assert from 'node:assert/strict';
+import {mkdir,writeFile} from 'node:fs/promises';
+import {emptyV2} from '../src/motion-lab/modelV2.ts';
+import {registerProjectCatalog} from '../src/motion-lab/catalogOperations.ts';
+import {connect2DProject} from '../src/motion-lab/designOperations.ts';
+import {v2Key} from '../src/motion-lab/repositoryV2.ts';
+const dir='test-results/e01-m03';await mkdir(dir,{recursive:true});
+const browser=await chromium.launch({executablePath:'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',headless:true});
+const context=await browser.newContext({viewport:{width:1520,height:1080},reducedMotion:'reduce'}),p=await context.newPage();p.setDefaultTimeout(7000);
+const errors=[];p.on('pageerror',e=>errors.push(String(e)));let passed=0;const check=(v,message)=>{assert.ok(v,message);passed++;};
+const read=()=>p.evaluate(key=>JSON.parse(localStorage.getItem(key)),v2Key);
+try{
+ await p.goto('http://127.0.0.1:5177/motion-lab.html');await p.evaluate(({key,data})=>localStorage.setItem(key,JSON.stringify(data)),{key:v2Key,data:connect2DProject(registerProjectCatalog(emptyV2()),'project:M03')});
+ await p.goto('http://127.0.0.1:5177/motion-lab.html#view=design&kind=project&id=project%3AM03');await p.reload();
+ await p.getByRole('heading',{name:'M03 展开与提示体验',exact:true}).waitFor();const scene=p.getByRole('region',{name:'M03候选交互体验'});
+ check(await scene.locator('.m03-scene').evaluate(el=>{const box=el.getBoundingClientRect(),nav=el.querySelector('nav').getBoundingClientRect();return nav.top>=box.top&&nav.bottom<=box.bottom&&nav.left>=box.left;}),'隔离侧栏不继承生产页顶部偏移或被体验框裁切');
+ await p.getByRole('button',{name:'准备三套 M03 候选（仅新增）',exact:true}).click();await p.getByText('三套候选已准备，均未确认、未交付、未集成。',{exact:true}).waitFor();let data=await read();check(data.schemes.length===3&&data.revisions.length===3,'候选一次保存三套，未伪造历史');check(data.confirmations.length===0&&(data.deliveries?.length??0)===0,'候选未确认未交付');
+ await p.getByRole('button',{name:'准备三套 M03 候选（仅新增）',exact:true}).click();check((await read()).revisions.length===3,'重复准备不重复写历史');
+ for(const id of ['A','B','C']){await p.getByRole('button',{name:'体验候选 '+id,exact:true}).click();await p.waitForTimeout(60);check((await p.getByLabel('二维当前方案',{exact:true}).inputValue())===(await read()).schemes.find(s=>s.name.startsWith('[M03-'+id+']')).id,'候选加载明确V2方案 '+id);}
+ await p.getByRole('button',{name:'体验候选 B',exact:true}).click();
+ await scene.getByRole('button',{name:'收起体验侧栏',exact:true}).click();await p.waitForTimeout(100);check(Number(await scene.locator('[data-m03-width]').getAttribute('data-m03-width'))<240,'收起宽度有中间过程，系统reduce不关闭实验');
+ const before=JSON.parse(await scene.locator('[data-m03-frame]').first().getAttribute('data-m03-frame'));await scene.getByRole('button',{name:'展开体验侧栏',exact:true}).click();const after=JSON.parse(await scene.locator('[data-m03-frame]').first().getAttribute('data-m03-frame'));check(Math.abs(before.x-after.x)<4,'快速反向没有回起点跳变');await p.waitForTimeout(1200);check(Number(await scene.locator('[data-m03-width]').getAttribute('data-m03-width'))===240,'展开终点准确');
+ const bounds=await scene.locator('.m03-live-row').first().evaluate(row=>{const icon=row.querySelector('.sidebar-icon').getBoundingClientRect(),text=row.querySelector('.sidebar-label').getBoundingClientRect();return {gap:text.left-icon.right,height:row.getBoundingClientRect().height};});check(Math.abs(bounds.gap-12)<1&&bounds.height===40,'真实图标文字保持12px空隙及40px行高');
+ await scene.getByRole('button',{name:'收起体验侧栏',exact:true}).click();await p.waitForTimeout(1200);const button=scene.getByRole('button',{name:'想法与笔记',exact:true});await button.hover();await p.waitForTimeout(400);check(await scene.getByRole('tooltip').count()===1,'折叠悬停显示候选提示');await p.mouse.move(10,10);await p.waitForTimeout(80);check(await scene.getByRole('tooltip').count()===1,'提示退出有过程');await p.waitForTimeout(350);check(await scene.getByRole('tooltip').count()===0,'提示退出后无残留');
+ await button.focus();await p.waitForTimeout(300);check(await scene.getByRole('tooltip').count()===1,'键盘焦点也显示提示');await button.press('Escape');await p.waitForTimeout(300);check(await scene.getByRole('tooltip').count()===0,'Escape退出提示');await button.press('Enter');check(await scene.getByText('体验页面：想法与笔记',{exact:true}).isVisible(),'真实按钮键盘导航回调有效且局限实验');
+ await p.getByRole('button',{name:'二维真实组件预览',exact:true}).click();check(await p.locator('[data-g2d-lane="A"] .g2d-real-label .sidebar-label').count()===1&&await p.locator('[data-g2d-lane="B"] .g2d-real-label .sidebar-label').count()===3,'真实三层预览分别保留基准1项与候选3项');await p.getByRole('button',{name:'二维简化组件预览',exact:true}).click();check(await p.locator('[data-g2d-layer="1"]').count()===2,'简化预览可用');await p.getByRole('button',{name:'二维抽象效果预览',exact:true}).click();check(await p.locator('[data-g2d-layer="0"]').count()===2,'抽象预览可用');
+ await p.getByLabel('起点X（px）',{exact:true}).fill('-18');await p.getByRole('button',{name:'保存二维新版本',exact:true}).click();await p.getByText('已保存二维版本 R2',{exact:true}).waitFor();const saved=(await read()).revisions.at(-1);check(saved.parameters.from.x===-18,'参数真实存入追加版本');await p.reload();check(await p.getByLabel('起点X（px）',{exact:true}).inputValue()==='-18','刷新参数和方案恢复');
+ await scene.getByRole('button',{name:'窄屏演练',exact:true}).click();check(await scene.getByRole('button',{name:'打开体验抽屉',exact:true}).isVisible(),'窄屏入口可用');await scene.getByRole('button',{name:'打开体验抽屉',exact:true}).click();await p.waitForTimeout(600);await scene.getByRole('navigation',{name:'体验抽屉导航',exact:true}).getByRole('button',{name:'项目',exact:true}).press('Enter');check(await scene.getByRole('button',{name:'打开体验抽屉',exact:true}).getAttribute('aria-expanded')==='false','窄屏导航后关闭抽屉');
+ await p.setViewportSize({width:390,height:844});check(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'手机页面不溢出');await scene.screenshot({path:dir+'/candidate-mobile.png'});await p.setViewportSize({width:1520,height:1080});await scene.getByRole('button',{name:'桌面演练',exact:true}).click();if(await scene.getByRole('button',{name:'展开体验侧栏',exact:true}).count())await scene.getByRole('button',{name:'展开体验侧栏',exact:true}).click();await p.waitForTimeout(1200);await scene.screenshot({path:dir+'/candidate-scene.png'});check(errors.length===0,errors.join('\n'));
+ await writeFile(dir+'/ui-result.json',JSON.stringify({passed,failed:0,errors,storage:'隔离浏览器上下文',systemReducedMotion:'reduce'},null,2));console.log('PASS M03候选浏览器：'+passed+'项断言');
+}finally{await browser.close();}

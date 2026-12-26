@@ -1,0 +1,9 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {defaults,mergeLayout,insertAt,packLayout,columnsFor,acceptDrop,edgeScrollSpeed} from '../src/layout/model.mjs';
+test('插入移位不交换，源数组保持不变',()=>{const items=defaults().items;const next=insertAt(items,'ai-a',3);assert.deepEqual(next.map(i=>i.id),['ai-b','ai-c','members','ai-a','inbox','recent']);assert.equal(items[0].id,'ai-a');});
+test('新增模块合并不覆盖顺序，非法尺寸修复并保留1x2',()=>{const base=defaults();const old={...base,items:[{...base.items[3]},{...base.items[1],size:'9x9'}]};const n=mergeLayout(old,base);assert.deepEqual(n.items.map(i=>i.id),['members','ai-b','ai-a','ai-c','inbox','recent']);assert.equal(n.items[0].size,'1x2');assert.equal(n.items[1].size,'1x1');});
+test('四种断点布局没有重叠且窄屏不改保存尺寸',()=>{for(const [width,count]of[[1440,4],[1024,3],[768,2],[600,1]]){assert.equal(columnsFor(width),count);const layout=defaults();const cells=packLayout(layout.items,count);const used=new Set();for(const p of Object.values(cells)){assert.ok(p.x+p.w<=count);for(let x=p.x;x<p.x+p.w;x++)for(let y=p.y;y<p.y+p.h;y++){assert.ok(!used.has(x+':'+y));used.add(x+':'+y);}}assert.equal(layout.items[3].size,'1x2');}});
+test('未知版本/畸形布局回默认，重复ID去重',()=>{assert.deepEqual(mergeLayout({version:999},defaults()).items,defaults().items);const base=defaults();assert.equal(mergeLayout({...base,items:[base.items[0],base.items[0]]},base).items.length,6);});
+test('大模块不能吸附到小空洞，外部无效，合法插入能让位',()=>{assert.equal(acceptDrop({w:2,h:2},{w:1,h:1,kind:'hole'}),false);assert.equal(acceptDrop({w:2,h:2},{w:1,h:1,kind:'insert'}),true);assert.equal(acceptDrop({w:1,h:1},null),false);});
+test('自动滚动速度在视口外也不得超过每帧12像素',()=>{assert.equal(edgeScrollSpeed(-100,900,80,12),-12);assert.equal(edgeScrollSpeed(1000,900,80,12),12);assert.equal(edgeScrollSpeed(40,900,80,12),-6);assert.equal(edgeScrollSpeed(450,900,80,12),0);});

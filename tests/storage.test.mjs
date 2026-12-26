@@ -1,0 +1,10 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdtemp,readFile,writeFile,rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {createRequire} from 'node:module';
+import {createState,validateState} from '../src/domain.mjs';
+const {Storage}=createRequire(import.meta.url)('../electron/storage.cjs');
+test('连续保存按调用顺序落盘，重开恢复真实数据',async()=>{const dir=await mkdtemp(join(tmpdir(),'ideadrop-'));try{const store=new Storage(dir,validateState,createState);const a=createState();a.items.push({id:'a',kind:'idea',title:'第一条'});const b=structuredClone(a);b.items[0].title='最后保存';await Promise.all([store.save(a),store.save(b)]);const loaded=await new Storage(dir,validateState,createState).load();assert.equal(loaded.items[0].title,'最后保存');assert.equal(JSON.parse(await readFile(join(dir,'workbench.json.bak'),'utf8')).items[0].title,'第一条');}finally{await rm(dir,{recursive:true,force:true});}});
+test('数据损坏使用有效副本且无有效副本时报错',async()=>{const dir=await mkdtemp(join(tmpdir(),'ideadrop-'));try{const store=new Storage(dir,validateState,createState);await store.save(createState());await store.save(createState());await writeFile(join(dir,'workbench.json'),'broken');assert.match((await store.load()).recoveryNotice,/损坏/);await writeFile(join(dir,'workbench.json.bak'),'broken');await assert.rejects(store.load(),/无法读取/);}finally{await rm(dir,{recursive:true,force:true});}});

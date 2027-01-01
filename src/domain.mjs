@@ -17,7 +17,7 @@ export function toggleTodo(state,id){
 export function createState() {
   return {schema:1,items:[],projects:[],runs:[],reviews:[],events:[],relations:[],achievements:[],focus:[],favorites:[],
     members:[{id:'codex',name:'Codex',color:'#a8cfac',path:'',capabilities:{launch:'unverified',input:'unverified',attachment:'unverified',result:'manual'}},{id:'deepseek',name:'DeepSeek',color:'#9bb9f4',path:'',capabilities:{launch:'unverified',input:'unverified',attachment:'unverified',result:'manual'}},{id:'workbuddy',name:'WorkBuddy',color:'#e7b8e7',path:'',capabilities:{launch:'unverified',input:'unverified',attachment:'unverified',result:'manual'}}],
-    settings:{nav:'side',activeSpace:'personal',spacePages:{personal:'home',ai:'console'},view:'mixed',ratio:65,memory:'universe',reduced:false,pet:true,petColor:'#adcdff',retention:30,widgets:['tasks','calendar','recent','focus','favorites'],hidden:[],sizes:{}}};
+    settings:{achievementSound:false,featuredAchievements:[],paletteOpens:0,accent:'default',petSkin:'default',universeBg:'carina',nav:'side',activeSpace:'personal',spacePages:{personal:'home',ai:'console'},view:'mixed',ratio:65,memory:'universe',reduced:false,pet:true,petColor:'#adcdff',retention:30,widgets:['tasks','calendar','recent','focus','favorites'],hidden:[],sizes:{}}};
 }
 export function dispatchTask(state, sourceId, members, instruction) {
   const n=structuredClone(state), source=n.items.find(i=>i.id===sourceId&&!i.deleted);

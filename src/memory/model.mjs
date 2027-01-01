@@ -41,14 +41,26 @@ export function layoutMemory(graph,mode){
     const columns=Math.min(40,Math.ceil(Math.sqrt(members.length*1.5))),rows=Math.ceil(members.length/columns);x=(gi-(gcount-1)/2)*Math.max(4,Math.sqrt(members.length)*.9)+(i%columns-(columns-1)/2)*.7;
     y=3-(Math.floor(i/columns)+1)*1.15;z=Math.sin(i*2.39996)*.65+rows*.02;
    }else if(mode==='sphere'){
-    const phi=Math.acos(1-2*(i+.5)/members.length),theta=(gi+(i*.61803398875)%1)/gcount*Math.PI*2,r=6;
-    x=r*Math.sin(phi)*Math.cos(theta);y=r*Math.cos(phi);z=r*Math.sin(phi)*Math.sin(theta);
+    // 记忆球=标签/项目聚类：每组一个球面簇心（斐波那契分布），同组相邻成簇，与按时间的宇宙区分。
+    const r=7.6,cy=gcount===1?0:1-2*(gi+.5)/gcount,cr=Math.sqrt(Math.max(0,1-cy*cy)),ct=gi*2.399963;
+    const center={x:r*cr*Math.cos(ct),y:r*cy,z:r*cr*Math.sin(ct)};
+    const cap=Math.min(.9,.28*Math.sqrt(members.length)),phi=Math.acos(1-(1-Math.cos(cap))*(i+.5)/members.length),theta=i*2.399963;
+    // 簇心切平面基向量，把簇内螺旋贴回球面附近。
+    const nrm={x:center.x/r,y:center.y/r,z:center.z/r},ref=Math.abs(nrm.y)<.9?{x:0,y:1,z:0}:{x:1,y:0,z:0};
+    let tx=ref.y*nrm.z-ref.z*nrm.y,ty=ref.z*nrm.x-ref.x*nrm.z,tz=ref.x*nrm.y-ref.y*nrm.x;const tl=Math.hypot(tx,ty,tz)||1;tx/=tl;ty/=tl;tz/=tl;
+    const bx=nrm.y*tz-nrm.z*ty,by=nrm.z*tx-nrm.x*tz,bz=nrm.x*ty-nrm.y*tx,off=Math.sin(phi)*r;
+    x=(nrm.x*Math.cos(phi)*r)+(tx*Math.cos(theta)+bx*Math.sin(theta))*off;
+    y=(nrm.y*Math.cos(phi)*r)+(ty*Math.cos(theta)+by*Math.sin(theta))*off;
+    z=(nrm.z*Math.cos(phi)*r)+(tz*Math.cos(theta)+bz*Math.sin(theta))*off;
    }else{
-    const mi=months.indexOf(n.localDate?.slice(0,7)||'未标注日期'),siblings=members.filter(m=>(m.localDate?.slice(0,7)||'未标注日期')===(n.localDate?.slice(0,7)||'未标注日期')),index=siblings.findIndex(m=>m.id===n.id);
-    const a=gi/Math.max(1,gcount)*Math.PI*2,spiral=index*2.399963,spread=Math.sqrt(index)*.58;
-    x=(gcount>1?Math.cos(a)*3.2:0)+Math.cos(spiral)*spread;
-    y=(gcount>1?Math.sin(a)*2.1:0)+Math.sin(spiral)*spread;
-    z=(mi-(months.length-1)/2)*Math.min(4,22/Math.max(1,months.length-1))+(hash(n.id)-.5)*.7;
+    // 时间宇宙=月份星系：每个月一团螺旋星系沿时间轴纵深排布，组别不参与定位（只看时间）。
+    const month=n.localDate?.slice(0,7)||'未标注日期',mi=months.indexOf(month);
+    const siblings=nodes.filter(m=>(m.localDate?.slice(0,7)||'未标注日期')===month),index=siblings.findIndex(m=>m.id===n.id);
+    const spiral=index*2.399963,spread=Math.sqrt(index)*.62,tilt=mi*.7;
+    x=Math.cos(spiral)*spread;
+    y=Math.sin(spiral)*spread*.42;
+    z=(mi-(months.length-1)/2)*Math.min(5,26/Math.max(1,months.length-1))+(hash(n.id)-.5)*.6;
+    const rx=x*Math.cos(tilt)-y*Math.sin(tilt),ry=x*Math.sin(tilt)+y*Math.cos(tilt);x=rx;y=ry;
    }
    points.set(n.id,{x,y,z});
   });

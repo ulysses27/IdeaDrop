@@ -28,3 +28,52 @@
 @media(max-width:800px){.memory-stage-layout{grid-template-columns:minmax(0,1fr)}.app .memory-scene{height:500px}.memory-inspector{max-height:none;padding:20px}.memory-inspector-intro{padding:4px;text-align:left}.memory-inspector-intro>svg{display:none}.memory-chapters{padding-top:12px;display:flex;gap:6px;flex-wrap:wrap}.memory-chapters h3{width:100%}.app .memory-chapters button{width:auto;gap:16px}.memory-date-range{margin-left:0}.memory-ledger-heading>p{display:none}}
 @media(max-width:480px){.memory-filter-bar{gap:6px}.memory-search{width:100%;max-width:none}.memory-search input{width:100%}.memory-date-range{gap:4px;max-width:calc(100% - 34px)}.memory-date-range input{width:120px;padding:6px 2px}.memory-date-range>svg{display:none}.memory-ledger{grid-template-columns:1fr}.app .memory-scene{height:440px;min-height:360px;border-radius:20px}.memory-scene-meta{top:18px;left:18px;font-size:10px}.memory-scene-caption{left:18px;bottom:21px;font-size:11px}.memory-scene-caption>span{max-width:190px;font-size:9px}.memory-options{right:12px;bottom:14px}.memory-empty h2{font-size:18px!important}.memory-empty p{font-size:11px!important}.memory-inspector{border-radius:20px}}
 .app.reduced .memory-explorer *{animation:none!important;transition:none!important}
+
+/* 2027-01-01 记忆空间优化：品牌黄进场景、液态玻璃浮层、类型筛选、详情闭环 */
+.memory-kind-chips{display:flex;gap:6px;flex-wrap:wrap}
+.app .memory-kind-chips button{min-height:36px;padding:6px 13px;border-radius:999px;border:1px solid var(--module-border);background:transparent;font-size:12px;color:var(--module-muted)}
+.memory-kind-chips button i{width:8px;height:8px;border-radius:50%;display:inline-block}
+.app .memory-kind-chips button:hover{background:var(--module-hover)}
+.app .memory-kind-chips button.active{background:#171717;color:#fff;border-color:#171717}
+.app .memory-clear{min-height:36px;padding:6px 12px;border-radius:999px;font-size:12px;background:transparent}
+.memory-search .icon{margin-left:auto}
+.memory-date-range input[aria-invalid=true]{border-color:#d66!important;background:#d661!important}
+.memory-feedback-error{color:#b3402a}
+.app .memory-scene{border-radius:20px;background:radial-gradient(ellipse at 50% 42%,#2e3138 0,#1d1f24 48%,#141519 88%)}
+.memory-scene.is-failed{height:300px;min-height:260px}
+.memory-scene-meta,.memory-scene-caption{background:#ffffff0d;border:1px solid #ffffff14;border-radius:999px;padding:7px 13px;backdrop-filter:blur(14px) saturate(1.3);box-shadow:inset 0 1px 0 #ffffff1a}
+.memory-scene-caption{border-radius:14px}
+.memory-status-light{background:var(--yellow,#f1fa00);box-shadow:0 0 12px #f1fa0090}
+.memory-mode-switch{position:absolute;top:18px;right:18px;z-index:4;display:flex;gap:3px;padding:4px;border-radius:999px;background:#ffffff10;border:1px solid #ffffff1c;backdrop-filter:blur(16px) saturate(1.35);box-shadow:inset 0 1px 0 #ffffff22}
+.app .memory-mode-switch button{min-height:36px;padding:6px 15px;border:0;border-radius:999px;background:transparent;color:#c9cdd4;font-size:12px;transition:background .25s cubic-bezier(.34,1.4,.4,1),color .2s,transform .15s}
+.app .memory-mode-switch button:active{transform:scale(.96)}
+.app .memory-mode-switch button.active{background:var(--yellow,#f1fa00);color:#171717;font-weight:600}
+.memory-tip{position:absolute;z-index:6;pointer-events:none;max-width:220px;padding:7px 11px;border-radius:10px;background:#101114d9;border:1px solid #ffffff22;color:#f2f3ee;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;backdrop-filter:blur(12px)}
+.memory-options-panel{background:#22242bd9;backdrop-filter:blur(18px) saturate(1.3)}
+.app .memory-empty button{background:var(--yellow,#f1fa00);color:#171717;border-color:transparent;font-weight:600;min-height:44px;padding:10px 18px;border-radius:999px}
+.app .memory-empty button:hover{background:#e2ec00}
+.memory-inspector{border-radius:20px;border:1px solid var(--module-border)}
+.memory-type-badge{width:28px;height:28px;border-radius:9px;display:grid;place-items:center;color:#171717}
+.memory-tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+.app .memory-tags button{min-height:30px;padding:3px 10px;border-radius:999px;font-size:11px;background:var(--module-hover);border:0}
+.memory-expand{align-self:flex-start;margin:-12px 0 14px}
+.memory-related{margin:4px 0 16px;display:flex;flex-direction:column;gap:4px}
+.memory-related h3{font-size:11px;color:var(--module-muted);font-weight:400;margin:0 0 4px}
+.app .memory-related button{justify-content:flex-start;min-height:38px;padding:7px 10px;border:0;background:transparent;border-radius:10px;font-size:12px;text-align:left}
+.app .memory-related button:hover{background:var(--module-hover)}
+.memory-related button i{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.memory-inspector-actions{flex-direction:row;flex-wrap:wrap}
+.memory-inspector-actions>button{min-height:42px;padding:9px 14px;border-radius:999px}
+.memory-inspector-actions>button:first-child{background:#171717;color:#fff;border-color:#171717}
+.memory-remove{color:#b3402a}
+.app .memory-intro-create{margin-top:16px;min-height:42px;padding:9px 16px;border-radius:999px;background:var(--yellow,#f1fa00);border-color:transparent;color:#171717;font-weight:600}
+.memory-ledger-heading .memory-ledger-add{margin-left:auto;width:40px;height:40px;border-radius:50%;padding:0;background:var(--yellow,#f1fa00);border-color:transparent;color:#171717}
+.memory-ledger-heading p{margin-left:12px}
+.app .memory-ledger-item{border-radius:14px;transition:background .25s,border-color .25s,transform .18s cubic-bezier(.34,1.4,.4,1)}
+.app .memory-ledger-item:hover{transform:translateY(-2px)}
+.app .memory-ledger-item:active{transform:scale(.985)}
+.memory-ledger-item.is-selected{border-color:#c9d400;box-shadow:0 0 0 1px #c9d40066}
+.memory-ledger-empty{display:flex;flex-direction:column;align-items:center;gap:10px;padding:34px 20px;text-align:center;background:var(--module-bg);border:1px dashed var(--module-border);border-radius:16px}
+.memory-ledger-empty p{font-size:12px;margin:0;max-width:380px}
+@media(max-width:800px){.memory-mode-switch{top:12px;right:12px}.app .memory-mode-switch button{padding:6px 11px;min-height:40px}.memory-scene-meta{display:none}.memory-kind-chips{order:3;width:100%}.memory-ledger-heading p{display:none}}
+@media(prefers-reduced-motion:reduce){.memory-explorer *{animation:none!important;transition:none!important}}

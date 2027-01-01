@@ -5,4 +5,5 @@ import './platform';
 import './style.css';
 import './modular.css';
 import './visual.css';
+import './improvements.css';
 createRoot(document.getElementById('root')!).render(<React.StrictMode><App/></React.StrictMode>);

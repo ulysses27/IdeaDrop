@@ -1,0 +1,263 @@
+/* 2027-01-01 优化：思源式分组导航 / LobeHub 工牌卡 / 校验 / 成就规则（配色保留灰底+荧光黄） */
+.sidebar-nav-group{display:flex;flex-direction:column;gap:2px;margin-bottom:10px;position:relative}
+.sidebar-nav-group::before{content:'';position:absolute;left:19px;top:26px;bottom:6px;width:1px;background:var(--module-border);opacity:.7}
+.sidebar-group-label{font-size:10px;letter-spacing:.14em;color:var(--module-muted);padding:6px 10px 3px;font-weight:600}
+.sidebar-group-divider{display:block;height:1px;background:var(--module-border);margin:8px 10px}
+.modular-sidebar.is-collapsed .sidebar-nav-group::before{display:none}
+.modular-sidebar.is-horizontal .sidebar-nav-group{flex-direction:row;margin:0}
+.modular-sidebar.is-horizontal .sidebar-nav-group::before{display:none}
+.member-badge{display:flex;gap:10px;align-items:center;min-width:0;flex:1}
+.member-avatar{position:relative;width:40px;height:40px;border-radius:13px;flex-shrink:0;background:linear-gradient(145deg,var(--pet-color,#b9c5de),#eef0e4);box-shadow:inset 0 0 0 1px #00000010;display:flex;align-items:center;justify-content:center;gap:6px}
+.member-avatar i{width:5px;height:7px;border-radius:3px;background:#2e3627;display:block}
+.member-presence{position:absolute;right:-2px;bottom:-2px;width:11px;height:11px;border-radius:50%;border:2px solid var(--module-bg,#fff);background:#b7bca9}
+.member-presence.online{background:#8fae2e}.member-presence.ready{background:#d8e36a}
+.member-badge-main{display:flex;flex-direction:column;min-width:0;gap:1px}
+.member-badge-main strong{font-size:13px}
+.member-badge-main small{color:var(--module-muted);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.member-skills{display:flex;gap:4px;flex-wrap:wrap;margin-top:3px}
+.member-skills em{font-style:normal;font-size:10px;padding:1px 7px;border-radius:99px;background:#eef2dc;color:#5c6626;border:1px solid #dde5bd}
+.theme-dark .member-skills em{background:#2c331f;color:#d8e36a;border-color:#3c4527}
+.module-member{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px dashed var(--module-border)}
+.member-config{border:1px solid var(--module-border);border-radius:14px;padding:10px 14px;margin-bottom:10px;background:var(--module-bg)}
+.member-config summary{display:flex;align-items:center;gap:12px;cursor:pointer;list-style:none}
+.member-config summary::-webkit-details-marker{display:none}
+.member-config-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px;margin-top:12px}
+.member-config-grid label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--module-muted)}
+.member-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;color:var(--module-muted)}
+.field-invalid{border-color:#d64541!important;box-shadow:0 0 0 3px #d6454122!important;outline:none}
+.field-error{display:block;color:#c0392b;font-size:12px;margin-top:4px}
+.achievement-rules{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.achievement-rule{display:flex;align-items:center;gap:12px;padding:10px 14px;border:1px solid var(--module-border);border-radius:12px}
+.achievement-rule.locked{opacity:.55}
+.achievement-rule.unlocked{border-color:#cfdc8e;background:#f7fae9;color:#2e3627}
+.achievement-rule div{flex:1}.achievement-rule p{margin:0;color:var(--module-muted);font-size:12px}
+.achievement-rule span{font-size:12px;color:var(--module-muted)}
+
+button.empty-mark{cursor:pointer;background:transparent;padding:0;transition:background .15s,transform .15s,color .15s}
+button.empty-mark:hover{background:var(--yellow);color:#171717;transform:scale(1.08)}
+button.empty-mark:active{transform:scale(.96)}
+
+/* 2027-01-01 随手记弹窗重设计：Memos 低摩擦捕捉 + 渐进披露 + 液态玻璃胶囊（借 ui-component-library / liquid-glass 参数，灰底+荧光黄不变） */
+.modal.capture-modal{width:560px;padding:26px 28px 22px;border-radius:26px;background:color-mix(in srgb,var(--module-bg,#fff) 88%,transparent);backdrop-filter:blur(18px) saturate(1.3);box-shadow:0 24px 70px -18px #24271c38,inset 0 0 0 .5px #ffffff90}
+.theme-dark .modal.capture-modal{box-shadow:0 24px 70px -18px #000a,inset 0 0 0 .5px #ffffff22}
+.capture-form fieldset{border:0;margin:0;padding:0;min-width:0}
+.capture-form>*{animation:capture-in .32s cubic-bezier(.22,1,.36,1) both}
+.capture-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.capture-kinds{display:inline-flex;gap:2px;padding:3px;border-radius:99px;background:#e7e8df;box-shadow:inset 0 0 0 .5px #0000000d}
+.theme-dark .capture-kinds{background:#2b2e34}
+.capture-kinds button{border:0;background:transparent;border-radius:99px;padding:6px 15px;font-size:12.5px;color:#6d6f63;min-height:32px;transition:background .22s cubic-bezier(.34,1.4,.4,1),color .18s,transform .15s}
+.capture-kinds button:hover{background:#ffffff80}
+.capture-kinds button.active{background:var(--yellow);color:#171717;font-weight:600;box-shadow:0 2px 8px #c9d40055}
+.capture-kinds button:active{transform:scale(.96)}
+.capture-editing{font-size:11px;color:var(--module-muted,#8a8c80)}
+.capture-title{width:100%;border:0!important;background:transparent!important;font-size:21px;font-weight:600;letter-spacing:-.01em;padding:4px 2px!important;border-radius:10px}
+.capture-title::placeholder{color:#b3b5a6;font-weight:500}
+.capture-title:focus{outline:none;box-shadow:none!important}
+.capture-title.field-invalid{box-shadow:0 0 0 3px #d6454130!important;background:#d645410d!important}
+.capture-body{width:100%;border:0!important;background:transparent!important;resize:none;padding:6px 2px!important;font-size:14px;line-height:1.7;color:inherit}
+.capture-body::placeholder{color:#b3b5a6}
+.capture-body:focus{outline:none;box-shadow:none!important}
+.capture-quick{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:12px 0 4px;border-top:1px solid var(--module-border,#e6e7de);margin-top:8px}
+.capture-chip{display:inline-flex;flex-direction:row;align-items:center;gap:6px;margin:0;padding:6px 12px;border-radius:99px;background:#f1f2e9;border:1px solid transparent;font-size:12.5px;color:#55584a;cursor:pointer;min-height:34px;transition:background .18s,transform .15s}
+.theme-dark .capture-chip{background:#2e3138;color:#c9ccd4}
+.capture-chip:hover{background:#e8ead9}
+.theme-dark .capture-chip:hover{background:#363a42}
+.capture-chip:active{transform:scale(.96)}
+.capture-chip input[type=date]{border:0;background:transparent;padding:0;font-size:12.5px;color:inherit;width:118px}
+.capture-chip input[type=date]:focus{outline:none;box-shadow:none}
+.capture-chip.toggle.on{background:var(--yellow);color:#171717;font-weight:600}
+.capture-priority{display:inline-flex;gap:2px;padding:3px;border-radius:99px;background:#f1f2e9}
+.theme-dark .capture-priority{background:#2e3138}
+.capture-priority button{border:0;background:transparent;border-radius:99px;padding:5px 11px;font-size:12px;color:#6d6f63;min-height:28px;transition:background .2s cubic-bezier(.34,1.4,.4,1),color .18s,transform .15s}
+.capture-priority button svg{display:none}
+.capture-priority button.active{background:#fff;color:#171717;font-weight:600;box-shadow:0 1px 5px #00000014}
+.theme-dark .capture-priority button.active{background:#454a54;color:#fff}
+.capture-priority button.active.important{background:#ffe9a8;color:#6b5200}
+.capture-priority button.active.urgent{background:#ffd9d2;color:#8c2b1d}
+.capture-priority button:active{transform:scale(.95)}
+.capture-more{display:flex;align-items:center;gap:4px;margin:10px auto 0;border:0;background:transparent;font-size:12.5px;color:var(--module-muted,#85877a);padding:6px 12px;border-radius:99px;min-height:32px}
+.capture-more:hover{background:#f1f2e9;color:inherit}
+.theme-dark .capture-more:hover{background:#2e3138}
+.capture-more svg{transition:transform .25s cubic-bezier(.34,1.4,.4,1)}
+.capture-more svg.flip{transform:rotate(180deg)}
+.capture-advanced{display:grid;grid-template-rows:0fr;transition:grid-template-rows .34s cubic-bezier(.22,1,.36,1),opacity .25s;opacity:0}
+.capture-advanced.open{grid-template-rows:1fr;opacity:1}
+.capture-advanced-inner{overflow:hidden;min-height:0}
+.capture-advanced label{margin:10px 0 0;font-size:12px;color:var(--module-muted,#85877a)}
+.capture-advanced label>span{display:inline-flex;align-items:center;gap:5px}
+.capture-advanced input,.capture-advanced select,.capture-advanced textarea{border-radius:12px;padding:9px 12px;font-size:13px}
+.capture-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+.capture-foot{display:flex;align-items:center;justify-content:space-between;margin-top:16px}
+.capture-hint{font-size:11px;color:#a6a897}
+.capture-foot .save-button{margin-top:0;border-radius:99px;min-height:44px;padding:0 26px;font-weight:600;box-shadow:0 6px 18px #c9d4004d}
+.capture-foot .save-button:active:not(:disabled){transform:scale(.97)}
+@keyframes capture-in{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
+.reduced .capture-form>*,.reduced .capture-advanced{animation:none!important;transition:none!important}
+@media(max-width:640px){.modal.capture-modal{padding:22px 18px 18px}.capture-grid{grid-template-columns:1fr}.capture-title{font-size:19px}}
+
+/* 2027-01-01 搜索改造：胶囊搜索框 + Ctrl+K 命令面板（液态玻璃，灰底+荧光黄） */
+.search{display:inline-flex;flex-direction:row;align-items:center;gap:7px;margin:0;padding:5px 6px 5px 13px;border-radius:99px;background:color-mix(in srgb,var(--module-bg,#fff) 72%,transparent);backdrop-filter:blur(14px) saturate(1.25);box-shadow:inset 0 0 0 .5px #ffffff90,0 2px 10px #24271c12;border:1px solid var(--module-border,#deded7);color:var(--module-muted,#76766f);transition:box-shadow .22s cubic-bezier(.22,1,.36,1),border-color .22s}
+.theme-dark .search{box-shadow:inset 0 0 0 .5px #ffffff1f,0 2px 10px #0006}
+.search:focus-within{border-color:#c9d400;box-shadow:0 0 0 3px #eaf60040,inset 0 0 0 .5px #ffffff90;color:inherit}
+.search input{background:transparent;border:0;padding:3px 0;font-size:13px;width:150px;transition:width .28s cubic-bezier(.22,1,.36,1)}
+.search:focus-within input{width:230px}
+.search input:focus{outline:none;box-shadow:none}
+.search-kbd{border:0;background:#e9eae0;color:#6d6f63;border-radius:99px;padding:3px 9px;font-size:10.5px;font-weight:600;letter-spacing:.02em;white-space:nowrap;min-height:24px}
+.theme-dark .search-kbd{background:#34373f;color:#c9ccd4}
+.search-kbd:hover{background:var(--yellow);color:#171717}
+.search-clear{border:0;background:#e9eae0;color:#55584a;border-radius:50%;width:24px;height:24px;padding:0;min-height:24px}
+.theme-dark .search-clear{background:#34373f;color:#c9ccd4}
+.search-clear:hover{background:var(--yellow);color:#171717}
+.filter-banner{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:14px 0 0;padding:9px 14px;border-radius:99px;background:#f6f7e7;border:1px solid #dfe3b8;font-size:12.5px;color:#4c5222}
+.theme-dark .filter-banner{background:#2c2f22;border-color:#4a4f33;color:#e6eab8}
+.filter-banner.no-result{background:#fdf0ec;border-color:#efc4b4;color:#8c3b24}
+.theme-dark .filter-banner.no-result{background:#38261f;border-color:#5f3a2c;color:#f0c4b2}
+.filter-banner strong{font-weight:650}
+.filter-banner button{border:0;background:transparent;padding:3px 8px;font-size:12px;font-weight:600;color:inherit;border-radius:99px;min-height:28px}
+.filter-banner button:hover{background:#ffffff90}
+.theme-dark .filter-banner button:hover{background:#ffffff1c}
+.filter-banner .filter-clear{margin-left:auto;display:inline-flex;align-items:center;gap:4px}
+.palette-overlay{position:fixed;inset:0;z-index:140;background:#24271c59;backdrop-filter:blur(6px);display:flex;justify-content:center;align-items:flex-start;padding:11vh 18px 24px;animation:palette-fade .18s ease both}
+.command-palette{width:640px;max-width:100%;max-height:76vh;display:flex;flex-direction:column;border-radius:24px;background:color-mix(in srgb,var(--module-bg,#fff) 90%,transparent);backdrop-filter:blur(20px) saturate(1.35);box-shadow:0 30px 80px -18px #24271c4d,inset 0 0 0 .5px #ffffff90;overflow:hidden;animation:palette-in .26s cubic-bezier(.22,1,.36,1) both}
+.theme-dark .command-palette{box-shadow:0 30px 80px -18px #000c,inset 0 0 0 .5px #ffffff22}
+.palette-input-row{display:flex;align-items:center;gap:11px;padding:16px 18px;border-bottom:1px solid var(--module-border,#e6e7de);color:var(--module-muted,#85877a)}
+.palette-input-row input{flex:1;border:0;background:transparent;font-size:16.5px;padding:2px 0;color:inherit;min-width:0}
+.palette-input-row input:focus{outline:none;box-shadow:none}
+.palette-input-row input::placeholder{color:#b3b5a6}
+.palette-input-row kbd{background:#e9eae0;color:#6d6f63;border-radius:7px;padding:3px 8px;font-size:11px;font-family:inherit}
+.theme-dark .palette-input-row kbd{background:#34373f;color:#c9ccd4}
+.palette-results{overflow-y:auto;padding:8px}
+.palette-group{display:flex;align-items:center;justify-content:space-between;padding:12px 12px 5px;font-size:11px;font-weight:650;letter-spacing:.06em;color:var(--module-muted,#8a8c80)}
+.palette-clear-recent{border:0;background:transparent;font-size:11px;color:var(--module-muted,#8a8c80);padding:2px 7px;border-radius:99px;min-height:24px}
+.palette-clear-recent:hover{background:#f1f2e9;color:inherit}
+.palette-item{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:0;background:transparent;border-radius:14px;padding:10px 12px;min-height:52px;transition:background .14s}
+.palette-item.active{background:#f4f7d8;box-shadow:inset 0 0 0 1px #dfe68a}
+.theme-dark .palette-item.active{background:#33361f;box-shadow:inset 0 0 0 1px #5a6028}
+.palette-icon{display:grid;place-items:center;width:34px;height:34px;border-radius:11px;background:#eef0e2;color:#6f7846;flex-shrink:0}
+.theme-dark .palette-icon{background:#2e3138;color:#cdd39a}
+.palette-item.active .palette-icon{background:var(--yellow);color:#171717}
+.palette-text{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.palette-text strong{font-size:14px;font-weight:550;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.palette-text small{font-size:11.5px;color:var(--module-muted,#8a8c80);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.palette-text mark{background:var(--yellow);color:#171717;border-radius:3px;padding:0 1px}
+.palette-enter{font-size:11px;color:#7a8016;font-weight:600;white-space:nowrap}
+.palette-empty{display:flex;flex-direction:column;align-items:center;gap:7px;padding:42px 20px;text-align:center;color:var(--module-muted,#8a8c80)}
+.palette-empty p{margin:4px 0 0;font-size:15px;color:inherit}
+.palette-empty .primary{margin-top:12px;border-radius:99px;padding:9px 20px}
+.palette-foot{display:flex;gap:16px;padding:10px 18px;border-top:1px solid var(--module-border,#e6e7de);font-size:11px;color:var(--module-muted,#8a8c80)}
+.palette-count{margin-left:auto}
+@keyframes palette-fade{from{opacity:0}to{opacity:1}}
+@keyframes palette-in{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:none}}
+.reduced .palette-overlay,.reduced .command-palette{animation:none!important}
+.reduced .search input{transition:none!important}
+@media(max-width:760px){.search input{width:92px}.search:focus-within input{width:140px}.search-kbd{display:none}.palette-overlay{padding-top:6vh}.filter-banner{border-radius:16px}}
+
+/* 2027-01-01 成就系统 Steam 化：成就墙 / 稀有度四档 / 解锁 toast（灰底+荧光黄） */
+.achievement-summary{flex:1;min-width:0}
+.achievement-summary strong{color:#6f7d00}
+.theme-dark .achievement-summary strong{color:var(--yellow)}
+.achievement-total-bar{height:8px;border-radius:99px;background:#e7e8df;overflow:hidden;margin-top:10px;max-width:520px}
+.theme-dark .achievement-total-bar{background:#2e3138}
+.achievement-total-bar span{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#c9d400,var(--yellow));transition:width .5s cubic-bezier(.22,1,.36,1)}
+.achievement-group{margin-bottom:16px}
+.achievement-wall{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.achievement-card{display:flex;gap:14px;align-items:flex-start;padding:16px;border-radius:16px;border:1.5px solid var(--module-border,#e2e3d8);background:var(--module-bg,#fff);transition:transform .18s cubic-bezier(.22,1,.36,1),box-shadow .18s}
+.achievement-card.unlocked{cursor:pointer}
+.achievement-card.unlocked:hover{transform:translateY(-2px);box-shadow:0 10px 26px -12px #24271c33}
+.achievement-card.locked{opacity:.62}
+.achievement-card.locked .achievement-badge{filter:grayscale(1);opacity:.55}
+.achievement-card.rarity-common.unlocked{border-color:#c9cdb4}
+.achievement-card.rarity-rare.unlocked{border-color:#7fb3d9;box-shadow:inset 0 0 0 1px #7fb3d955}
+.achievement-card.rarity-epic.unlocked{border-color:#b07fd9;box-shadow:inset 0 0 0 1px #b07fd955,0 8px 24px -14px #b07fd9aa}
+.achievement-card.rarity-legendary.unlocked{border-color:#e5484d;box-shadow:inset 0 0 0 1px #e5484d66,0 8px 26px -14px #e5484daa}
+.achievement-card.pinned{outline:2px solid var(--yellow);outline-offset:1px}
+.achievement-badge{position:relative;display:grid;place-items:center;width:52px;height:52px;border-radius:16px;flex-shrink:0;background:linear-gradient(145deg,#f4f7d8,#e6ebc2);color:#6f7d00;box-shadow:inset 0 0 0 1px #0000000d}
+.theme-dark .achievement-badge{background:linear-gradient(145deg,#33361f,#262a18);color:var(--yellow)}
+.rarity-rare .achievement-badge{background:linear-gradient(145deg,#e3f0fa,#c4def2);color:#2f6d9e}
+.theme-dark .rarity-rare .achievement-badge{background:linear-gradient(145deg,#22384a,#182a38);color:#9fd0f2}
+.rarity-epic .achievement-badge{background:linear-gradient(145deg,#f2e6fa,#e0c8f4);color:#7d3fa8}
+.theme-dark .rarity-epic .achievement-badge{background:linear-gradient(145deg,#3a2749,#2a1c36);color:#d9b3f5}
+.rarity-legendary .achievement-badge{background:linear-gradient(145deg,#fde3e3,#f8c9ca);color:#b4232a}
+.theme-dark .rarity-legendary .achievement-badge{background:linear-gradient(145deg,#4a2226,#35181c);color:#ff9da2}
+.achievement-pin{position:absolute;top:-5px;right:-5px;background:var(--yellow);color:#171717;border-radius:50%;padding:2px}
+.achievement-card-main{flex:1;min-width:0}
+.achievement-card-head{display:flex;align-items:center;gap:8px}
+.achievement-card-head strong{font-size:14.5px}
+.achievement-rarity{font-style:normal;font-size:10.5px;font-weight:650;padding:2px 8px;border-radius:99px;background:#eef0e2;color:#6d6f63}
+.rarity-rare .achievement-rarity{background:#e3f0fa;color:#2f6d9e}
+.rarity-epic .achievement-rarity{background:#f2e6fa;color:#7d3fa8}
+.theme-dark .achievement-rarity{background:#2e3138;color:#c9ccd4}
+.theme-dark .rarity-rare .achievement-rarity{background:#22384a;color:#9fd0f2}
+.theme-dark .rarity-epic .achievement-rarity{background:#3a2749;color:#d9b3f5}
+.rarity-legendary .achievement-rarity{background:#fde3e3;color:#b4232a}
+.theme-dark .rarity-legendary .achievement-rarity{background:#4a2226;color:#ff9da2}
+.achievement-card-main p{margin:3px 0 8px;font-size:12.5px}
+.achievement-card-main small{font-size:11.5px;color:var(--module-muted,#8a8c80)}
+.achievement-date{color:#6f7d00;font-weight:600}
+.theme-dark .achievement-date{color:var(--yellow)}
+.achievement-progress{height:6px;border-radius:99px;background:#e7e8df;overflow:hidden;margin-bottom:5px}
+.theme-dark .achievement-progress{background:#2e3138}
+.achievement-progress span{display:block;height:100%;border-radius:99px;background:var(--yellow);transition:width .5s cubic-bezier(.22,1,.36,1)}
+.achievement-featured{margin-bottom:16px}
+.achievement-featured-row{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.achievement-featured-item{display:flex;gap:12px;align-items:center;padding:14px;border-radius:16px;border:1.5px solid var(--module-border,#e2e3d8);background:linear-gradient(145deg,#fbfce9,var(--module-bg,#fff))}
+.theme-dark .achievement-featured-item{background:linear-gradient(145deg,#2c2f1e,var(--module-bg,#23252a))}
+.achievement-featured-item.rarity-rare{border-color:#7fb3d9}
+.achievement-featured-item.rarity-epic{border-color:#b07fd9}
+.achievement-featured-item.rarity-legendary{border-color:#e5484d;box-shadow:inset 0 0 0 1px #e5484d44}
+.achievement-featured-item strong{display:block;font-size:14px}
+.achievement-featured-item small{color:var(--module-muted,#8a8c80);font-size:11.5px}
+.achievement-toast-stack{position:fixed;right:22px;bottom:22px;z-index:160;pointer-events:none}
+.achievement-toast{display:flex;gap:14px;align-items:center;min-width:300px;max-width:min(400px,calc(100vw - 44px));padding:16px 18px;border-radius:18px;background:#24271f;color:#fff;border:1.5px solid #c9d400;box-shadow:0 22px 55px -14px #00000088;animation:achievement-slide-in .45s cubic-bezier(.22,1.2,.36,1) both}
+.achievement-toast.rarity-rare{border-color:#7fb3d9}
+.achievement-toast.rarity-epic{border-color:#b07fd9}
+.achievement-toast.rarity-legendary{border-color:#e5484d;box-shadow:0 22px 55px -14px #e5484d99}
+.achievement-toast .achievement-badge{width:56px;height:56px;border-radius:17px}
+.achievement-toast small{display:block;font-size:11px;letter-spacing:.08em;color:var(--yellow);font-weight:650}
+.achievement-toast.rarity-rare small{color:#9fd0f2}
+.achievement-toast.rarity-epic small{color:#d9b3f5}
+.achievement-toast.rarity-legendary small{color:#ff9da2}
+.achievement-toast strong{display:block;font-size:16.5px;line-height:1.35}
+.achievement-toast p{margin:2px 0 0;font-size:12.5px;color:#c9ccd4}
+.achievement-toast-more{margin-left:auto;background:var(--yellow);color:#171717;font-weight:700;font-size:12px;border-radius:99px;padding:3px 10px}
+@keyframes achievement-slide-in{from{opacity:0;transform:translateX(60px)}to{opacity:1;transform:none}}
+.reduced .achievement-toast{animation:none!important}
+.reduced .achievement-card,.reduced .achievement-progress span,.reduced .achievement-total-bar span{transition:none!important}
+@media(max-width:760px){.achievement-wall{grid-template-columns:1fr}.achievement-toast-stack{right:12px;bottom:86px}.achievement-toast{min-width:0}}
+
+/* 联动闭环 */
+.linkage-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-bottom:16px}
+.linkage-card{padding:20px}
+.review-stats{display:flex;gap:16px;flex-wrap:wrap;margin:6px 0 14px;font-size:13px}
+.review-stats strong{font-size:18px}
+.featured-mini{display:flex;gap:10px;flex-wrap:wrap}
+.featured-mini-item{display:flex;flex-direction:column;gap:6px;align-items:center;padding:12px 10px;border-radius:14px;border:1.5px solid var(--module-border,#e2e3d8);background:transparent;font-size:12px;min-width:76px}
+.echo-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #efefea}
+.linkage-prompt{position:fixed;bottom:28px;left:50%;transform:translateX(-50%);z-index:160;display:flex;align-items:center;gap:14px;background:#24271f;color:#fff;border-radius:18px;padding:16px 20px;box-shadow:0 18px 50px #0004;max-width:92vw}
+.linkage-prompt p{color:#c9ccbd;margin:2px 0 0;font-size:12px}
+.linkage-prompt.celebrate{background:linear-gradient(135deg,#3a3d1e,#24271f)}
+.cal-marks{position:absolute;bottom:2px;left:50%;transform:translateX(-50%);display:flex;gap:2px}
+.calendar-grid button .cal-dot{position:static;width:4px;height:4px;border-radius:50%;background:#666f20}
+.calendar-grid button .focus-dot{background:#2f6d9e}
+.calendar-grid button .ach-dot{background:#e08a00}
+.overdue-box{margin-top:16px;border:1px solid #efc4b4;background:#fdf0ec;border-radius:14px;padding:14px}
+.theme-dark .overdue-box{background:#38261f;border-color:#5f3a2c}
+.overdue-row{display:flex;align-items:center;gap:8px;padding:6px 0;font-size:13px}
+.overdue-row span{flex:1}
+.overdue-row button{font-size:12px;padding:5px 10px}
+.project-archived{opacity:.72}
+.project-complete{margin:12px 0;padding:14px;border-radius:14px;background:#f6f7e7;border:1px solid #dfe3b8}
+.theme-dark .project-complete{background:#2c2f22;border-color:#4a4f33}
+.palette-actions{display:flex;gap:6px;margin-left:auto;flex-shrink:0}
+.palette-action{font-size:11px;padding:4px 10px;border-radius:99px;background:#eef0e2;color:#55584a;cursor:pointer;white-space:nowrap}
+.palette-action:hover{background:var(--yellow);color:#171717}
+.theme-dark .palette-action{background:#2e3138;color:#c9ccd4}
+.reward-panel{margin-bottom:16px}
+.reward-row{display:flex;gap:10px;flex-wrap:wrap}
+.reward-row button{border-radius:99px;font-size:12.5px}
+.reward-row button.active{background:var(--yellow);color:#171717;font-weight:600;border-color:var(--yellow)}
+.achievement-jump{display:block;margin-top:8px;border:0;background:transparent;padding:2px 0;font-size:12px;font-weight:600;color:#6f7d00}
+.accent-amethyst{--yellow:#c9a7f5}
+.accent-crimson{--yellow:#f2a0a0}
+.pet-skin-nebula .pet{box-shadow:0 0 24px #b79ced88,inset 0 -5px 9px #536fa12b}
+.pet-skin-crimson .pet{box-shadow:0 0 24px #e88a8a88,inset 0 -5px 9px #7a2b2b33}

@@ -9,7 +9,7 @@ await writeFile(join(dir,'workbench.json'),JSON.stringify(state));await mkdir('t
 const env={...process.env,IDEADROP_TEST_DATA:dir};delete env.ELECTRON_RUN_AS_NODE;
 const app=await electron.launch({args:[resolve('.')],executablePath:process.env.IDEADROP_PACKAGED_EXECUTABLE,env});
 try{
- const page=await app.firstWindow();page.setDefaultTimeout(12000);const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.locator('h1').waitFor();await page.waitForFunction(()=>getComputedStyle(document.querySelector('.page-content')).opacity==='1');
+ const page=await app.firstWindow();page.setDefaultTimeout(12000);const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.locator('h1').waitFor();{const ob=page.getByRole('button',{name:'不再显示',exact:true});if(await ob.count())await ob.click();} /* 第一阶段新手引导：先关闭再走流程 */await page.waitForFunction(()=>getComputedStyle(document.querySelector('.page-content')).opacity==='1');
  const button=page.locator('header').getByRole('button',{name:'随手记',exact:true}),origin=await button.boundingBox();
  const trace=page.evaluate(()=>new Promise(resolve=>{const values=[];const start=performance.now();function tick(){const el=document.querySelector('.morph-surface');if(el){const r=el.getBoundingClientRect();values.push({time:performance.now()-start,x:r.x,y:r.y,w:r.width,h:r.height});}if(performance.now()-start<950)requestAnimationFrame(tick);else resolve(values);}requestAnimationFrame(tick);}));
  await button.click();await page.locator('.morph-surface').waitFor();await page.waitForTimeout(140);await page.screenshot({path:'test-results/morph-transition.png'});await page.getByRole('dialog').waitFor();await page.waitForFunction(()=>document.querySelector('[role=dialog]')?.dataset.morphPhase==='open');

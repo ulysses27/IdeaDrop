@@ -8,7 +8,7 @@ const env={...process.env,IDEADROP_TEST_DATA:dir};delete env.ELECTRON_RUN_AS_NOD
 const app=await electron.launch({args:[resolve('.')],executablePath:process.env.IDEADROP_PACKAGED_EXECUTABLE,env});
 try{
  const page=await app.firstWindow();page.setDefaultTimeout(10000);
- await page.getByRole('heading',{name:'给想法一个落脚点。'}).waitFor();
+ await page.getByRole('heading',{name:'给想法一个落脚点。'}).waitFor();{const ob=page.getByRole('button',{name:'不再显示',exact:true});if(await ob.count())await ob.click();} /* 第一阶段新手引导：先关闭再走流程 */
  // 使用真实文件系统错误验证失败反馈，不替换应用保存函数。
  await mkdir(join(dir,'workbench.json.tmp'));
  await page.locator('header').getByRole('button',{name:'随手记',exact:true}).click();

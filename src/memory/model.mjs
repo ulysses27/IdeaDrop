@@ -1,13 +1,6 @@
-// 日期字符串保留日历语义，带时区的时刻转换为本地日期。
-export function localDate(value){
- if(typeof value!=='string'||!value)return null;
- if(/^\d{4}-\d{2}-\d{2}$/.test(value)){
-  const [y,m,d]=value.split('-').map(Number),date=new Date(0);date.setUTCFullYear(y,m-1,d);date.setUTCHours(12,0,0,0);
-  return date.getUTCFullYear()===y&&date.getUTCMonth()===m-1&&date.getUTCDate()===d?value:null;
- }
- if(/^\d{4}-\d{2}-\d{2}T/.test(value)&&!localDate(value.slice(0,10)))return null;
- const d=new Date(value);return Number.isFinite(d.getTime())?`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`:null;
-}
+// 日期口径与全站统一（domain.localDate），此处再导出保持既有引用不变。
+import {localDate} from '../domain.mjs';
+export {localDate};
 const labels={idea:'想法',note:'笔记',todo:'待办',file:'素材'};
 export function projectMemories(items=[],achievements=[],relations=[],projects=[]){
  const projectMap=new Map(projects.map(p=>[p.id,p.title])),groups=new Map(),nodes=[],seen=new Set();

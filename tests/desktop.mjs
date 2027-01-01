@@ -5,7 +5,8 @@ import {join,resolve} from 'node:path';
 import assert from 'node:assert/strict';
 const dir=await mkdtemp(join(tmpdir(),'ideadrop-ui-'));
 await mkdir('test-results',{recursive:true});
-async function launch(){const env={...process.env,IDEADROP_TEST_DATA:dir};delete env.ELECTRON_RUN_AS_NODE;const app=await electron.launch({args:[resolve('.')],executablePath:process.env.IDEADROP_PACKAGED_EXECUTABLE,env});const page=await app.firstWindow();page.setDefaultTimeout(12000);page.on('pageerror',e=>console.error('UI ERROR:',e.message));await page.screenshot({path:'test-results/startup.png'});await page.getByRole('heading',{name:'给想法一个落脚点。'}).waitFor();await page.context().setOffline(true);return {app,page};}
+async function launch(){const env={...process.env,IDEADROP_TEST_DATA:dir};delete env.ELECTRON_RUN_AS_NODE;const glArgs=process.platform==='linux'?['--enable-unsafe-swiftshader','--use-angle=swiftshader']:[]; // 无头 Linux 无 GPU，软件渲染才能建 WebGL 上下文（记忆空间）
+const app=await electron.launch({args:[resolve('.'),...glArgs],executablePath:process.env.IDEADROP_PACKAGED_EXECUTABLE,env});const page=await app.firstWindow();page.setDefaultTimeout(12000);page.on('pageerror',e=>console.error('UI ERROR:',e.message));await page.screenshot({path:'test-results/startup.png'});await page.getByRole('heading',{name:'给想法一个落脚点。'}).waitFor();await page.context().setOffline(true);return {app,page};}
 let {app,page}=await launch();
 async function go(name){
  const ai=['AI 控制台','AI 工作区'].includes(name);
@@ -20,15 +21,20 @@ if(process.env.IDEADROP_PACKAGED_EXECUTABLE){
  console.log('独立程序入口：'+info.path);
 }
 try{
+ const onboard=page.getByRole('button',{name:'不再显示',exact:true});
+ if(await onboard.count())await onboard.click(); // 第一阶段新手引导：先关闭再走主流程
  assert.equal(await page.locator('.item-card').count(),0);
  await page.locator('header').getByRole('button',{name:'随手记',exact:true}).click();
  await page.getByLabel('标题',{exact:true}).fill('真实窗口验收记录');
- await page.getByLabel('详细内容').fill('创建、保存、投放与返工，验证原文件和本地数据。');
+ await page.getByTestId('block-editor').waitFor();
+ await page.locator('.block-editor .bn-editor').click();
+ await page.keyboard.type('创建、保存、投放与返工，验证原文件和本地数据。');
+ await page.waitForTimeout(400);
  await page.getByRole('button',{name:'保存内容'}).click();
  await page.getByRole('button',{name:'真实窗口验收记录',exact:true}).click();
  await page.locator('.detail').getByRole('button',{name:'交给 AI',exact:true}).click();
  await page.locator('.pet-target').filter({hasText:'DeepSeek'}).click();
- await page.getByRole('button',{name:'准备投放给 1 个 AI'}).click();
+ await page.getByRole('button',{name:'交给 1 个 AI'}).click();
  await page.locator('.run-card').first().click();
  await page.getByLabel('回传结果').fill('这是隔离测试数据，不写入用户正式数据目录。');
  await page.getByRole('button',{name:'保存回传'}).click();

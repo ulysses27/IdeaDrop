@@ -1,9 +1,31 @@
 import React from 'react';
 import {createRoot} from 'react-dom/client';
-import App from './App';
 import './platform';
-import './style.css';
-import './modular.css';
-import './visual.css';
-import './improvements.css';
-createRoot(document.getElementById('root')!).render(<React.StrictMode><App/></React.StrictMode>);
+
+// ?island=1 灵动岛小窗；?quick=1 全局速记小窗。两者都只加载各自 UI，不加载整个工作台。
+const params=new URLSearchParams(location.search);
+if(params.has('island')){
+  import('./island/Island').then(({default:Island})=>{
+    createRoot(document.getElementById('root')!).render(<React.StrictMode><Island/></React.StrictMode>);
+  });
+}else if(params.has('quick')){
+  (async()=>{
+    await import('./style.css');await import('./phase2.css');
+    const {default:QuickCapture}=await import('./phase2/QuickCapture');
+    const desktop=(window as any).desktop;
+    createRoot(document.getElementById('root')!).render(<React.StrictMode>
+      <QuickCapture standalone
+        onSave={async(kind,title)=>{await desktop.quick.capture({kind,title});}}
+        onClose={()=>desktop.quick.close()}/>
+    </React.StrictMode>);
+  })();
+}else{
+  // CSS 顺序即层叠顺序（覆盖层最后），故顺序加载而非并行
+  (async()=>{
+    await import('./style.css');await import('./modular.css');await import('./visual.css');
+    await import('./improvements.css');await import('./motion-feel.css');await import('./phase1.css');
+    await import('./phase2.css');
+    const {default:App}=await import('./App');
+    createRoot(document.getElementById('root')!).render(<React.StrictMode><App/></React.StrictMode>);
+  })();
+}

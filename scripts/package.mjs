@@ -17,7 +17,10 @@ await mkdir(stage,{recursive:true});
 await mkdir(output,{recursive:true});
 for(const name of ['dist','electron'])await cp(join(project,name),join(stage,name),{recursive:true});
 await mkdir(join(stage,'src'),{recursive:true});
-await cp(join(project,'src','domain.mjs'),join(stage,'src','domain.mjs'));
+for(const rel of ['src/domain.mjs','src/island.mjs','src/security.mjs','src/sync/syncCore.mjs','scripts/mcp-demo-server.mjs']){
+  await mkdir(dirname(join(stage,rel)),{recursive:true});
+  await cp(join(project,rel),join(stage,rel));
+}
 const appPackage={name:pkg.name,version:pkg.version,type:pkg.type,main:pkg.main,description:'离线个人工作台与 AI 团队控制台',author:'IdeaDrop',dependencies:{}};
 await writeFile(join(stage,'package.json'),JSON.stringify(appPackage,null,2));
 let runtime=join(cache,'runtime40');

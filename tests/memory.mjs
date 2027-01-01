@@ -14,7 +14,7 @@ state.items.push({id:'image-ok',title:'有效图片',kind:'file',path:join(dir,'
 state.achievements=[{id:'first',title:'迈出第一步',date:'2026-10-21T10:00:00Z'}];
 await writeFile(join(dir,'workbench.json'),JSON.stringify(state));await mkdir('test-results',{recursive:true});
 let app,page;const errors=[];
-async function launch(){app=await electron.launch({args:[resolve('.')],executablePath:process.env.IDEADROP_PACKAGED_EXECUTABLE,env});page=await app.firstWindow();page.setDefaultTimeout(12000);page.on('pageerror',e=>errors.push(e.message));await page.getByRole('heading',{name:'记忆空间',exact:true}).waitFor();await page.context().setOffline(true);}
+async function launch(){app=await electron.launch({args:[resolve('.'),...(process.platform==='linux'?['--enable-unsafe-swiftshader','--use-angle=swiftshader']:[])],executablePath:process.env.IDEADROP_PACKAGED_EXECUTABLE,env});page=await app.firstWindow();page.setDefaultTimeout(12000);page.on('pageerror',e=>errors.push(e.message));await page.getByRole('heading',{name:'记忆空间',exact:true}).waitFor();{const ob=page.getByRole('button',{name:'不再显示',exact:true});if(await ob.count())await ob.click();} /* 第一阶段新手引导：先关闭再走流程 */await page.context().setOffline(true);}
 async function selectMode(label){await page.getByRole('button',{name:'视图选项',exact:true}).click();await page.getByRole('menuitemradio',{name:label,exact:true}).click();}
 try{
  await launch();assert.equal(await page.locator('.section-toolbar .segmented').count(),0,'模式选择不占主视觉区域');

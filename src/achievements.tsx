@@ -1,5 +1,8 @@
-import {Archive,BookOpen,Bot,CalendarCheck,CalendarDays,CheckCheck,Crown,Flag,Flame,Folder,HelpCircle,Lightbulb,ListChecks,Moon,Orbit,Paperclip,Pin,Send,Sparkles,Sunrise,Tag,Timer,Trophy,Users,Zap} from 'lucide-react';
-import {uid} from './domain.mjs';
+import {Archive,Lock,BookOpen,Bot,CalendarCheck,CalendarDays,CheckCheck,Crown,Flag,Flame,Folder,HelpCircle,Lightbulb,ListChecks,Moon,Orbit,Paperclip,Pin,Send,Sparkles,Sunrise,Tag,Timer,Trophy,Users,Zap} from 'lucide-react';
+import {uid,localDate} from './domain.mjs';
+import {useEffect} from 'react';
+import {AnimatePresence,motion} from 'framer-motion';
+import {AnimatedNumber,useFeelReduced} from './components/motionFeel';
 
 export type Rarity='common'|'rare'|'epic'|'legendary';
 export interface AchievementDef{
@@ -16,7 +19,7 @@ export interface Metrics{
   memoryDated:number;reviews:number;
 }
 type Row=Record<string,any>;
-const dayOf=(iso?:string)=>iso?new Date(iso).toLocaleDateString('sv-SE'):'';
+const dayOf=(iso?:string)=>localDate(iso)||'';
 
 export function achievementMetrics(s:any):Metrics{
   const items:Row[]=(s.items||[]).filter((i:Row)=>!i.deleted);
@@ -93,9 +96,9 @@ export const ACHIEVEMENTS:AchievementDef[]=[
   {key:'memory-10',title:'记忆星图',desc:'记忆空间里有 10 条内容',group:'记忆',rarity:'common',icon:Orbit,target:10,progress:m=>m.memory},
   {key:'memory-50',title:'宇宙馆长',desc:'记忆空间里有 50 条内容',group:'记忆',rarity:'epic',icon:Sparkles,target:50,progress:m=>m.memory},
   {key:'relations-10',title:'织网者',desc:'建立 10 条内容关系',group:'记忆',rarity:'common',icon:Orbit,target:10,progress:m=>m.relations},
-  {key:'ai-first-dispatch',title:'第一次交接',desc:'首次把内容投放给 AI',group:'AI 团队',rarity:'common',icon:Send,target:1,progress:m=>m.dispatched},
+  {key:'ai-first-dispatch',title:'第一次交接',desc:'首次把内容交给 AI',group:'AI 团队',rarity:'common',icon:Send,target:1,progress:m=>m.dispatched},
   {key:'ai-accepted-10',title:'审核官',desc:'审核通过 10 次 AI 结果',group:'AI 团队',rarity:'rare',icon:Bot,target:10,progress:m=>m.accepted},
-  {key:'ai-three-members',title:'全员出动',desc:'三个 AI 员工都投放过任务',group:'AI 团队',rarity:'rare',icon:Users,target:3,progress:m=>m.membersUsed},
+  {key:'ai-three-members',title:'全员出动',desc:'三个 AI 员工都接过任务',group:'AI 团队',rarity:'rare',icon:Users,target:3,progress:m=>m.membersUsed},
   {key:'ai-rework-pass',title:'打磨成器',desc:'一份返工后的结果最终审核通过',group:'AI 团队',rarity:'rare',icon:Sparkles,target:1,progress:m=>m.reworkPass},
   {key:'project-3',title:'多线并进',desc:'创建 3 个项目',group:'项目',rarity:'common',icon:Folder,target:3,progress:m=>m.projects},
   {key:'project-done-20',title:'项目攻坚',desc:'在同一个项目内完成 20 条待办',group:'项目',rarity:'rare',icon:Folder,target:20,progress:m=>m.projectDoneMax},
@@ -109,7 +112,7 @@ export const ACHIEVEMENTS:AchievementDef[]=[
   {key:'idea-long-5',title:'长文作者',desc:'写下 5 条正文不少于 800 字的想法或笔记',group:'想法',rarity:'epic',icon:BookOpen,target:5,progress:m=>m.longNotes},
   {key:'focus-days-7',title:'专注节律',desc:'在 7 个不同的日子完成专注',group:'专注',rarity:'rare',icon:CalendarCheck,target:7,unit:'天',progress:m=>m.focusDays},
   {key:'memory-dated-20',title:'时间旅行者',desc:'为 20 条记忆标上回忆日期',group:'记忆',rarity:'epic',icon:CalendarDays,target:20,progress:m=>m.memoryDated},
-  {key:'ai-dispatch-25',title:'流水线调度',desc:'累计向 AI 员工投放 25 次任务',group:'AI 团队',rarity:'rare',icon:Send,target:25,progress:m=>m.dispatchTotal},
+  {key:'ai-dispatch-25',title:'流水线调度',desc:'累计向 AI 员工交接 25 次任务',group:'AI 团队',rarity:'rare',icon:Send,target:25,progress:m=>m.dispatchTotal},
   {key:'ai-reviews-30',title:'严选主编',desc:'完成 30 次 AI 结果审核',group:'AI 团队',rarity:'epic',icon:CheckCheck,target:30,progress:m=>m.reviews},
   {key:'project-items-50',title:'项目园丁',desc:'让同一个项目积累 50 条内容',group:'项目',rarity:'epic',icon:Archive,target:50,progress:m=>m.projectItemsMax},
   {key:'file-10',title:'素材猎手',desc:'在素材收件箱关联 10 个文件',group:'素材',rarity:'common',icon:Paperclip,target:10,progress:m=>m.files},
@@ -166,6 +169,7 @@ export function playAchievementSound(){
 const groupPage:Record<string,string>={'待办':'tasks','想法':'ideas','专注':'home','记忆':'memory','AI 团队':'console','项目':'projects','素材':'files','隐藏':'achievements'};
 export function AchievementWall({state,onToggleFeatured,onJump}:{state:any;onToggleFeatured:(key:string)=>void;onJump?:(page:string)=>void}){
   const metrics=achievementMetrics(state);
+  const feelReduced=useFeelReduced(!!state.settings?.reduced);
   const unlocked=new Map<string,Row>((state.achievements||[]).map((a:Row)=>[a.key,a]));
   const total=ACHIEVEMENTS.length,done=ACHIEVEMENTS.filter(a=>unlocked.has(a.key)).length;
   const recent=[...unlocked.values()].sort((a,b)=>b.date.localeCompare(a.date))[0];
@@ -182,8 +186,8 @@ export function AchievementWall({state,onToggleFeatured,onJump}:{state:any;onTog
       <Trophy size={36}/>
       <div className="achievement-summary">
         <h2>每一小步，都有回响。</h2>
-        <p>已解锁 <strong>{done} / {total}</strong> · 完成率 {total?Math.round(done/total*100):0}%{recentDef&&<> · 最近解锁「{recentDef.title}」{dateLabel(recent.date)}</>}</p>
-        <div className="achievement-total-bar" role="progressbar" aria-valuenow={done} aria-valuemax={total} aria-label="成就完成率"><span style={{width:(total?done/total*100:0)+'%'}}/></div>
+        <p>已解锁 <strong><AnimatedNumber value={done}/> / {total}</strong> · 完成率 <AnimatedNumber value={total?Math.round(done/total*100):0} suffix="%"/>{recentDef&&<> · 最近解锁「{recentDef.title}」{dateLabel(recent.date)}</>}</p>
+        <div className="achievement-total-bar" role="progressbar" aria-valuenow={done} aria-valuemax={total} aria-label="成就完成率"><motion.span initial={{width:0}} whileInView={{width:(total?done/total*100:0)+'%'}} viewport={{once:true}} transition={{duration:feelReduced?0:.7,ease:[.22,1,.36,1]}}/></div>
       </div>
     </section>
     {featured.length>0&&<section className="panel wide achievement-featured">
@@ -191,7 +195,7 @@ export function AchievementWall({state,onToggleFeatured,onJump}:{state:any;onTog
       <div className="achievement-featured-row">{featured.map(def=>{const Icon=def.icon;return <div key={def.key} className={'achievement-featured-item rarity-'+def.rarity}><span className="achievement-badge"><Icon size={26}/></span><div><strong>{def.title}</strong><small>{rarityNames[def.rarity]} · {dateLabel(unlocked.get(def.key)!.date)}</small></div></div>;})}</div>
     </section>}
     {groups.map(group=><section className="panel wide achievement-group" key={group}>
-      <div className="card-heading"><h2>{group}</h2><span className="count">{ACHIEVEMENTS.filter(a=>a.group===group&&unlocked.has(a.key)).length} / {ACHIEVEMENTS.filter(a=>a.group===group).length}</span></div>
+      <div className="card-heading"><h2>{group}</h2><span className="count"><AnimatedNumber value={ACHIEVEMENTS.filter(a=>a.group===group&&unlocked.has(a.key)).length}/> / {ACHIEVEMENTS.filter(a=>a.group===group).length}</span></div>
       <div className="achievement-wall">
         {ACHIEVEMENTS.filter(a=>a.group===group).map(def=>{
           const got=unlocked.get(def.key);
@@ -204,13 +208,13 @@ export function AchievementWall({state,onToggleFeatured,onJump}:{state:any;onTog
             title={got?(isPinned?'点击取消置顶精选':'点击置顶为精选成就'):undefined}
             role={got?'button':undefined} tabIndex={got?0:undefined}
             onKeyDown={got?e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();onToggleFeatured(def.key);}}:undefined}>
-            <span className="achievement-badge"><Icon size={26}/>{isPinned&&<Pin size={12} className="achievement-pin"/>}</span>
+            <span className="achievement-badge"><Icon size={26}/>{isPinned&&<Pin size={12} className="achievement-pin"/>}{!got&&!secret&&<Lock size={12} className="achievement-pin" aria-label="未解锁"/>}</span>
             <div className="achievement-card-main">
               <div className="achievement-card-head"><strong>{secret?'???':def.title}</strong><em className="achievement-rarity">{rarityNames[def.rarity]}</em></div>
               <p>{secret?'隐藏成就，解锁后揭晓':def.desc}</p>
               {got?<><small className="achievement-date">已解锁 · {dateLabel(got.date)}</small>{onJump&&groupPage[def.group]&&<button type="button" className="achievement-jump" onClick={e=>{e.stopPropagation();onJump(groupPage[def.group]);}}>去{def.group}看看 →</button>}</>
                 :secret?<small>尚未解锁</small>
-                :<><div className="achievement-progress" role="progressbar" aria-valuenow={Math.min(value,def.target)} aria-valuemax={def.target} aria-label={def.title+'进度'}><span style={{width:Math.min(100,value/def.target*100)+'%'}}/></div><small>{progressLabel(def,value)}</small></>}
+                :<><div className="achievement-progress" role="progressbar" aria-valuenow={Math.min(value,def.target)} aria-valuemax={def.target} aria-label={def.title+'进度'}><motion.span initial={{width:0}} whileInView={{width:Math.min(100,value/def.target*100)+'%'}} viewport={{once:true}} transition={{duration:feelReduced?0:.6,ease:[.22,1,.36,1]}}/></div><small>{progressLabel(def,value)}</small></>}
             </div>
           </article>;
         })}
@@ -219,15 +223,37 @@ export function AchievementWall({state,onToggleFeatured,onJump}:{state:any;onTog
   </>;
 }
 
-export function AchievementToasts({queue}:{queue:AchievementDef[]}){
+// 成就 Toast 排队不堆叠：同时只展示队首一个，退场后下一个才入场（mode="wait"）。
+// 分级辉光在 motion-feel.css：普通灰底 / 稀有+史诗荧光黄辉光 / 罕见红光+shine。
+const TOAST_SECONDS:Record<Rarity,number>={common:4,rare:5,epic:5.5,legendary:6.5};
+export function AchievementToasts({queue,onDone,reduced}:{queue:AchievementDef[],onDone:()=>void,reduced?:boolean}){
   const def=queue[0];
-  if(!def)return null;
-  const Icon=def.icon;
+  const feelReduced=useFeelReduced(!!reduced);
+  const seconds=def?TOAST_SECONDS[def.rarity]:0;
+  useEffect(()=>{
+    if(!def)return;
+    const id=setTimeout(onDone,seconds*1000);
+    return()=>clearTimeout(id);
+    // 只依赖队首 key：队列追加不重置当前 toast 的停留与进度条
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  },[def?.key]);
+  const Icon=def?.icon;
   return <div className="achievement-toast-stack" aria-live="polite">
-    <div className={'achievement-toast rarity-'+def.rarity} key={def.key+queue.length}>
+    <AnimatePresence mode="wait">
+    {def&&Icon&&<motion.div className={'achievement-toast rarity-'+def.rarity} key={def.key}
+      initial={feelReduced?{opacity:0}:{opacity:0,x:64,scale:.97}}
+      animate={{opacity:1,x:0,scale:1}}
+      exit={feelReduced?{opacity:0}:{opacity:0,x:44,scale:.98}}
+      transition={feelReduced?{duration:0}:def.rarity==='legendary'
+        ?{type:'spring',stiffness:300,damping:22}
+        :{type:'spring',stiffness:340,damping:29}}>
       <span className="achievement-badge"><Icon size={28}/></span>
       <div><small>成就解锁 · {rarityNames[def.rarity]}</small><strong>{def.title}</strong><p>{def.desc}</p></div>
       {queue.length>1&&<span className="achievement-toast-more">+{queue.length-1}</span>}
-    </div>
+      <motion.span className="achievement-toast-progress" aria-hidden="true"
+        initial={{scaleX:feelReduced?1:0}} animate={{scaleX:1}}
+        transition={{duration:feelReduced?0:seconds,ease:'linear'}}/>
+    </motion.div>}
+    </AnimatePresence>
   </div>;
 }

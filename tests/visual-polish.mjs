@@ -7,7 +7,7 @@ const dir=await mkdtemp(join(tmpdir(),'ideadrop-polish-'));
 const env={...process.env,IDEADROP_TEST_DATA:dir};delete env.ELECTRON_RUN_AS_NODE;
 const app=await electron.launch({args:[resolve('.')],executablePath:process.env.IDEADROP_PACKAGED_EXECUTABLE,env});
 try{
- const page=await app.firstWindow();page.setDefaultTimeout(12000);await page.locator('h1').waitFor();
+ const page=await app.firstWindow();page.setDefaultTimeout(12000);await page.locator('h1').waitFor();{const ob=page.getByRole('button',{name:'不再显示',exact:true});if(await ob.count())await ob.click();} /* 第一阶段新手引导：先关闭再走流程 */
  assert.equal(await page.locator('.sidebar-brand').count(),0,'侧栏不应重复显示品牌');
  assert.equal(await page.locator('.space-brand').count(),1);
  const palette=await page.evaluate(()=>{const nav=document.querySelector('.navigation');const first=nav.querySelector('.sidebar-item').getBoundingClientRect();return {bg:getComputedStyle(document.querySelector('main')).backgroundColor,side:getComputedStyle(nav).backgroundColor,firstY:first.top-nav.getBoundingClientRect().top};});

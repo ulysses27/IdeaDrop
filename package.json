@@ -1,6 +1,6 @@
 {
   "name": "ideadrop-workbench",
-  "version": "0.6.1",
+  "version": "0.7.0",
   "private": true,
   "type": "module",
   "main": "electron/main.cjs",
@@ -12,7 +12,8 @@
     "test": "node --test tests/*.test.mjs",
     "package": "npm run build && node scripts/package.mjs",
     "test:desktop": "node scripts/test-desktop.mjs",
-    "test:public": "node scripts/public-tests.mjs"
+    "test:public": "node scripts/public-tests.mjs",
+    "package:win": "npm run build && electron-builder --win nsis --publish never"
   },
   "build": {
     "appId": "local.ideadrop.workbench",
@@ -25,7 +26,11 @@
       "dist/**/*",
       "electron/**/*",
       "src/domain.mjs",
-      "package.json"
+      "src/island.mjs",
+      "package.json",
+      "src/security.mjs",
+      "src/sync/syncCore.mjs",
+      "scripts/mcp-demo-server.mjs"
     ],
     "win": {
       "target": "nsis",
@@ -36,10 +41,22 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "shortcutName": "IdeaDrop 工作台"
-    }
+    },
+    "publish": [
+      {
+        "provider": "generic",
+        "url": "https://example.com/ideadrop-updates/"
+      }
+    ]
   },
   "dependencies": {
+    "@blocknote/core": "^0.59.0",
+    "@blocknote/mantine": "^0.59.0",
+    "@blocknote/react": "^0.59.0",
     "@dnd-kit/core": "^6.3.1",
+    "@mantine/core": "^8.3.18",
+    "@mantine/hooks": "^8.3.18",
+    "electron-updater": "^6.8.11",
     "framer-motion": "^11.18.2",
     "lucide-react": "^1.65.0",
     "react": "^18.3.1",

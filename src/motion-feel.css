@@ -1,0 +1,131 @@
+/* Top5 第3组 动效手感：玻璃质感 / 荧光黄语义收敛 / 成就 Toast 分级辉光。
+   列表与浮层进退场由 framer-motion 驱动（App.tsx / achievements.tsx），本文件只管质感与静态分级。
+   荧光黄只承担：选中态、主行动、稀有语义。品牌标与专注冒号等装饰性黄已收敛为中性灰。 */
+
+/* ---------- 玻璃质感：对角渐变边 + 噪点 + 内容区降透明（更实、保可读） ---------- */
+:root{
+  --glass-noise:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.05'/%3E%3C/svg%3E");
+  --glass-edge:linear-gradient(135deg,rgba(255,255,255,.95),rgba(255,255,255,.28) 34%,rgba(23,23,23,.16) 68%,rgba(255,255,255,.6));
+  --glass-edge-dark:linear-gradient(135deg,rgba(255,255,255,.34),rgba(255,255,255,.08) 34%,rgba(0,0,0,.42) 68%,rgba(255,255,255,.18));
+}
+.search,.command-palette,.modal,.peek,.drop-dock,.module-menu{
+  border:1px solid transparent;
+  background-image:var(--glass-noise),linear-gradient(var(--glass-bg),var(--glass-bg)),var(--glass-edge);
+  background-clip:padding-box,padding-box,border-box;
+  background-origin:padding-box,padding-box,border-box;
+}
+.theme-dark .search,.theme-dark .command-palette,.theme-dark .modal,.theme-dark .peek,.theme-dark .drop-dock,.theme-dark .module-menu{
+  background-image:var(--glass-noise),linear-gradient(var(--glass-bg),var(--glass-bg)),var(--glass-edge-dark);
+}
+/* 内容区降透明：原 72%~90% 的透底统一抬到 86%~96%，玻璃感交给边与噪点 */
+.search{--glass-bg:color-mix(in srgb,var(--module-bg,#fff) 86%,transparent);backdrop-filter:blur(14px) saturate(1.25)}
+.command-palette{--glass-bg:color-mix(in srgb,var(--module-bg,#fff) 95%,transparent);backdrop-filter:blur(22px) saturate(1.3);animation:none}
+.modal{--glass-bg:color-mix(in srgb,var(--module-bg,#fff) 96%,transparent);backdrop-filter:blur(18px) saturate(1.25)}
+.modal.capture-modal{--glass-bg:color-mix(in srgb,var(--module-bg,#fff) 95%,transparent)}
+.peek{--glass-bg:color-mix(in srgb,var(--module-bg,#fff) 96%,transparent);backdrop-filter:blur(14px) saturate(1.25);animation:none}
+.drop-dock{--glass-bg:color-mix(in srgb,var(--module-bg,#fff) 96%,transparent);backdrop-filter:blur(18px) saturate(1.3);animation:none}
+.module-menu{--glass-bg:color-mix(in srgb,var(--module-menu,#fff) 96%,transparent);backdrop-filter:blur(16px) saturate(1.25)}
+/* 深色浮层（普通 toast / 联动提示）：同款渐变边 + 噪点，底色保持实 */
+.toast,.linkage-prompt{
+  border:1px solid transparent;overflow:hidden;/* 两者本身 position:fixed，作进度条定位上下文 */
+  background-image:var(--glass-noise),linear-gradient(#26282b,#26282b),linear-gradient(135deg,rgba(255,255,255,.4),rgba(255,255,255,.08) 34%,rgba(0,0,0,.5) 68%,rgba(255,255,255,.22));
+  background-clip:padding-box,padding-box,border-box;
+  background-origin:padding-box,padding-box,border-box;
+  animation:none;
+}
+.linkage-prompt.celebrate{background-image:var(--glass-noise),linear-gradient(#2b2d30,#2b2d30),linear-gradient(135deg,rgba(234,246,0,.75),rgba(255,255,255,.1) 40%,rgba(0,0,0,.5) 72%,rgba(234,246,0,.4))}
+
+/* ---------- 荧光黄语义收敛：装饰性黄 -> 中性灰（选中/主行动/稀有保留） ---------- */
+.chip.chip-strong{background:var(--module-ink,#26282b);color:var(--module-bg,#fff);font-weight:600}
+.widget-focus .timer span{color:#8b8f84}
+.sidebar-badge{background:#26282c;color:#fff}
+.theme-dark .sidebar-badge{background:#f3f4f6;color:#17181b}
+.sidebar-badge.is-dot{background:#9a9d94}
+button.empty-mark:hover{background:var(--module-ink,#26282b);color:var(--module-bg,#fff)}
+.capture-foot .save-button{box-shadow:0 6px 18px #24271c2e}
+.achievement-summary strong,.theme-dark .achievement-summary strong{color:inherit}
+.achievement-date,.theme-dark .achievement-date{color:var(--module-muted,#8a8c80)}
+.achievement-jump{color:inherit;text-decoration:underline;text-underline-offset:3px}
+.member-level,.member-skills em{background:#ecece8;color:#55584f;border-color:#deded6}
+.theme-dark .member-level,.theme-dark .member-skills em{background:#2e3138;color:#c9ccd4;border-color:#3a3e47}
+/* 进度条是中性信息，不占荧光黄；生长动画由 framer 驱动宽度，关掉 CSS width 过渡防双重动画 */
+.project-progress span,.achievement-progress span,.achievement-total-bar span,.member-growth-bar i{
+  background:linear-gradient(90deg,#55584f,#8a8c80);transition:none}
+.theme-dark .project-progress span,.theme-dark .achievement-progress span,.theme-dark .achievement-total-bar span,.theme-dark .member-growth-bar i{
+  background:linear-gradient(90deg,#9aa0ab,#c9ccd4)}
+.toast svg{color:#b9bcc2}
+
+/* ---------- 列表卡片：勾选描边、标题删除线生长、数字滚动 ---------- */
+.check{display:grid;place-items:center;color:#171717;transition:background-color .25s ease,border-color .25s ease,box-shadow .25s ease}
+.check.checked{box-shadow:inset 0 1px 3px #00000026}
+.check-mark{display:block}
+.item-title-text{position:relative}
+.item-title-text::after{content:'';position:absolute;left:0;right:0;top:55%;height:1.5px;border-radius:2px;background:currentColor;transform:scaleX(0);transform-origin:left center;transition:transform .38s cubic-bezier(.65,0,.35,1)}
+.item-card.done .item-title{text-decoration:none}
+.item-card.done .item-title-text::after{transform:scaleX(1)}
+.animated-number{font-variant-numeric:tabular-nums}
+
+/* ---------- 成就稀有度配色：普通灰 / 稀有荧光黄 / 史诗紫 / 罕见红 ---------- */
+.achievement-badge{background:linear-gradient(145deg,#f0f0ec,#e0e0d8);color:#6d6f63}
+.theme-dark .achievement-badge{background:linear-gradient(145deg,#33363d,#26282e);color:#b9bcc2}
+.rarity-rare .achievement-badge{background:linear-gradient(145deg,#f7fbcf,#e9f28e);color:#5c6600}
+.theme-dark .rarity-rare .achievement-badge{background:linear-gradient(145deg,#3a3d1c,#2b2e14);color:var(--yellow)}
+.achievement-card.rarity-common.unlocked{border-color:#d5d5cc}
+.achievement-card.rarity-rare.unlocked{border-color:#d8e300;box-shadow:inset 0 0 0 1px #eaf60055,0 8px 24px -14px #c9d400aa}
+.achievement-featured-item{background:linear-gradient(145deg,color-mix(in srgb,var(--module-bg,#fff) 92%,#888),var(--module-bg,#fff))}
+.achievement-featured-item.rarity-rare{border-color:#d8e300}
+.rarity-rare .achievement-rarity{background:#f2f6c8;color:#5c6600}
+.theme-dark .rarity-rare .achievement-rarity{background:#33361f;color:var(--yellow)}
+.featured-mini-item.rarity-rare{border-color:#d8e300}
+
+/* ---------- 成就 Toast 分级辉光：普通灰底无光 / 稀有+史诗荧光黄辉光 / 罕见红光+shine ---------- */
+.achievement-toast{
+  position:relative;overflow:hidden;animation:none;
+  border:1px solid transparent;
+  background-image:var(--glass-noise),linear-gradient(#2a2c2e,#2a2c2e),linear-gradient(135deg,rgba(255,255,255,.38),rgba(255,255,255,.07) 34%,rgba(0,0,0,.5) 68%,rgba(255,255,255,.2));
+  background-clip:padding-box,padding-box,border-box;
+  background-origin:padding-box,padding-box,border-box;
+  box-shadow:0 22px 55px -14px #00000088;
+}
+.achievement-toast small{color:#b9bcc2}
+.achievement-toast.rarity-rare,.achievement-toast.rarity-epic{
+  background-image:var(--glass-noise),linear-gradient(#26281c,#26281c),linear-gradient(135deg,#f4ff7a,#eaf600 38%,#8e9700 72%,#eaf600);
+  box-shadow:0 0 0 1px #eaf60059,0 18px 52px -12px #c9d40099,0 22px 55px -14px #00000088;
+}
+.achievement-toast.rarity-epic{box-shadow:0 0 0 1px #eaf6008c,0 0 34px -4px #eaf60073,0 18px 52px -12px #c9d400b3,0 22px 55px -14px #00000088}
+.achievement-toast.rarity-rare small,.achievement-toast.rarity-epic small{color:var(--yellow)}
+.achievement-toast.rarity-legendary{
+  background-image:var(--glass-noise),linear-gradient(#2c1d1f,#2c1d1f),linear-gradient(135deg,#ffb3b8,#e5484d 38%,#7a1f24 72%,#e5484d);
+  box-shadow:0 0 0 1px #e5484d66,0 0 38px -4px #e5484d8c,0 22px 55px -14px #e5484d99;
+}
+.achievement-toast.rarity-legendary::after{
+  content:'';position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(105deg,transparent 32%,rgba(255,255,255,.34) 48%,rgba(255,157,162,.22) 54%,transparent 68%);
+  transform:translateX(-120%);animation:achievement-shine 1.5s cubic-bezier(.22,1,.36,1) .3s 1 both;
+}
+@keyframes achievement-shine{to{transform:translateX(120%)}}
+.achievement-toast-more{background:#3a3d40;color:#e8e9ec}
+.achievement-toast.rarity-rare .achievement-toast-more,.achievement-toast.rarity-epic .achievement-toast-more{background:var(--yellow);color:#171717}
+.achievement-toast.rarity-legendary .achievement-toast-more{background:#e5484d;color:#fff}
+/* Toast 停留进度条（生长）：颜色随分级，普通 toast 用中性白灰 */
+.toast-progress,.achievement-toast-progress{
+  position:absolute;left:0;bottom:0;height:3px;width:100%;transform-origin:left center;background:#ffffff59;pointer-events:none}
+.achievement-toast.rarity-rare .achievement-toast-progress,.achievement-toast.rarity-epic .achievement-toast-progress{background:var(--yellow)}
+.achievement-toast.rarity-legendary .achievement-toast-progress{background:#ff6b71}
+
+/* ---------- reduced-motion：系统偏好与应用内设置都停掉本组 CSS 动画 ---------- */
+@media (prefers-reduced-motion:reduce){
+  .achievement-toast.rarity-legendary::after{animation:none!important}
+  .item-title-text::after,.check{transition:none!important}
+}
+.reduced .achievement-toast.rarity-legendary::after{animation:none!important}
+/* 联动提示次按钮在深底上须可读（原白底白字）；命令面板图标/动作 chip 去橄榄底 */
+.linkage-prompt button:not(.primary){background:#3a3d40;color:#f3f4f6;border-color:transparent}
+.linkage-prompt button:not(.primary):hover{background:#45484e}
+.palette-icon{background:#ecece8;color:#55584f}
+.theme-dark .palette-icon{background:#2e3138;color:#c9ccd4}
+.palette-action{background:#ecece8;color:#55584f}
+.theme-dark .palette-action{background:#2e3138;color:#c9ccd4}
+.palette-enter{color:#55584f}
+/* morph 弹窗本体透明，玻璃模糊只给 morph 表面，避免退场出现模糊色块 */
+.app .modal.has-morph{backdrop-filter:none}

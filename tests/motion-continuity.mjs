@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 const env={...process.env,IDEADROP_TEST_DATA:await mkdtemp(join(tmpdir(),'ideadrop-motion-'))};delete env.ELECTRON_RUN_AS_NODE;
 const app=await electron.launch({args:[resolve('.')],executablePath:process.env.IDEADROP_PACKAGED_EXECUTABLE,env});
 try{
- const page=await app.firstWindow();page.setDefaultTimeout(12000);await page.locator('h1').waitFor();await page.waitForFunction(()=>getComputedStyle(document.querySelector('.page-content')).opacity==='1');
+ const page=await app.firstWindow();page.setDefaultTimeout(12000);await page.locator('h1').waitFor();{const ob=page.getByRole('button',{name:'不再显示',exact:true});if(await ob.count())await ob.click();} /* 第一阶段新手引导：先关闭再走流程 */await page.waitForFunction(()=>getComputedStyle(document.querySelector('.page-content')).opacity==='1');
  const response=await page.evaluate(async()=>{const positions=[];const start=performance.now();document.querySelector('.sidebar-item[aria-label="想法与笔记"]').click();while(performance.now()-start<150){await new Promise(requestAnimationFrame);positions.push(document.querySelector('.sidebar-active').getBoundingClientRect().y);}return positions;});
  assert.ok(Math.max(...response)-Math.min(...response)>3,'侧栏应响应点击，不等待页面淡出后才开始滑动');
  await page.getByRole('group',{name:'切换工作空间'}).getByRole('button',{name:'AI 工作区',exact:true}).click();await page.getByRole('navigation',{name:'AI 工作区导航'}).waitFor();await page.waitForFunction(()=>getComputedStyle(document.querySelector('.page-content')).opacity==='1');

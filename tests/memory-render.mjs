@@ -7,9 +7,9 @@ import {createState} from '../src/domain.mjs';
 const dir=await mkdtemp(join(tmpdir(),'ideadrop-memory-render-')),state=createState();state.settings.spacePages.personal='memory';state.settings.pet=false;
 await writeFile(join(dir,'workbench.json'),JSON.stringify(state));await mkdir('test-results',{recursive:true});
 const env={...process.env,IDEADROP_TEST_DATA:dir};delete env.ELECTRON_RUN_AS_NODE;
-const app=await electron.launch({args:[resolve('.')],executablePath:process.env.IDEADROP_PACKAGED_EXECUTABLE,env});
+const app=await electron.launch({args:[resolve('.'),...(process.platform==='linux'?['--enable-unsafe-swiftshader','--use-angle=swiftshader']:[])],executablePath:process.env.IDEADROP_PACKAGED_EXECUTABLE,env});
 try{
- const page=await app.firstWindow();page.setDefaultTimeout(12000);const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.getByRole('heading',{name:'记忆空间',exact:true}).waitFor();
+ const page=await app.firstWindow();page.setDefaultTimeout(12000);const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.getByRole('heading',{name:'记忆空间',exact:true}).waitFor();{const ob=page.getByRole('button',{name:'不再显示',exact:true});if(await ob.count())await ob.click();} /* 第一阶段新手引导：先关闭再走流程 */
  await page.getByRole('heading',{name:'为生活留一个坐标'}).waitFor();
  const centered=await page.locator('.memory-empty h2').evaluate(el=>{const a=el.getBoundingClientRect(),b=el.closest('.memory-scene').getBoundingClientRect();return Math.abs((a.left+a.right-b.left-b.right)/2);});assert.ok(centered<1,'空状态需相对画布居中');
  const aligned=await page.locator('.memory-search').evaluate(el=>{const a=el.querySelector('svg').getBoundingClientRect(),b=el.querySelector('input').getBoundingClientRect();return Math.abs((a.top+a.bottom-b.top-b.bottom)/2);});assert.ok(aligned<1,'搜索图标与输入框垂直居中');

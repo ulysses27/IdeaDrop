@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 const dir=await mkdtemp(join(tmpdir(),'ideadrop-spaces-'));
 await mkdir('test-results',{recursive:true});
 const env={...process.env,IDEADROP_TEST_DATA:dir};delete env.ELECTRON_RUN_AS_NODE;
-async function launch(){const app=await electron.launch({args:[resolve('.')],executablePath:process.env.IDEADROP_PACKAGED_EXECUTABLE,env});const page=await app.firstWindow();page.setDefaultTimeout(10000);await page.locator('h1').waitFor();await page.context().setOffline(true);return {app,page};}
+async function launch(){const app=await electron.launch({args:[resolve('.')],executablePath:process.env.IDEADROP_PACKAGED_EXECUTABLE,env});const page=await app.firstWindow();page.setDefaultTimeout(10000);await page.locator('h1').waitFor();{const ob=page.getByRole('button',{name:'不再显示',exact:true});if(await ob.count())await ob.click();} /* 第一阶段新手引导：先关闭再走流程 */await page.context().setOffline(true);return {app,page};}
 let {app,page}=await launch();
 try{
  const toggle=page.getByRole('group',{name:'切换工作空间'});

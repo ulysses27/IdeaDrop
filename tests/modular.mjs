@@ -7,7 +7,7 @@ const dir=await mkdtemp(join(tmpdir(),'ideadrop-modules-'));
 const env={...process.env,IDEADROP_TEST_DATA:dir};delete env.ELECTRON_RUN_AS_NODE;
 await mkdir('test-results',{recursive:true});
 const errors=[];
-async function launch(){const app=await electron.launch({args:[resolve('.')],executablePath:process.env.IDEADROP_PACKAGED_EXECUTABLE,env});const page=await app.firstWindow();page.setDefaultTimeout(12000);page.on('pageerror',e=>errors.push(e.message));await page.locator('h1').waitFor();await page.context().setOffline(true);return{app,page};}
+async function launch(){const app=await electron.launch({args:[resolve('.')],executablePath:process.env.IDEADROP_PACKAGED_EXECUTABLE,env});const page=await app.firstWindow();page.setDefaultTimeout(12000);page.on('pageerror',e=>errors.push(e.message));await page.locator('h1').waitFor();{const ob=page.getByRole('button',{name:'不再显示',exact:true});if(await ob.count())await ob.click();} /* 第一阶段新手引导：先关闭再走流程 */await page.context().setOffline(true);return{app,page};}
 let {app,page}=await launch();
 const switchTo=async(name)=>{await page.getByRole('group',{name:'切换工作空间'}).getByRole('button',{name,exact:true}).click();await page.waitForFunction(name=>Array.from(document.querySelectorAll('.space-switch button')).some(b=>b.textContent===name&&b.getAttribute('aria-pressed')==='true'),name);await page.waitForFunction(()=>getComputedStyle(document.querySelector('.page-content')).opacity==='1');};
 try{

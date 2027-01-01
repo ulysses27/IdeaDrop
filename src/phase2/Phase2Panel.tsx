@@ -118,13 +118,13 @@ export default function Phase2Panel({state,update,message,onSyncNow,onKeepLocal,
   return <>
   <section className="panel wide" data-testid="phase2-data">
     <h2><FolderSync size={16}/> 数据自由包：导出与同步</h2>
-    <p className="muted">Markdown 带 frontmatter（标题/类型/日期/标签），可导入 Obsidian 等工具；CSV 可用 Excel 打开。导出不含 API Key 与同步密码。</p>
+    <p className="muted">导出不含 API Key 与同步密码。</p>
     <div className="row">
       <button disabled={!!busy} onClick={exportAll}><Download size={15}/> 导出全部（Markdown+CSV）</button>
       <button disabled={!!busy} onClick={()=>exportCsv('todos')}>导出待办 CSV</button>
       <button disabled={!!busy} onClick={()=>exportCsv('items')}>导出全部条目 CSV</button>
     </div>
-    {!isDesktop()&&<p className="muted"><AlertTriangle size={14}/> 浏览器版：导出可用；文件夹/WebDAV 同步需要桌面版，或用上方导出 + 备份恢复在设备间搬运。</p>}
+    {!isDesktop()&&<p className="muted"><AlertTriangle size={14}/> 浏览器版仅导出；同步需桌面版。</p>}
     {isDesktop()&&<>
       <div className="segmented" role="tablist" aria-label="同步方式">
         <button className={sync.kind!=='webdav'?'active':''} onClick={()=>setSync({kind:'folder'})}>文件夹同步</button>
@@ -161,13 +161,13 @@ export default function Phase2Panel({state,update,message,onSyncNow,onKeepLocal,
       <p className="muted" data-testid="sync-status">状态：{syncStatusText(sync.lastStatus)}
         {sync.lastAt?' · 上次 '+new Date(sync.lastAt).toLocaleString('zh-CN'):''}
         {sync.lastMessage?' · '+sync.lastMessage:''}</p>
-      <p className="muted">每次上传先写版本文件（保留最近 10 份）；两边都改过时保留冲突副本并请你选择，绝不静默覆盖。下载应用前与恢复备份一样逐项审查文件路径/启动程序/接口域名。</p>
+      <p className="muted">冲突保留副本请你选择，不静默覆盖。</p>
     </>}
   </section>
 
   <section className="panel wide" data-testid="phase2-mcp">
     <h2><Plug size={16}/> MCP 工具：让 AI 员工调用工具</h2>
-    <p className="muted">绑定工具后，AI 员工执行任务时会按需调用（OpenAI 兼容 function calling）。只读工具默认自动执行，写/危险操作先请你确认。</p>
+    <p className="muted">只读自动执行，写/危险先确认。</p>
     <label>确认策略<select aria-label="工具确认策略" value={mcp.confirmPolicy||'write'}
       onChange={e=>setMcp({confirmPolicy:e.target.value})}>
       <option value="write">写/危险操作需确认（推荐）</option>
@@ -179,7 +179,7 @@ export default function Phase2Panel({state,update,message,onSyncNow,onKeepLocal,
     <ul className="tool-list">{BUILTIN_TOOLS.map((t:Row)=><li key={t.id}><strong>{t.name}</strong>
       <span className="pill">{kindLabel(classifyTool(t))}</span><span className="muted">{t.description}</span></li>)}</ul>
     <h3>MCP server</h3>
-    {!isDesktop()&&<p className="muted">浏览器版不能启动本地 MCP server，只能用内置工具；远程 HTTP server 也需桌面版代发（令牌加密保存）。</p>}
+    {!isDesktop()&&<p className="muted">浏览器版仅内置工具。</p>}
     {(mcp.servers||[]).map((server:Row)=><div className="row" key={server.id}>
       <strong>{server.name}</strong><span className="muted">{server.transport==='http'?server.url:server.command+' '+(server.args||[]).join(' ')}</span>
       <button disabled={!!busy} onClick={()=>discover(server)}>发现工具</button>
@@ -244,7 +244,7 @@ export default function Phase2Panel({state,update,message,onSyncNow,onKeepLocal,
         }else message('浏览器版：页面内按 Ctrl+Shift+Space 打开速记（全局热键需桌面版）');
       })}>保存热键</button>
     </div>
-    <p className="muted">{isDesktop()?'桌面版全局生效，冲突时会明确提示；速记窗失焦自动隐藏。':'浏览器版为页面内快捷键 Ctrl+Shift+Space（可能与输入法冲突，可改用右上角随手记）。'}</p>
+    <p className="muted">{isDesktop()?'全局生效，冲突会提示。':'浏览器版为页面内快捷键 Ctrl+Shift+Space（可能与输入法冲突，可改用右上角随手记）。'}</p>
     <label><input type="checkbox" checked={notify.enabled!==false} onChange={e=>setNotify({enabled:e.target.checked})}/> 开启提醒通知</label>
     <label><input type="checkbox" checked={notify.todos!==false} onChange={e=>setNotify({todos:e.target.checked})}/> 待办到期/逾期</label>
     <label><input type="checkbox" checked={notify.review!==false} onChange={e=>setNotify({review:e.target.checked})}/> AI 结果待审核</label>
@@ -264,7 +264,7 @@ export default function Phase2Panel({state,update,message,onSyncNow,onKeepLocal,
 
   <section className="panel wide" data-testid="phase2-update">
     <h2><RefreshCw size={16}/> 版本与自动更新</h2>
-    <p className="muted">当前版本 {updateInfo.version||'0.7.0'}{isDesktop()?(updateInfo.packaged?'（打包版）':'（开发/未打包运行，自动更新不生效）'):'（浏览器版随站点更新）'}</p>
+    <p className="muted">当前版本 {updateInfo.version||'0.7.0'}</p>
     {isDesktop()&&<>
       <label>更新源地址（generic 静态源，留空用打包配置占位）<input aria-label="更新源地址"
         placeholder="https://example.com/ideadrop-updates/" value={feedDraft} onChange={e=>setFeedDraft(e.target.value)}/></label>
@@ -280,7 +280,7 @@ export default function Phase2Panel({state,update,message,onSyncNow,onKeepLocal,
           await desktop().update.install();})}>重启并安装</button>
       </div>
       {updateInfo.message&&<p className="muted" data-testid="update-status">{updateInfo.message}</p>}
-      <p className="muted"><ShieldCheck size={14}/> 当前安装包未做代码签名：Windows 可能提示「未知发布者」，自动更新也无法校验发布者身份。正式分发前需购买代码签名证书并在打包配置中启用签名（见 CHANGELOG）。</p>
+      <p className="muted"><ShieldCheck size={14}/> 安装包未签名，Windows 可能提示未知发布者。</p>
     </>}
   </section>
 

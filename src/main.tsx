@@ -24,7 +24,7 @@ if(params.has('island')){
   (async()=>{
     await import('./style.css');await import('./modular.css');await import('./visual.css');
     await import('./improvements.css');await import('./motion-feel.css');await import('./phase1.css');
-    await import('./phase2.css');
+    await import('./phase2.css');await import('./polish8.css');await import('./polish9.css');await import('./polish10.css');await import('./polish11.css');
     const {default:App}=await import('./App');
     createRoot(document.getElementById('root')!).render(<React.StrictMode><App/></React.StrictMode>);
   })();

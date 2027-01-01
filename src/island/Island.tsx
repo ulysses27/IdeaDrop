@@ -71,16 +71,16 @@ export default function Island(){
   // 窗口 resize 与形变同步：先扩到新旧尺寸的 max（防收缩方向被窗口裁切），动画结束再收到目标尺寸。
   useEffect(()=>{
     if(!api?.resize)return;
-    const target=islandSize(theme,open);
+    const target=islandSize(theme,open,menu);
     const prev=prevWinSize.current;
     prevWinSize.current=target;
     if(!prev||summary.reduced||(prev.width===target.width&&prev.height===target.height)){
-      api.resize({theme,expanded:open}).catch?.(()=>{});return;
+      api.resize({theme,expanded:open,menu}).catch?.(()=>{});return;
     }
-    api.resize({theme,expanded:open,width:Math.max(prev.width,target.width),height:Math.max(prev.height,target.height)}).catch?.(()=>{});
-    const id=setTimeout(()=>api.resize({theme,expanded:open}).catch?.(()=>{}),370);
+    api.resize({theme,expanded:open,menu,width:Math.max(prev.width,target.width),height:Math.max(prev.height,target.height)}).catch?.(()=>{});
+    const id=setTimeout(()=>api.resize({theme,expanded:open,menu}).catch?.(()=>{}),370);
     return ()=>clearTimeout(id);
-  },[theme,open]);
+  },[theme,open,menu]);
 
   const expand=()=>{clearTimeout(leaveTimer.current);setExpanded(true);};
   const collapseSoon=()=>{clearTimeout(leaveTimer.current);leaveTimer.current=setTimeout(()=>{setExpanded(false);setMenu(false);},450);};
@@ -117,6 +117,22 @@ export default function Island(){
     else say('演示模式：点「打开工作台」进入主界面');
   }
 
+  const dragRef=useRef<{x:number,y:number,moved:boolean}|null>(null);
+  const [demoOffset,setDemoOffset]=useState({x:0,y:0});
+  const onDragStart=(e:React.PointerEvent)=>{
+    if((e.target as Element).closest('button,input,select,a,textarea'))return;
+    dragRef.current={x:e.clientX,y:e.clientY,moved:false};
+    (e.currentTarget as Element).setPointerCapture?.(e.pointerId);
+  };
+  const onDragMove=(e:React.PointerEvent)=>{
+    const d=dragRef.current;if(!d)return;
+    const dx=e.clientX-d.x,dy=e.clientY-d.y;
+    if(Math.abs(dx)+Math.abs(dy)<2)return;
+    d.moved=true;d.x=e.clientX;d.y=e.clientY;
+    if(api?.drag)api.drag({dx,dy}).catch?.(()=>{});
+    else setDemoOffset(o=>({x:o.x+dx,y:o.y+dy}));
+  };
+  const onDragEnd=()=>{dragRef.current=null;};
   const [,setTick]=useState(0);
   useEffect(()=>{
     if(!summary.focus.running||!summary.focus.endsAt)return;
@@ -153,15 +169,15 @@ export default function Island(){
     {toast&&<span className="island-toast" role="status">{toast}</span>}
   </div>;
 
-  const focusBig=<div className="tile tile-focus">
+  const focusBig=<button type="button" className="tile tile-focus" onClick={openMain} title="打开工作台">
     <span className="tile-label"><i className={'live-dot'+(focus.running?' on':'')}/>{focusState}{focus.title?' · '+focus.title:''}</span>
     <strong className="focus-num">{focus.label}</strong>
     <span className="tile-sub">{focus.running?('还剩 '+remainMin+' 分钟收尾'):'打开工作台开始一轮'}</span>
     <span className="bar"><i style={{transform:`scaleX(${pct/100})`}}/></span>
-  </div>;
-  const aiTile=<div className="tile"><span className="tile-label"><Bot size={13}/>AI 员工</span><strong className="tile-big">{aiMain}</strong><span className="tile-sub">运行中 {ai.running} · 待审核 {ai.review}</span></div>;
-  const todoTile=<div className="tile"><span className="tile-label"><CheckCheck size={13}/>今日待办</span><strong className="tile-big">{todos.count} <small>条</small></strong><span className="tile-sub">已完成 {todos.done}</span></div>;
-  const nextTile=<div className="tile tile-next"><span className="tile-label y">下一条 →</span><strong className="next-title">{nextText}</strong></div>;
+  </button>;
+  const aiTile=<button type="button" className="tile" onClick={openMain} title="打开工作台"><span className="tile-label"><Bot size={13}/>AI 员工</span><strong className="tile-big">{aiMain}</strong><span className="tile-sub">运行中 {ai.running} · 待审核 {ai.review}</span></button>;
+  const todoTile=<button type="button" className="tile" onClick={openMain} title="打开工作台"><span className="tile-label"><CheckCheck size={13}/>今日待办</span><strong className="tile-big">{todos.count} <small>条</small></strong><span className="tile-sub">已完成 {todos.done}</span></button>;
+  const nextTile=<button type="button" className="tile tile-next" onClick={openMain} title="打开工作台"><span className="tile-label y">下一条 →</span><strong className="next-title">{nextText}</strong></button>;
 
   const splitPanel=<div className="layout-split">{focusBig}<div className="split-col">{aiTile}{todoTile}{nextTile}{captureBar(true)}</div></div>;
 
@@ -171,32 +187,32 @@ export default function Island(){
     bento:<><div className="layout-bento">{focusBig}{aiTile}{todoTile}{nextTile}</div>{captureBar()}</>,
     capsule:open?<div className="layout-capsule-card">
       <div className="capsule-head"><strong>展开卡 · 状态一览</strong><span>专注 {focus.label}</span></div>
-      <div className="capsule-row"><span>AI 运行中</span><b>{ai.running} · 待审核 <span className="y">{ai.review}</span></b></div>
-      <div className="capsule-row"><span>今日待办</span><b>{todos.count} 条 · 已完成 {todos.done}</b></div>
-      <div className="capsule-row"><span>下一条</span><b className="ellipsis">{nextText}</b></div>
+      <button type="button" className="capsule-row" onClick={openMain}><span>AI 运行中</span><b>{ai.running} · 待审核 <span className="y">{ai.review}</span></b></button>
+      <button type="button" className="capsule-row" onClick={openMain}><span>今日待办</span><b>{todos.count} 条 · 已完成 {todos.done}</b></button>
+      <button type="button" className="capsule-row" onClick={openMain}><span>下一条</span><b className="ellipsis">{nextText}</b></button>
       {captureBar()}
     </div>:null,
     dashboard:<>
       <div className="layout-dashboard">
-        <span className="dash-chip tl">待审核 <b className="y">{ai.review}</b></span>
-        <span className="dash-chip tr">今日待办 <b>{todos.count}</b></span>
+        <button type="button" className="dash-chip tl" onClick={openMain}>待审核 <b className="y">{ai.review}</b></button>
+        <button type="button" className="dash-chip tr" onClick={openMain}>今日待办 <b>{todos.count}</b></button>
         <div className="dash-ring" style={{'--pct':pct} as React.CSSProperties}>
           <span className="tile-label"><Timer size={13}/>{focusState}</span>
           <strong className="focus-num">{focus.label}</strong>
           <span className="tile-sub">{focus.title||'自由专注'}</span>
         </div>
-        <span className="dash-chip bl">AI 运行中 {ai.running}</span>
-        <span className="dash-chip br">下一条 · {todos.next?todos.next.slice(0,8):'无'}</span>
+        <button type="button" className="dash-chip bl" onClick={openMain}>AI 运行中 {ai.running}</button>
+        <button type="button" className="dash-chip br" onClick={openMain}>下一条 · {todos.next?todos.next.slice(0,8):'无'}</button>
       </div>
       {captureBar(true)}
     </>,
     timeline:<>
       <p className="tl-head">今天 · 日程流</p>
       <div className="layout-timeline">
-        <div className="tl-item now"><i/><div><span className="tile-label">现在 · {focusState} <b className="tl-badge">{focus.label}</b></span><strong>{focus.title||'自由专注'}{focus.running?'，还剩 '+remainMin+' 分钟收尾':''}</strong><span className="bar"><i style={{transform:`scaleX(${pct/100})`}}/></span></div></div>
-        <div className="tl-item"><i/><div><span className="tile-label">接下来 · 下一条</span><strong>{nextText}</strong></div></div>
-        <div className="tl-item"><i/><div><span className="tile-label">等你处理</span><strong><Bot size={14}/> AI 待审核 <b className="y">{ai.review}</b> <small>运行中 {ai.running}</small></strong></div></div>
-        <div className="tl-item"><i/><div><span className="tile-label">今日待办</span><strong>还剩 {todos.count} 条 <small>已完成 {todos.done}</small></strong></div></div>
+        <button type="button" className="tl-item now" onClick={openMain}><i/><div><span className="tile-label">现在 · {focusState} <b className="tl-badge">{focus.label}</b></span><strong>{focus.title||'自由专注'}{focus.running?'，还剩 '+remainMin+' 分钟收尾':''}</strong><span className="bar"><i style={{transform:`scaleX(${pct/100})`}}/></span></div></button>
+        <button type="button" className="tl-item" onClick={openMain}><i/><div><span className="tile-label">接下来 · 下一条</span><strong>{nextText}</strong></div></button>
+        <button type="button" className="tl-item" onClick={openMain}><i/><div><span className="tile-label">等你处理</span><strong><Bot size={14}/> AI 待审核 <b className="y">{ai.review}</b> <small>运行中 {ai.running}</small></strong></div></button>
+        <button type="button" className="tl-item" onClick={openMain}><i/><div><span className="tile-label">今日待办</span><strong>还剩 {todos.count} 条 <small>已完成 {todos.done}</small></strong></div></button>
       </div>
       {captureBar()}
     </>,
@@ -227,20 +243,12 @@ export default function Island(){
       </div>;
 
   return <div className={'island-stage'+(demo?' demo':'')}>
-    {demo&&<p className="island-demo-note">灵动岛演示（浏览器降级）· 当前主题 {ISLAND_THEMES.find(t=>t.id===theme)?.no} {ISLAND_THEMES.find(t=>t.id===theme)?.label}，点右上角调色盘切换</p>}
+    {demo&&<p className="island-demo-note">灵动岛演示 · {ISLAND_THEMES.find(t=>t.id===theme)?.label} · 可拖动</p>}
+    <div className="island-wrap" style={demo?{transform:`translate(${demoOffset.x}px,${demoOffset.y}px)`}:undefined}>
     <div ref={islandRef} className={'island theme-'+theme+(open?' expanded':'')+(summary.reduced?' reduced':'')}
       onMouseEnter={expand} onMouseLeave={collapseSoon}
+      onPointerDown={onDragStart} onPointerMove={onDragMove} onPointerUp={onDragEnd} onPointerCancel={onDragEnd}
       onContextMenu={e=>{if(api){e.preventDefault();api.contextMenu?.().catch?.(()=>{});}}}>
-      <button type="button" className="island-theme-btn" aria-label="切换灵动岛主题" title="切换主题"
-        onClick={e=>{e.stopPropagation();setExpanded(true);setMenu(v=>!v);}}><Palette size={14}/></button>
-      {menu&&<div className="island-theme-menu" role="menu" aria-label="灵动岛主题">
-        {ISLAND_THEMES.map(t=><button type="button" key={t.id} role="menuitemradio" aria-checked={theme===t.id}
-          className={theme===t.id?'active':''} onClick={()=>void switchTheme(t.id)}>
-          <span className="theme-no">{t.no}</span>
-          <span className="theme-text"><strong>{t.label}</strong><small>{t.desc}</small></span>
-          {theme===t.id&&<Check size={15}/>}
-        </button>)}
-      </div>}
       {collapsible&&!open?compactBar:
         <div className="island-body" key={theme}>
           {theme==='capsule'&&compactBar}
@@ -248,6 +256,18 @@ export default function Island(){
           {actions}
         </div>}
       {!open&&toast&&<span className="island-toast floating" role="status">{toast}</span>}
+    </div>
+    <div className="island-side">
+      <button type="button" className="island-theme-btn" aria-label="切换灵动岛主题" title="切换主题"
+        onClick={e=>{e.stopPropagation();setExpanded(true);setMenu(v=>!v);}}><Palette size={15}/></button>
+      {menu&&<div className="island-theme-menu" role="menu" aria-label="灵动岛主题">
+        {ISLAND_THEMES.map(t=><button type="button" key={t.id} role="menuitemradio" aria-checked={theme===t.id}
+          className={theme===t.id?'active':''} onClick={()=>void switchTheme(t.id)}>
+          <span className="theme-no">{t.no}</span><strong>{t.label}</strong>
+          {theme===t.id&&<Check size={15}/>}
+        </button>)}
+      </div>}
+    </div>
     </div>
   </div>;
 }

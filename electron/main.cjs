@@ -370,7 +370,7 @@ app.whenReady().then(async()=>{
   handleFrom(()=>islandWin,'island:open-main',()=>{showMain();return true;});
   handleFrom(()=>islandWin,'island:resize',payload=>{if(islandWin&&!islandWin.isDestroyed()){const expanded=typeof payload==='object'?!!payload?.expanded:!!payload;const theme=typeof payload==='object'?island.normalizeIslandTheme(payload?.theme):undefined;const bounds=islandBounds(expanded,theme),current=islandWin.getBounds();
     // 形变中间尺寸：渲染进程先要 max(旧,新) 防裁切，动画结束再发目标尺寸；钳制防异常载荷撑坏小窗。
-    if(typeof payload==='object'&&Number.isFinite(payload.width)&&Number.isFinite(payload.height)){bounds.width=Math.min(760,Math.max(300,Math.round(payload.width)));bounds.height=Math.min(520,Math.max(60,Math.round(payload.height)));}
+    if(typeof payload==='object'&&Number.isFinite(payload.width)&&Number.isFinite(payload.height)){bounds.width=Math.min(980,Math.max(300,Math.round(payload.width)));bounds.height=Math.min(520,Math.max(60,Math.round(payload.height)));}
     islandWin.setBounds({...bounds,x:Math.round(current.x+(current.width-bounds.width)/2)});}return true;});
   // 岛上切换主题：清洗后回传主窗口落盘（settings.islandTheme），主窗口再 publish 回岛确认。
   handleFrom(()=>islandWin,'island:set-theme',theme=>{const value=island.normalizeIslandTheme(theme);if(lastIslandState)lastIslandState={...lastIslandState,theme:value};if(win&&!win.isDestroyed())win.webContents.send('island:theme',value);return value;});
@@ -381,6 +381,7 @@ app.whenReady().then(async()=>{
     {type:'separator'},
     {label:'退出 IdeaDrop',click:()=>requestQuit()},
   ]).popup({window:islandWin});return true;});
+  handleFrom(()=>islandWin,'island:drag',payload=>{if(islandWin&&!islandWin.isDestroyed()){const dx=Math.max(-80,Math.min(80,Number(payload?.dx)||0)),dy=Math.max(-80,Math.min(80,Number(payload?.dy)||0));const b=islandWin.getBounds(),area=screen.getDisplayMatching(b).workArea;islandWin.setPosition(Math.round(Math.max(area.x-b.width+80,Math.min(area.x+area.width-80,b.x+dx))),Math.round(Math.max(area.y,Math.min(area.y+area.height-60,b.y+dy))));}return true;});
   handleFrom(()=>islandWin,'island:quit',()=>{requestQuit();return true;});
   win.on('minimize',()=>{quitting=false;syncIsland();});
   win.on('restore',()=>syncIsland());

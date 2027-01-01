@@ -25,6 +25,6 @@ contextBridge.exposeInMainWorld('desktop',{
     publish:invoke('island:state'),setEnabled:invoke('island:enabled'),onCapture:listen('island:capture'),onTheme:listen('island:theme'),
     getState:invoke('island:get-state'),onState:listen('island:state-push'),
     capture:invoke('island:capture'),openMain:invoke('island:open-main'),resize:invoke('island:resize'),setTheme:invoke('island:set-theme'),
-    contextMenu:invoke('island:context-menu'),quit:invoke('island:quit'),
+    contextMenu:invoke('island:context-menu'),quit:invoke('island:quit'),drag:invoke('island:drag'),
   }
 });

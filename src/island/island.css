@@ -147,3 +147,33 @@ html,body{background:transparent}
 
 .island button:focus-visible,.island input:focus-visible{outline:2px solid #f1fa00;outline-offset:2px;box-shadow:0 0 0 4px rgba(241,250,0,.35)}
 .island-add{min-width:44px;min-height:44px}
+
+/* 2027-01-01 优化：无滚动条/无黑底/外置主题栏/可拖动/组件悬停放大让位可点击 */
+html,body{margin:0;overflow:hidden;background:transparent!important;scrollbar-width:none}
+html::-webkit-scrollbar,body::-webkit-scrollbar,.island *::-webkit-scrollbar{display:none;width:0;height:0}
+.island-stage{overflow:hidden;background:transparent}
+.island-stage.demo{background:linear-gradient(160deg,#232a3d,#414e6b 45%,#71809e)}
+.island-wrap{display:flex;align-items:flex-start;gap:8px}
+.island{cursor:grab;flex:none}
+.island:active{cursor:grabbing}
+.island-side{display:flex;flex-direction:column;gap:8px;flex:none;width:40px}
+.island-side .island-theme-btn{position:static;width:40px;height:40px;opacity:.85;background:rgba(24,27,36,.88);backdrop-filter:blur(14px)}
+.island-theme-menu{position:static;width:180px;max-height:none;overflow:visible;scrollbar-width:none}
+.island-theme-menu button{padding:9px 10px}
+.island-theme-menu strong{flex:1;font-size:13px}
+.island-bar{padding-right:18px}
+.tile,.capsule-row,.tl-item,.dash-chip{font:inherit;text-align:left;cursor:pointer;transition:transform .28s cubic-bezier(.32,.72,.24,1),opacity .28s,background .2s,border-color .2s}
+button.tile{color:inherit;width:100%}
+.layout-split:has(.tile:hover) .tile:not(:hover),.layout-bento:has(.tile:hover) .tile:not(:hover){transform:scale(.965);opacity:.72}
+.tile:hover{transform:scale(1.045);z-index:2;border-color:rgba(241,250,0,.5)}
+.capsule-row{width:100%;background:transparent;border:0;border-bottom:1px solid rgba(255,255,255,.06);color:#aeb7c9}
+.capsule-row:hover{transform:scale(1.02);background:rgba(255,255,255,.05)}
+.layout-capsule-card:has(.capsule-row:hover) .capsule-row:not(:hover){opacity:.7}
+.tl-item{background:transparent;border:0;color:inherit;width:100%;padding:4px;border-radius:14px}
+.tl-item:hover{transform:scale(1.03);background:rgba(255,255,255,.05)}
+.layout-timeline:has(.tl-item:hover) .tl-item:not(:hover){opacity:.68;transform:scale(.98)}
+.dash-chip:hover{transform:scale(1.1);border-color:rgba(241,250,0,.55);z-index:3}
+.layout-dashboard:has(.dash-chip:hover) .dash-chip:not(:hover){opacity:.7}
+.dock-item:hover{transform:translateY(-6px) scale(1.1)}
+.layout-dock:has(.dock-item:hover) .dock-item:not(:hover){transform:scale(.94);opacity:.75}
+.island button:active{transform:scale(.96)}

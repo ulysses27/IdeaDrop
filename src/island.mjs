@@ -81,7 +81,9 @@ const ISLAND_THEME_SIZE={
   split:{compact:{width:656,height:372},expanded:{width:656,height:372}},
   dock:{compact:{width:576,height:236},expanded:{width:576,height:236}},
 };
-export function islandSize(theme,expanded){
+export function islandSize(theme,expanded,menu=false){
   const size=ISLAND_THEME_SIZE[normalizeIslandTheme(theme)];
-  return expanded?size.expanded:size.compact;
+  const base=expanded?size.expanded:size.compact;
+  // 宽度含右侧外置主题栏(48)与窗口边距；菜单打开时再加菜单宽，菜单不覆盖岛体、无滚动条。
+  return {width:base.width+64+(menu?188:0),height:Math.max(base.height+16,menu?330:0)};
 }

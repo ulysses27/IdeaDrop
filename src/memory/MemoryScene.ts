@@ -28,6 +28,8 @@ export class MemoryScene{
  private selection:THREE.Sprite;
  private photo:THREE.Sprite|null=null;
  private universeBg:THREE.Mesh|null=null;
+ private starfield:THREE.Points|null=null;
+ private nebulaMist=new THREE.Group();
  private previewVersion=0;
  private geometry=new THREE.SphereGeometry(.3,16,12);
  private achievementGeometry=new THREE.OctahedronGeometry(.42);
@@ -66,7 +68,7 @@ export class MemoryScene{
   const textureCanvas=document.createElement('canvas');textureCanvas.width=64;textureCanvas.height=64;
   const context=textureCanvas.getContext('2d')!;const gradient=context.createRadialGradient(32,32,0,32,32,32);gradient.addColorStop(0,'rgba(255,255,255,.9)');gradient.addColorStop(.16,'rgba(255,255,255,.55)');gradient.addColorStop(.45,'rgba(255,255,255,.12)');gradient.addColorStop(1,'rgba(255,255,255,0)');context.fillStyle=gradient;context.fillRect(0,0,64,64);
   this.glowTexture=new THREE.CanvasTexture(textureCanvas);
-  this.glow=new THREE.Points(new THREE.BufferGeometry(),new THREE.PointsMaterial({map:this.glowTexture,size:2.3,transparent:true,opacity:.6,vertexColors:true,depthWrite:false,blending:THREE.AdditiveBlending}));
+  this.glow=new THREE.Points(new THREE.BufferGeometry(),new THREE.PointsMaterial({map:this.glowTexture,size:2.9,transparent:true,opacity:.85,vertexColors:true,depthWrite:false,blending:THREE.AdditiveBlending}));
   this.selection=new THREE.Sprite(new THREE.SpriteMaterial({map:this.glowTexture,color:'#f1fa00',transparent:true,opacity:.8,depthWrite:false,blending:THREE.AdditiveBlending}));this.selection.scale.set(2.8,2.8,1);this.selection.visible=false;
   this.scene.add(this.bodies,this.guides,this.lines,this.glow,this.selection);
   // 背景星尘仅为装饰，不参与节点计数、选择或关系。
@@ -77,7 +79,27 @@ export class MemoryScene{
   // 真实宇宙照片背景球（仅时间宇宙显示）：内表面贴图+暗色罩保证节点可读，失败则保持纯色星尘。
   this.universeBg=new THREE.Mesh(new THREE.SphereGeometry(150,32,20),new THREE.MeshBasicMaterial({side:THREE.BackSide,transparent:true,opacity:0,depthWrite:false,fog:false}));
   this.universeBg.name='universe-background';this.universeBg.renderOrder=-1;this.scene.add(this.universeBg);
-  new THREE.TextureLoader().load(universeBgUrl,texture=>{if(this.disposed){texture.dispose();return;}texture.colorSpace=THREE.SRGBColorSpace;texture.anisotropy=Math.min(8,this.renderer.capabilities.getMaxAnisotropy());texture.minFilter=THREE.LinearMipmapLinearFilter;texture.magFilter=THREE.LinearFilter;texture.generateMipmaps=true;(this.universeBg!.material as THREE.MeshBasicMaterial).map=texture;(this.universeBg!.material as THREE.MeshBasicMaterial).color.set(this.bgTint);this.updateUniverseBg();},undefined,()=>{/* 回退纯色星尘 */});
+  // 程序化发光星体 + 星云雾（与底图融合，底图只作远景氛围）
+  {const pos:number[]=[],col:number[]=[];let sd=12345;const rnd=()=>{sd=(sd*1664525+1013904223)>>>0;return sd/4294967296;};
+   const palette=[[1,1,1],[.65,.8,1],[1,.85,.7],[.7,1,.95],[1,.75,.9]];
+   for(let i=0;i<1100;i++){const th=rnd()*Math.PI*2,ph=Math.acos(2*rnd()-1),r=88+rnd()*42;
+    pos.push(r*Math.sin(ph)*Math.cos(th),r*Math.cos(ph)*.72,r*Math.sin(ph)*Math.sin(th)-18);
+    const c=palette[Math.floor(rnd()*palette.length)],b=.45+rnd()*.55;col.push(c[0]*b,c[1]*b,c[2]*b);}
+   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
+   this.starfield=new THREE.Points(g,new THREE.PointsMaterial({map:this.glowTexture,size:2.7,transparent:true,opacity:1,vertexColors:true,depthWrite:false,blending:THREE.AdditiveBlending,sizeAttenuation:true}));
+   this.starfield.name='glowing-stars';this.scene.add(this.starfield);
+   const mistColors=['#2e7f9e','#3b5bbf','#7a4fa3','#b0527d','#2a9d8f'];
+   for(let i=0;i<80;i++){const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:this.glowTexture,color:mistColors[i%mistColors.length],transparent:true,opacity:.11+rnd()*.11,depthWrite:false,blending:THREE.AdditiveBlending}));
+    const th=rnd()*Math.PI*2,ph=Math.acos(2*rnd()-1),r=72+rnd()*38;
+    sp.position.set(r*Math.sin(ph)*Math.cos(th),r*Math.cos(ph)*.6,r*Math.sin(ph)*Math.sin(th)-22);
+    const sc=20+rnd()*30;sp.scale.set(sc,sc*.62,1);this.nebulaMist.add(sp);}
+   this.nebulaMist.name='nebula-mist';this.scene.add(this.nebulaMist);}
+  new THREE.TextureLoader().load(universeBgUrl,texture=>{if(this.disposed){texture.dispose();return;}texture.colorSpace=THREE.SRGBColorSpace;
+   try{const img=texture.image as HTMLImageElement,cv=document.createElement('canvas');cv.width=img.width;cv.height=img.height;const cx=cv.getContext('2d')!;cx.drawImage(img,0,0);
+    const strip=Math.floor(img.width*.09);for(let i=0;i<strip;i++){const a=1-i/strip;cx.globalAlpha=a*.85;cx.drawImage(img,img.width-strip+i,0,1,img.height,i,0,1,img.height);cx.globalAlpha=a*.85;cx.drawImage(img,strip-i,0,1,img.height,img.width-1-i,0,1,img.height);}cx.globalAlpha=1;
+    const feathered=new THREE.CanvasTexture(cv);feathered.colorSpace=THREE.SRGBColorSpace;feathered.anisotropy=Math.min(8,this.renderer.capabilities.getMaxAnisotropy());texture.dispose();(this.universeBg!.material as THREE.MeshBasicMaterial).map=feathered;}
+   catch{/* 羽化失败用原图 */}
+   if(!(this.universeBg!.material as THREE.MeshBasicMaterial).map)(this.universeBg!.material as THREE.MeshBasicMaterial).map=texture;texture.anisotropy=Math.min(8,this.renderer.capabilities.getMaxAnisotropy());texture.minFilter=THREE.LinearMipmapLinearFilter;texture.magFilter=THREE.LinearFilter;texture.generateMipmaps=true;(this.universeBg!.material as THREE.MeshBasicMaterial).color.set(this.bgTint);this.updateUniverseBg();},undefined,()=>{/* 回退纯色星尘 */});
   this.renderer.domElement.addEventListener('pointerdown',this.pointerDown);this.renderer.domElement.addEventListener('click',this.click);this.renderer.domElement.addEventListener('pointermove',this.pointerMove);this.renderer.domElement.addEventListener('pointerleave',this.pointerLeave);
   this.renderer.domElement.addEventListener('webglcontextlost',this.contextLost);
   this.observer=new ResizeObserver(()=>this.resize());this.observer.observe(host);
@@ -128,7 +150,7 @@ export class MemoryScene{
   this.buildGuides();this.updateUniverseBg();if(this.fitPending&&this.visuals.size){this.fitPending=false;this.fit(true);}else this.ensureDistance();
   this.invalidate();
  }
- private updateUniverseBg(){if(!this.universeBg)return;const material=this.universeBg.material as THREE.MeshBasicMaterial;this.universeBg.visible=this.mode==='universe'&&!!material.map;material.opacity=this.universeBg.visible?.85:0;this.invalidate();}
+ private updateUniverseBg(){if(!this.universeBg)return;const material=this.universeBg.material as THREE.MeshBasicMaterial;this.universeBg.visible=this.mode==='universe'&&!!material.map;material.opacity=this.universeBg.visible?.62:0;if(this.starfield)this.starfield.visible=this.mode==='universe';this.nebulaMist.visible=this.mode==='universe';this.invalidate();}
  private clearGuides(){
   this.guides.traverse((o:any)=>{o.geometry?.dispose();o.material?.dispose();});this.guides.clear();this.labelHost.replaceChildren();this.labels=[];
  }
@@ -200,7 +222,8 @@ export class MemoryScene{
    const show=p.z<1&&p.z>-1&&x>65&&x<width-65&&y>35&&y<height-65&&!occupied.some(o=>Math.abs(o.x-x)<105&&Math.abs(o.y-y)<28);
    label.el.hidden=!show;if(show){label.el.style.transform=`translate(-50%,-50%) translate(${x}px,${y}px)`;occupied.push({x,y});}
   }
-  const more=progress<1||this.returnPosition||this.rotating||moved||this.dirty;this.dirty=false;if(more)this.wake();
+  if(this.mode==='universe'&&!this.reduced){const tw=.82+Math.sin(now/900)*.13;if(this.starfield)(this.starfield.material as THREE.PointsMaterial).opacity=tw;this.nebulaMist.rotation.z=Math.sin(now/24000)*.02;}
+  const more=progress<1||this.returnPosition||this.rotating||moved||this.dirty||(this.mode==='universe'&&!this.reduced);this.dirty=false;if(more)this.wake();
  };
  dispose(){
   this.disposed=true;this.setPreview(null);cancelAnimationFrame(this.frame);this.observer.disconnect();this.intersection.disconnect();document.removeEventListener('visibilitychange',this.visibilityChange);

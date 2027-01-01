@@ -1,0 +1,85 @@
+/* polish11：时间线组合版（橙色热力带 + 当日小结 + 真时间轴）。
+   与日历最终版同一语言：纯白实底、浅灰边框、圆角 18px、主体黑 + 橄榄黄绿小字。
+   热力橙色阶（用户选定）：0 次用浅灰 #ececea（与面板底区分、非活跃不抢眼），
+   1 次起走橙色四档 #fdf0e6/#fbd9b8/#f5a65b/#ea580c，最活跃档压到 #431407。 */
+.app .tl-panel{border-radius:18px;border:1px solid #e4e4e0;box-shadow:0 2px 10px rgba(0,0,0,.05);padding:20px 22px 16px;min-width:0}
+.app .tl-heat{display:grid;grid-template-columns:repeat(26,1fr);gap:3px}
+.app .tl-heat-col{display:grid;grid-template-rows:repeat(7,1fr);gap:3px}
+.app .tl-cell{aspect-ratio:1;width:100%;min-width:0;min-height:0;padding:0;border:0;border-radius:3px;background:#ececea;cursor:pointer;
+ transition:transform .15s ease,box-shadow .15s ease}
+.app .tl-cell.lv1{background:#fdf0e6}
+.app .tl-cell.lv2{background:#fbd9b8}
+.app .tl-cell.lv3{background:#f5a65b}
+.app .tl-cell.lv4{background:#431407}
+.app .tl-cell:hover:not(:disabled){transform:scale(1.25);box-shadow:0 1px 5px rgba(0,0,0,.22);position:relative;z-index:1}
+.app .tl-cell:active:not(:disabled){transform:scale(.92)}
+.app .tl-cell.is-today{box-shadow:inset 0 0 0 2px #f1fa00,inset 0 0 0 3px #111114}
+.app .tl-cell.is-selected{box-shadow:0 0 0 2px #fff,0 0 0 3.5px #111114;position:relative;z-index:1}
+.app .tl-cell.is-today.is-selected{box-shadow:inset 0 0 0 2px #f1fa00,0 0 0 2px #fff,0 0 0 3.5px #111114}
+.app .tl-cell.is-future{background:transparent;box-shadow:inset 0 0 0 1px #ececea;cursor:default}
+.app .tl-heat-months{display:grid;grid-template-columns:repeat(26,1fr);gap:3px;margin-top:6px}
+.app .tl-heat-months span{font-size:11px;color:#9aa0a8;white-space:nowrap;line-height:1.3}
+.app .tl-sum{display:flex;gap:10px;margin:14px 0 6px}
+.app .tl-sum-card{flex:1;background:#f6f6f3;border-radius:14px;padding:12px 14px;min-width:0}
+.app .tl-sum-card b{font-size:22px;line-height:1.15;display:block;font-variant-numeric:tabular-nums}
+.app .tl-sum-card b small{font-size:13px;font-weight:600;color:#8a8f98}
+.app .tl-sum-card>span{font-size:12px;color:#8a8f98}
+.app .tl-sum-card b .animated-number{font-size:inherit;color:inherit}
+.app .tl-sum-card.is-main{background:#111114;color:#fff}
+.app .tl-sum-card.is-main>span{color:#c9c9c2}
+.app .tl-day-empty{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;
+ background:#f6f6f3;border-radius:12px;padding:10px 14px;font-size:13px;color:#646464}
+.app .tl-scroll{max-height:560px;overflow-y:auto;overscroll-behavior:contain;padding-right:4px;margin-top:6px;
+ scrollbar-width:thin;scrollbar-color:#d8d8d2 transparent}
+.app .tl-group{border-radius:12px;padding:2px 8px 4px;margin:0 -8px;transition:background .25s ease}
+.app .tl-group.is-selected{background:#fdf6ec}
+.app .tl-day{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:700;color:#6d7c00;margin:14px 0 2px}
+.app .tl-group.is-selected .tl-day{color:#111114}
+.app .tl-day:after{content:'';flex:1;height:1px;background:#ececea}
+.app .tl-axis{position:relative;margin-left:12px;padding-left:30px}
+.app .tl-axis:before{content:'';position:absolute;left:0;top:10px;bottom:10px;width:2px;border-radius:1px;
+ background:linear-gradient(#111114,#d8d8d2)}
+.app .tl-ev{position:relative;padding:8px 0}
+.app .tl-node{position:absolute;left:-42px;top:8px;width:26px;height:26px;border-radius:50%;color:#fff;
+ display:grid;place-items:center;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.16)}
+.app .tl-ev-body time{display:block;font-size:12px;color:#9aa0a8;font-variant-numeric:tabular-nums;line-height:1.35}
+.app .tl-ev-title{display:block;min-height:0;min-width:0;border:0;background:transparent;padding:0;margin:1px 0 0;font-size:14.5px;
+ line-height:1.45;text-align:left;justify-content:flex-start;color:inherit;overflow-wrap:anywhere}
+.app button.tl-ev-title{cursor:pointer}
+.app button.tl-ev-title:hover{color:#6d7c00;background:transparent}
+.app .tl-ev .memory-jump{margin-top:2px}
+.app .tl-more{display:flex;margin:14px auto 6px;border:1px solid #e4e4e0;background:#fff;border-radius:20px;
+ padding:6px 18px;font-size:13px;align-items:center;justify-content:center;line-height:1.15}
+.app .tl-more:hover{background:#f6f6f3}
+.app .tl-past{margin-top:16px;border-top:1px solid #ececea;padding-top:12px}
+.app .tl-past h3{margin-bottom:6px}
+.app .tl-past .memory-jump{display:flex;margin:4px 0}
+/* 深色主题：面板深色实底；热力 0 档换深灰、浅橙档压暗保层次，今天/选中标记不变。 */
+.app.theme-dark .tl-panel{background:#202227;border-color:#383b43}
+.app.theme-dark .tl-cell{background:#2e3038}
+.app.theme-dark .tl-cell.lv1{background:#4a3421}
+.app.theme-dark .tl-cell.lv2{background:#8a5426}
+.app.theme-dark .tl-cell.lv3{background:#f5a65b}
+.app.theme-dark .tl-cell.lv4{background:#ea580c}
+.app.theme-dark .tl-cell.is-selected{box-shadow:0 0 0 2px #202227,0 0 0 3.5px #f3f4f6}
+.app.theme-dark .tl-cell.is-today.is-selected{box-shadow:inset 0 0 0 2px #f1fa00,0 0 0 2px #202227,0 0 0 3.5px #f3f4f6}
+.app.theme-dark .tl-cell.is-future{background:transparent;box-shadow:inset 0 0 0 1px #2e3038}
+.app.theme-dark .tl-sum-card{background:#2a2c33}
+.app.theme-dark .tl-sum-card.is-main{background:#f3f4f6;color:#111114}
+.app.theme-dark .tl-sum-card.is-main>span{color:#646464}
+.app.theme-dark .tl-day-empty{background:#2a2c33;color:#a7adb8}
+.app.theme-dark .tl-group.is-selected{background:#2c2620}
+.app.theme-dark .tl-day{color:#a8b820}
+.app.theme-dark .tl-group.is-selected .tl-day{color:#f3f4f6}
+.app.theme-dark .tl-day:after{background:#383b43}
+.app.theme-dark .tl-axis:before{background:linear-gradient(#f3f4f6,#454850)}
+.app.theme-dark .tl-node{border-color:#202227}
+.app.theme-dark button.tl-ev-title:hover{color:#a8b820}
+.app.theme-dark .tl-more{background:#2a2c33;border-color:#383b43;color:inherit}
+.app.theme-dark .tl-past{border-top-color:#383b43}
+@media(prefers-reduced-motion:reduce){
+ .app .tl-cell,.app .tl-group{transition:none}
+ .app .tl-cell:hover:not(:disabled){transform:none}
+}
+.app.reduced .tl-cell,.app.reduced .tl-group{transition:none}
+.app.reduced .tl-cell:hover:not(:disabled){transform:none}

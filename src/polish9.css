@@ -1,0 +1,54 @@
+/* 2027-01-01 体验反馈：视觉居中 / 设置置底+分级 / 搜索伸展（日历待融合效果图确认，未改代码） */
+:root{--cal-blue:#2563eb;--cal-blue-soft:#dbeafe}
+
+/* 1 全站按钮/胶囊字体视觉居中：统一行高、内边距对称、图标与文字同轴 */
+.app button{line-height:1.15;text-align:center}
+.app button>svg{flex-shrink:0;display:block}
+.app .chip,.app .pill,.app .count{display:inline-flex;align-items:center;justify-content:center;gap:5px;line-height:1.15;text-align:center;vertical-align:middle}
+.app .chip{min-height:30px;padding:5px 13px}
+.app .count{min-height:22px;padding:2px 9px}
+.app .segmented button,.app .capture-kinds button,.app .memory-kind-chips button,.app .memory-mode-switch button{display:inline-flex;align-items:center;justify-content:center;line-height:1.15}
+.app .detail-meta>span{display:inline-flex;align-items:center;line-height:1.15;min-height:26px}
+.app .sidebar-label{top:0;height:40px;display:flex;align-items:center;line-height:1.15}
+.app .sidebar-badge{display:inline-flex;align-items:center;justify-content:center;line-height:1}
+.app .search-kbd,.app .search-clear{display:inline-flex;align-items:center;justify-content:center;line-height:1}
+.app .item-meta{align-items:center}
+.app .item-meta>span{display:inline-flex;align-items:center;line-height:1.15}
+.app .card-heading h2{display:flex;align-items:center;gap:7px;line-height:1.2}
+.app .review-stats>span{display:inline-flex;align-items:baseline;gap:4px;line-height:1.15}
+.app kbd{display:inline-flex;align-items:center;line-height:1.15;padding:3px 8px}
+/* 左对齐语义的按钮不强行居中 */
+.app .item-title,.app .timeline-row button{text-align:left}
+
+/* 3 设置置底 + 设置页按钮分级 */
+.app .modular-sidebar .sidebar-bottom{height:auto;display:flex;flex-direction:column;gap:6px}
+.app .modular-sidebar .sidebar-bottom .sidebar-settings{width:100%}
+.app .modular-sidebar .sidebar-bottom-row{display:flex;align-items:center;gap:8px;min-height:40px}
+.app .modular-sidebar .sidebar-bottom-row>span{overflow:hidden;color:var(--module-muted);font-size:11px;line-height:1.15;white-space:nowrap}
+.app .modular-sidebar.is-horizontal .sidebar-bottom{flex-direction:row;align-items:center}
+.app .modular-sidebar.is-horizontal .sidebar-bottom .sidebar-settings{width:145px}
+.app .settings-grid .panel>button,.app .settings-grid .row>button,.app .settings-grid .member-tools button,
+.app .settings-grid .security-confirm button,.app .settings-grid .trash-row button{
+ background:var(--module-hover,#eef0ea);border:1px solid var(--module-border,#deded7);border-radius:12px;font-weight:500;line-height:1.15}
+.app .settings-grid button.primary{background:var(--btn-primary)!important;border-color:var(--btn-primary)!important;color:#fff!important}
+.app .settings-grid button.subtle{background:transparent;border:0;color:var(--module-muted,#6d6f63);font-weight:400}
+.app .settings-grid button.danger{background:transparent;border:1px solid #e5b8a8;color:var(--btn-danger)}
+.app .settings-grid button.subtle.danger{border:0}
+.app .settings-grid .panel>p.muted,.app .settings-grid .panel>p{font-size:12.5px;line-height:1.55}
+.app .settings-grid label{line-height:1.3}
+.app .settings-grid label:has(input[type=checkbox]){align-items:center;line-height:1.3}
+
+/* 4 搜索栏：点击平滑伸展 + 放大镜反馈 */
+.app .search{transition:box-shadow .3s cubic-bezier(.22,1,.36,1),border-color .3s,background-color .3s}
+.app .search input{width:150px;transition:width .48s cubic-bezier(.34,1.25,.4,1)}
+.app .search:focus-within{border-color:#93c5fd;box-shadow:0 0 0 3px #2563eb22,inset 0 0 0 .5px #ffffff90}
+.app .search:focus-within input{width:252px}
+.app .search .search-icon{display:inline-grid;place-items:center;color:#8a94a6;transition:color .25s,transform .38s cubic-bezier(.34,1.6,.4,1)}
+.app .search:hover .search-icon{color:#5b6b8c}
+.app .search:focus-within .search-icon{color:var(--cal-blue);transform:scale(1.18) rotate(-10deg)}
+.app .search-kbd:hover{background:var(--cal-blue);color:#fff}
+.app .search-clear:hover{background:var(--cal-blue);color:#fff}
+@media(max-width:760px){.app .search input{width:92px}.app .search:focus-within input{width:150px}}
+@media(prefers-reduced-motion:reduce){.app .search input,.app .search .search-icon{transition:none!important}}
+.app.reduced .search input,.app.reduced .search .search-icon{transition:none!important}
+.app .search input:focus{outline:none!important;box-shadow:none!important}

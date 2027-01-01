@@ -4,6 +4,7 @@ import {MemoryScene} from './memory/MemoryScene';
 import {projectMemories,filterMemoryByDate} from './memory/model.mjs';
 import {useMotionPreference} from './motion/useMotionPreference';
 import './memory/memory.css';
+import {GlassDatePicker} from './components/GlassCalendar';
 type Row=Record<string,any>;
 type Props={items:Row[],achievements:Row[],projects:Row[],mode:string,relations:Row[],onSelect:(item:Row)=>void,reduced:boolean,onMode:(mode:string)=>void,onCreate:()=>void,onDispatch:(id:string)=>void,onRemember:(id:string)=>Promise<unknown>,onEdit?:(item:Row)=>void,onRemoveMemory?:(id:string)=>Promise<unknown>,focus?:{date?:string,sourceId?:string}|null,bgTint?:string};
 const modes=[['universe','时间宇宙'],['tree','记忆树'],['sphere','记忆球']];
@@ -69,7 +70,7 @@ export default function Memory({items,achievements,projects,mode,relations,onSel
  return <section className="memory-explorer" aria-label="记忆浏览器">
   <div className="memory-filter-bar"><label className="memory-search"><Search size={16}/><input aria-label="搜索记忆" placeholder="寻找一段记忆（标题 / 内容 / 标签）" value={query} onChange={e=>setQuery(e.target.value)}/>{query&&<button type="button" className="icon" aria-label="清除搜索" onClick={()=>setQuery('')}><X size={14}/></button>}</label>
    <div className="memory-kind-chips" role="group" aria-label="按类型筛选"><button className={kind==='all'?'active':''} aria-pressed={kind==='all'} onClick={()=>setKind('all')}>全部</button>{kindsPresent.map(k=><button key={k} className={kind===k?'active':''} aria-pressed={kind===k} onClick={()=>setKind(kind===k?'all':k)}><i style={{background:kindColor[k]}}/>{kindLabel[k]}</button>)}</div>
-   <div className="memory-date-range"><CalendarDays size={15}/><label><span className="sr-only">记忆开始日期</span><input type="date" aria-label="记忆开始日期" aria-invalid={rangeInvalid} value={from} onChange={e=>setFrom(e.target.value)}/></label><span>—</span><label><span className="sr-only">记忆结束日期</span><input type="date" aria-label="记忆结束日期" aria-invalid={rangeInvalid} value={to} onChange={e=>setTo(e.target.value)}/></label></div>
+   <div className="memory-date-range"><CalendarDays size={15}/><GlassDatePicker ariaLabel="记忆开始日期" placeholder="开始日期" invalid={rangeInvalid} reduced={reduce} value={from} onChange={setFrom}/><span>—</span><GlassDatePicker ariaLabel="记忆结束日期" placeholder="结束日期" align="end" invalid={rangeInvalid} reduced={reduce} value={to} onChange={setTo}/></div>
    {filtering&&<button className="memory-clear" onClick={clear}><X size={14}/>清除筛选</button>}</div>
   {rangeInvalid&&<p className="memory-feedback memory-feedback-error" role="alert">开始日期不能晚于结束日期，已先按全部时间显示。</p>}
   <div className="memory-stage-layout">

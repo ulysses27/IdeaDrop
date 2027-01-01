@@ -11,7 +11,7 @@ export default function BlockEditor({initialBlocks,onChange,editable=true}:{
 }){
   const editor=useCreateBlockNote({
     initialContent:(initialBlocks?.length?initialBlocks:[{type:'paragraph',content:[]}]) as any,
-    dictionary:zh,
+    dictionary:{...zh,placeholders:Object.fromEntries(Object.keys((zh as any).placeholders||{}).map(k=>[k,'']))} as any,
   });
   return <div className="block-editor" data-testid="block-editor">
     <BlockNoteView editor={editor} editable={editable} theme="light"
@@ -19,6 +19,5 @@ export default function BlockEditor({initialBlocks,onChange,editable=true}:{
         const blocks=normalizeBlocks(editor.document as any[]);
         onChange(blocks,blocksToMarkdown(blocks));
       }}/>
-    <p className="muted block-editor-hint">输入 / 插入标题、待办、列表、引用、代码块；拖动块左侧把手可排序。</p>
   </div>;
 }

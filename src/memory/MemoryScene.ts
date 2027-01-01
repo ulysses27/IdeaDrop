@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {layoutMemory} from './model.mjs';
-import universeBgUrl from '../assets/universe-bg.webp';
-// 背景：NASA/ESA Hubble 船底座星云（Carina Nebula, GSFC_20171208_Archive_e002076），
-// NASA 影像为公共领域；高清源图 4003×2719，本地压暗降饱和后压为 2560×1739 webp（约421KB，节点可读性优先），加载失败回退纯色星尘。
+// 背景：NASA/ESA Hubble 船底座星云（Carina Nebula, GSFC_20171208_Archive_e002076），NASA 影像为公共领域。
+// 从 NASA Images 官方资产库加载 large 版，材质染色压暗保节点可读，加载失败回退纯色星尘。
+const universeBgUrl='https://images-assets.nasa.gov/image/GSFC_20171208_Archive_e002076/GSFC_20171208_Archive_e002076~large.jpg';
 
 type Node={id:string,sourceId:string,title:string,type:string,kind:string,localDate:string|null,groupId:string};
 type Graph={nodes:Node[],links:{source:string,target:string}[],groups:{id:string,label:string,memberIds:string[]}[]};
@@ -35,7 +35,7 @@ export class MemoryScene{
  private ray=new THREE.Raycaster();
  private pointer=new THREE.Vector2();
  private mode='universe';
- private bgTint='#b9bec6';
+ private bgTint='#7d828c';
  private selected:string|null=null;
  private reduced=false;
  private visible=true;

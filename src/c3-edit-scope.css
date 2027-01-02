@@ -1,0 +1,86 @@
+/* C3 陪伴球面板 + 编辑布局范围包（2027-01-02）
+   球面板 252px 贴右下、液态玻璃悬浮、背景轻模糊（顶栏清晰）；
+   复盘/记忆可隐藏、固定区标注、插入排序落点线、列宽三档。 */
+
+/* ---- 陪伴球快捷面板 ---- */
+.pet-backdrop{position:fixed;inset:0;z-index:46;border:0;padding:0;background:rgba(24,26,20,.10);
+  -webkit-backdrop-filter:blur(2px) saturate(.96);backdrop-filter:blur(2px) saturate(.96);
+  clip-path:inset(76px 0 0 0);cursor:default;animation:pet-backdrop-in .28s var(--ease-out) both}
+@keyframes pet-backdrop-in{from{opacity:0}to{opacity:1}}
+.pet-panel{position:fixed;right:18px;bottom:158px;z-index:47;width:252px;max-width:calc(100vw - 24px);
+  display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px;border-radius:20px;
+  background:rgba(255,255,255,.72);-webkit-backdrop-filter:blur(20px) saturate(1.55);backdrop-filter:blur(20px) saturate(1.55);
+  border:1px solid rgba(255,255,255,.68);box-shadow:0 26px 56px -16px #00000045,inset 0 1px 0 rgba(255,255,255,.85);
+  transform-origin:calc(100% - 26px) 100%;animation:pet-panel-in .34s var(--ease-spring) both}
+@keyframes pet-panel-in{from{opacity:0;transform:translateY(10px) scale(.92)}to{opacity:1;transform:none}}
+.pet-panel-arrow{position:absolute;right:22px;bottom:-6px;width:12px;height:12px;transform:rotate(45deg);
+  background:rgba(255,255,255,.72);border-right:1px solid rgba(255,255,255,.68);border-bottom:1px solid rgba(255,255,255,.68)}
+.app .pet-panel>button{position:relative;display:flex;align-items:center;gap:9px;min-height:48px;padding:10px 13px;
+  border:1px solid rgba(0,0,0,.06);border-radius:14px;background:rgba(255,255,255,.55);
+  font-size:13.5px;font-weight:600;color:inherit;cursor:pointer;justify-content:flex-start;
+  transition:background var(--dur-fast) var(--ease-out),transform var(--dur-fast) var(--ease-out)}
+.app .pet-panel>button:hover{background:rgba(255,255,255,.92);transform:translateY(-1px)}
+.pet-panel-unread{margin-left:auto;font-style:normal;font-size:11px;font-weight:700;line-height:1;
+  min-width:19px;height:19px;display:grid;place-items:center;padding:0 5px;border-radius:99px;background:#e5484d;color:#fff}
+.app .floating-pet.is-open{opacity:1;transform:none;z-index:48}
+.pet-unread-dot{position:absolute;top:2px;right:4px;width:11px;height:11px;border-radius:50%;
+  background:#e5484d;box-shadow:0 0 0 2.5px var(--surface,#ededeb)}
+.theme-dark .pet-panel{background:rgba(34,36,42,.74);border-color:rgba(255,255,255,.15);
+  box-shadow:0 26px 56px -16px #00000090,inset 0 1px 0 rgba(255,255,255,.12)}
+.theme-dark .pet-panel-arrow{background:rgba(34,36,42,.74);border-color:rgba(255,255,255,.15)}
+.theme-dark .app .pet-panel>button{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.09)}
+.theme-dark .app .pet-panel>button:hover{background:rgba(255,255,255,.14)}
+.theme-dark .pet-backdrop{background:rgba(0,0,0,.32)}
+@media(max-width:650px){.pet-backdrop{clip-path:inset(68px 0 0 0)}.pet-panel{right:12px;bottom:150px}}
+@media (prefers-reduced-motion:reduce){
+  .pet-panel,.pet-backdrop{animation:none}
+  .pet-backdrop{-webkit-backdrop-filter:none;backdrop-filter:none}
+}
+.app.reduced .pet-panel,.app.reduced .pet-backdrop{animation:none}
+.app.reduced .pet-backdrop{-webkit-backdrop-filter:none;backdrop-filter:none}
+
+/* ---- 编辑范围：固定区标注 + 复盘/记忆隐藏 ---- */
+.home-a-tasks,.home-a-focus{position:relative}
+.home-a-focus .layout-fixed-tag{right:auto;left:72px}
+.layout-fixed-tag{position:absolute;top:12px;right:14px;z-index:3;font-size:10.5px;font-weight:650;
+  letter-spacing:.04em;color:#7a7e5e;background:#f1f2e4;border:1px dashed #c9cda6;
+  border-radius:99px;padding:2px 9px;pointer-events:none}
+.theme-dark .layout-fixed-tag{background:#2b2e22;border-color:#565c40;color:#c6cba8}
+.home-a-grid.editing .home-a-tasks,.home-a-grid.editing .home-a-focus{outline:1px dashed #c9cda6;outline-offset:-1px}
+.home-side-card{display:flex;flex-direction:column;min-width:0}
+.home-side-card>.panel{flex:1}
+.home-a-grid.editing .home-side-card .panel>*{pointer-events:none;user-select:none}
+.home-a-grid.editing .home-side-card .layout-tools{margin-bottom:8px}
+
+/* ---- 列宽三档：底部网格 6 列，窄 2 / 宽 4 / 通栏 6 ---- */
+.home-rest-grid{grid-template-columns:repeat(6,minmax(0,1fr))}
+.home-rest-grid>.panel.width-narrow{grid-column:span 2}
+.home-rest-grid>.panel.width-wide{grid-column:span 4}
+.home-rest-grid>.panel.width-full{grid-column:1/-1}
+.layout-width-tiers{display:inline-flex;gap:2px;padding:2px;border:1px solid #d8dbc4;border-radius:99px;background:#fff}
+.app .layout-width-tiers>button{border:0;background:transparent;border-radius:99px;padding:2px 9px;font-size:11px;cursor:pointer;color:#6a6e52}
+.app .layout-width-tiers>button.is-active{background:#222;color:#fff;font-weight:650}
+.theme-dark .layout-width-tiers{background:#2b2e22;border-color:#565c40}
+.theme-dark .app .layout-width-tiers>button{color:#c6cba8}
+.theme-dark .app .layout-width-tiers>button.is-active{background:var(--yellow);color:#17181b}
+@media(max-width:1100px){
+  .home-rest-grid>.panel.width-narrow{grid-column:span 3}
+  .home-rest-grid>.panel.width-wide{grid-column:span 3}
+}
+@media(max-width:760px){
+  .home-rest-grid{grid-template-columns:1fr}
+  .home-rest-grid>.panel.width-narrow,.home-rest-grid>.panel.width-wide,.home-rest-grid>.panel.width-full{grid-column:1/-1}
+}
+
+/* ---- 插入排序：落点高亮 + 插入线（非互换） ---- */
+.home-rest-grid.editing .panel{position:relative;transition:box-shadow var(--dur-fast) var(--ease-out),opacity var(--dur-fast) var(--ease-out)}
+.home-rest-grid.editing .panel.is-dragging{opacity:.45}
+.home-rest-grid.editing .panel.drop-before,.home-rest-grid.editing .panel.drop-after{
+  box-shadow:0 0 0 2px color-mix(in srgb,var(--yellow) 72%,#8a9400),0 14px 34px -14px #00000033}
+.home-rest-grid.editing .panel.drop-before::before,.home-rest-grid.editing .panel.drop-after::after{
+  content:'';position:absolute;top:10px;bottom:10px;width:4px;border-radius:99px;
+  background:var(--yellow);box-shadow:0 0 0 1px #8a940066,0 4px 14px #a8c40055;z-index:4;pointer-events:none}
+.home-rest-grid.editing .panel.drop-before::before{left:-11px}
+.home-rest-grid.editing .panel.drop-after::after{right:-11px}
+@media (prefers-reduced-motion:reduce){.home-rest-grid.editing .panel{transition:none}}
+.app.reduced .home-rest-grid.editing .panel{transition:none}

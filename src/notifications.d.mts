@@ -1,0 +1,10 @@
+export const NOTIFICATION_CATEGORIES:{id:string,label:string}[];
+export function notificationCategory(opts?:any):string;
+export function makeNotification(opts?:any):any;
+export function addNotification(list:any,notif:any,cap?:number):any[];
+export function unreadCount(list:any):number;
+export function markNotificationRead(list:any,id:string):any[];
+export function markAllNotificationsRead(list:any):any[];
+export function filterNotifications(list:any,category?:string):any[];
+export function normalizeNotifications(value:any,cap?:number):any[];
+export function notificationTimeLabel(created:string,now?:number):string;

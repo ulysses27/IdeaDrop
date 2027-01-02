@@ -10,7 +10,7 @@ test('阶段1改名: AI 控制台→AI 团队全引用同步，今日页去三�
  assert.doesNotMatch(app,/page==='home'\?'给想法一个落脚点/);      // B16：今日大标题换日期问候，不与品牌副标题重复
  assert.doesNotMatch(app,/page==='console'\?'AI 空间'/);         // 不再三处同名
  assert.match(app,/leaf\('前往 AI 团队'/);                         // Ctrl+K
- assert.match(app,/打开 AI 团队/);                                  // 悬浮球
+ assert.match(app,/打开陪伴球快捷面板/);                            // 悬浮球（C3 面板）
  assert.match(sidebar,/\['日常',\['home','tasks','calendar'\]\]/); // 分组改「日常」
  assert.match(sidebar,/\['协作',\['console'\]\]/);               // AI 分组「协作」（阶段3合并后只剩 AI 团队）
  assert.match(sidebar,/space==='ai'\?'AI 空间':'个人空间'/);       // 侧栏顶栏=空间层

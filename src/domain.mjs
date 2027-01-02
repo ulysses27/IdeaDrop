@@ -1,3 +1,4 @@
+import {normalizeNotifications} from './notifications.mjs';
 export const uid = () => crypto.randomUUID();
 // 本地日期口径（全站统一）：日期字符串保留日历语义，带时区的时刻转换为本地日期。
 // 禁止再用 toISOString().slice(0,10)（UTC，北京时间 0-8 点会差一天）。
@@ -42,14 +43,14 @@ export function toggleTodo(state,id,now=new Date()){
   return n;
 }
 export function createState() {
-  return {schema:1,items:[],projects:[],runs:[],reviews:[],events:[],relations:[],achievements:[],focus:[],favorites:[],toolLog:[],
+  return {schema:1,items:[],projects:[],runs:[],reviews:[],events:[],relations:[],achievements:[],focus:[],favorites:[],toolLog:[],notifications:[],
     members:[{id:'codex',name:'Codex',color:'#a8cfac',path:'',capabilities:{launch:'unverified',input:'unverified',attachment:'unverified',result:'manual'}},{id:'deepseek',name:'DeepSeek',color:'#9bb9f4',path:'',capabilities:{launch:'unverified',input:'unverified',attachment:'unverified',result:'manual'}},{id:'workbuddy',name:'WorkBuddy',color:'#e7b8e7',path:'',capabilities:{launch:'unverified',input:'unverified',attachment:'unverified',result:'manual'}}],
     settings:{island:true,islandTheme:'hybrid',achievementSound:true,featuredAchievements:[],paletteOpens:0,accent:'default',petSkin:'default',universeBg:'carina',nav:'side',activeSpace:'personal',spacePages:{personal:'home',ai:'console'},view:'mixed',ratio:65,memory:'universe',reduced:false,pet:true,petColor:'#dfe89a',retention:30,lastBackupAt:'',backupSnoozeUntil:'',onboarded:false,
     sync:{kind:'folder',dir:'',webdavUrl:'',webdavUser:'',auto:false,intervalMin:30,base:null,lastAt:'',lastStatus:'never',lastMessage:''},
     mcp:{servers:[],confirmPolicy:'write'},
     quickHotkey:'CommandOrControl+Shift+Space',
     notify:{enabled:true,todos:true,review:true,focus:true,quietStart:'22:00',quietEnd:'08:00'},
-    notifiedKeys:[],widgets:['tasks','focus','calendar','recent','favorites'],hidden:[],sizes:{},homeLayoutVersion:2}};
+    notifiedKeys:[],widgets:['tasks','focus','calendar','recent','favorites'],hidden:[],sizes:{},widths:{},homeLayoutVersion:2}};
 }
 
 // ---- 左栏导航整改阶段1：首页布局迁移 / 常用入口网址 / 项目分区（纯逻辑） ----
@@ -66,6 +67,29 @@ export function migrateHomeWidgets(settings){
  settings.widgets=current.includes('focus')?[...rest.slice(0,at+1),'focus',...rest.slice(at+1)]:current;
  settings.homeLayoutVersion=HOME_LAYOUT_VERSION;
  return true;
+}
+// ---- 编辑布局范围包（2027-01-02）：插入排序 / 列宽档位 ----
+export const WIDGET_WIDTH_TIERS=['narrow','wide','full'];
+export const WIDGET_DEFAULT_WIDTHS={calendar:'wide',recent:'narrow',favorites:'full'};
+export function widgetWidth(widths,key){
+ const w=widths&&typeof widths==='object'?widths[key]:undefined;
+ return WIDGET_WIDTH_TIERS.includes(w)?w:(WIDGET_DEFAULT_WIDTHS[key]||'wide');
+}
+export function normalizeWidgetWidths(widths){
+ const out={};
+ if(widths&&typeof widths==='object'&&!Array.isArray(widths))
+  for(const k of Object.keys(WIDGET_DEFAULT_WIDTHS))
+   if(WIDGET_WIDTH_TIERS.includes(widths[k]))out[k]=widths[k];
+ return out;
+}
+// 插入排序：把 from 移到 target 前/后（非互换）；固定区 tasks/focus 不参与，相对位置保留。
+export function insertWidgetOrder(widgets,from,target,before=true){
+ const list=Array.isArray(widgets)?[...widgets]:[];
+ if(!list.includes(from)||!list.includes(target)||from===target)return list;
+ list.splice(list.indexOf(from),1);
+ const at=list.indexOf(target)+(before?0:1);
+ list.splice(at,0,from);
+ return list;
 }
 // 常用入口外部网址校验：只放行 http/https；裸域名自动补 https://；
 // javascript:/file:/data: 等协议与带账号密码的网址一律拒绝。
@@ -141,11 +165,17 @@ export function groupTodos(items,todayStr){
   else byId.future.items.push(item);
  }
  const byPriority=(a,b)=>priorityRank(a.priority)-priorityRank(b.priority);
- byId.overdue.items.sort((a,b)=>String(a.date).localeCompare(String(b.date))||byPriority(a,b));
- byId.today.items.sort(byPriority);
- byId.future.items.sort((a,b)=>String(a.date).localeCompare(String(b.date))||byPriority(a,b));
- byId.unscheduled.items.sort(byPriority);
- byId.done.items.sort((a,b)=>String(b.completedAt||b.updated||'').localeCompare(String(a.completedAt||a.updated||'')));
+ // 手动排序（拖拽手柄）优先：组内拖过后全组落 sortOrder，按它排；未排过的新条目跟在后面按默认口径。
+ const manual=(a,b)=>{
+  const ao=Number.isFinite(a.sortOrder),bo=Number.isFinite(b.sortOrder);
+  if(ao&&bo)return a.sortOrder-b.sortOrder;
+  return ao?-1:bo?1:0;
+ };
+ byId.overdue.items.sort((a,b)=>manual(a,b)||String(a.date).localeCompare(String(b.date))||byPriority(a,b));
+ byId.today.items.sort((a,b)=>manual(a,b)||byPriority(a,b));
+ byId.future.items.sort((a,b)=>manual(a,b)||String(a.date).localeCompare(String(b.date))||byPriority(a,b));
+ byId.unscheduled.items.sort((a,b)=>manual(a,b)||byPriority(a,b));
+ byId.done.items.sort((a,b)=>manual(a,b)||String(b.completedAt||b.updated||'').localeCompare(String(a.completedAt||a.updated||'')));
  return groups;
 }
 // 子任务行解析统一口径（审计第二批 #16）：trim 后非空行才是子任务，
@@ -333,7 +363,7 @@ function normalizeSettings(settings,achievements){
   const st=settings&&typeof settings==='object'&&!Array.isArray(settings)?settings:{};
   st.widgets=asStrList(st.widgets).filter(w=>d.widgets.includes(w));
   if(!st.widgets.length)st.widgets=[...d.widgets];
-  st.hidden=asStrList(st.hidden).filter(w=>d.widgets.includes(w));
+  st.hidden=asStrList(st.hidden).filter(w=>[...d.widgets,'review','memory'].includes(w));
   // 置顶精选只保留已解锁的 key：字符串形态先包成数组，未解锁/不存在的直接剔除（成就墙不再读 undefined.date）。
   const unlocked=new Set((achievements||[]).map(a=>a?.key).filter(k=>typeof k==='string'));
   st.featuredAchievements=asStrList(st.featuredAchievements).filter(k=>unlocked.has(k));
@@ -353,6 +383,7 @@ function normalizeSettings(settings,achievements){
     if(!st.sizes||typeof st.sizes!=='object'||Array.isArray(st.sizes))st.sizes={};
     for(const k of Object.keys(st.sizes)){const n=asNum(st.sizes[k],NaN);if(Number.isFinite(n)&&n>0)st.sizes[k]=n;else delete st.sizes[k];}
   }
+  if(st.widths!==undefined)st.widths=normalizeWidgetWidths(st.widths);
   if(st.notifiedKeys!==undefined)st.notifiedKeys=asStrList(st.notifiedKeys);
   for(const k of ['sync','mcp','notify'])
     if(st[k]!==undefined&&(!st[k]||typeof st[k]!=='object'||Array.isArray(st[k])))st[k]=structuredClone(d[k]);
@@ -375,6 +406,7 @@ export function validateState(value) {
     if(i.subDone!==undefined&&(!i.subDone||typeof i.subDone!=='object'||Array.isArray(i.subDone)))delete i.subDone;
     if(i.blocks!==undefined&&!Array.isArray(i.blocks))delete i.blocks;
     if(i.size!==undefined)i.size=asNum(i.size,0);
+    if(i.sortOrder!==undefined){const n=asNum(i.sortOrder,NaN);if(Number.isFinite(n))i.sortOrder=n;else delete i.sortOrder;}
     if(i.projectIds!==undefined)i.projectIds=asStrList(i.projectIds); // 回流笔记多归属（#21）
   }
   for(const p of value.projects){for(const f of ['title','body','date'])if(p[f]!==undefined)p[f]=asStr(p[f]);if(p.archived!==undefined)p.archived=asBool(p.archived);}
@@ -398,6 +430,7 @@ export function validateState(value) {
     if(m.api!==undefined&&(!m.api||typeof m.api!=='object'||Array.isArray(m.api)))delete m.api;
     if(m.capabilities!==undefined&&(!m.capabilities||typeof m.capabilities!=='object'))delete m.capabilities;
   }
+  value.notifications=normalizeNotifications(value.notifications);
   value.settings=normalizeSettings(value.settings,value.achievements);
   return value;
 }
@@ -887,4 +920,39 @@ export function pushToast(queue,toast,cap=6){
   kept.splice(idx,1);
  }
  return kept;
+}
+
+// ---- D1+D2 待办批量与组内排序（2027-01-02） ----
+// 组内排序持久化：按给定顺序给整组落 sortOrder（步长 10 留插入余量），groupTodos 据此排。
+export function reorderTodos(state,orderedIds){
+ const n=structuredClone(state),pos=new Map((orderedIds||[]).map((id,idx)=>[id,idx*10]));
+ for(const i of n.items)if(pos.has(i.id)&&i.kind==='todo'&&!i.deleted)i.sortOrder=pos.get(i.id);
+ return n;
+}
+const batchTargets=(n,ids)=>{const set=new Set(ids||[]);return n.items.filter(i=>set.has(i.id)&&i.kind==='todo'&&!i.deleted);};
+// 批量完成：已完成的跳过；重复任务沿用 toggleTodo 生成下一次的口径。
+export function batchCompleteTodos(state,ids,now=new Date()){
+ let n=structuredClone(state),count=0;
+ for(const id of ids||[]){
+  const item=n.items.find(i=>i.id===id&&i.kind==='todo'&&!i.deleted);
+  if(!item||item.done)continue;
+  n=toggleTodo(n,id,now);count++;
+ }
+ return {state:n,count};
+}
+export function batchRescheduleTodos(state,ids,date){
+ const n=structuredClone(state),targets=batchTargets(n,ids),now=new Date().toISOString();
+ for(const i of targets){i.date=date||'';i.updated=now;}
+ return {state:n,count:targets.length};
+}
+export function batchAssignTodos(state,ids,projectId){
+ const n=structuredClone(state),targets=batchTargets(n,ids),now=new Date().toISOString();
+ for(const i of targets){i.projectId=projectId||'';i.projectIds=projectId?[projectId]:[];i.updated=now;}
+ return {state:n,count:targets.length};
+}
+// 批量删除走软删除进回收站，可撤销/恢复。
+export function batchDeleteTodos(state,ids,now=new Date()){
+ const n=structuredClone(state),targets=batchTargets(n,ids),iso=now.toISOString();
+ for(const i of targets)i.deleted=iso;
+ return {state:n,count:targets.length};
 }

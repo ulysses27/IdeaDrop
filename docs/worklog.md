@@ -179,3 +179,28 @@
 - 深色：面板深色实底、热力 0 档深灰、浅橙压暗、最活跃转 #ea580c；reduced-motion 静止。
 - 测试：新增 `tests/timeline.test.mjs` 5 项；build 通过，test:public 206/206。
 - 截图两遍 `~/workspace/ideadrop-review/timeline-landing/`（脚本 `scripts/timeline-verify.mjs`，170 天种子+多类型）：第一遍发现小结数字被 span 规则压小、时间轴初始滚动偏移（offsetTop 口径错）、热力格被全局 button min-height 拉高、分组标题日期重复，已修正；第二遍干净，实测热力格点击同步日历月份与选中日、小结更新、时间轴滚到对应组（scrollTop 700）、空日空状态、往年今日显示；深色另截确认可读。未推 GitHub，等用户确认；Windows 真机未测。
+
+## 2027-01-02 左栏导航审计整改阶段1（简单：改名/折叠/上移，用户确认都做）
+
+- 改名去重：`console` 页「AI 控制台」→「AI 团队」（左栏、大标题、面包屑、Ctrl+K、悬浮球、新手引导、错误文案、README 全同步，page id 不变；顶部空间「AI 工作区」与左栏「AI 工作区」项按阶段划分保留，阶段3再合并）。首页条目「工作台」→「今日」，分组「工作台」→「日常」、AI 分组「AI 团队」→「协作」，侧栏顶栏改空间层「个人空间 / AI 空间」，三层不重名；面包屑随标题同步。切页回顶，避免上一页滚动把面包屑滚出首屏。
+- AI 团队页：团队任务（taskView）提到首屏，成员卡/素材收件箱/最近想法模块墙下移为可折叠区（默认展开、功能保留，常驻宿主带 key 重排不重挂）。
+- 今日页专注上移：默认 widgets 改 `tasks→focus→calendar→recent→favorites`，专注卡进右列首行、今日安排跨两行；旧布局用 `settings.homeLayoutVersion=2` 一次最小迁移（只把 focus 挪到 tasks 之后，其余相对顺序/隐藏/尺寸保留，版本号落盘后不再迁移，用户拖回下方不被改回；恢复首页布局一次写全含版本号）。
+- 常用入口支持外部网址：弹窗「内部页面 / 外部网址」二选一，`validateExternalUrl` 只放行 http/https（裸域名补 https，javascript:/file:/data:/带账号密码拒绝，中文校验提示）；桌面新增 `links:open-external` 主进程再校验后 `shell.openExternal`，浏览器版 `window.open` 兜底；列表显示域名小字。
+- 项目：`partitionProjects` 分区，活跃在上、已归档折叠到底部（details 带计数，展开/收起提示随状态切换）；成就奖励面板改 details 默认折叠，标题入口保留，不压成就墙首屏。样式新层 `src/nav-fix.css` 在 polish11 后加载，polish8-11 未动。
+- 验证：build 通过；test:public 211/211（新增 `tests/nav-fix.test.mjs` 5 项：改名全引用、任务上移、布局迁移、网址校验、归档/奖励折叠）。种子截图两遍 `~/workspace/ideadrop-review/nav-fix/stage1/`（脚本 `scripts/nav-fix-stage1-verify.mjs`，旧布局种子实测迁移后专注卡 527–793px 在 960 首屏内）：第一遍发现 type=url 原生校验拦裸域名（英文气泡）、切页滚动残留、折叠标题被全局 summary 小字压小，已修正；第二遍逐张干净（名实相符、无横向溢出、文字居中）。未推 GitHub；Windows 真机 openExternal 未验（主进程校验+单测覆盖）。
+
+## 2027-01-02 左栏导航审计整改阶段2（中等：分组/筛选/展示）
+
+- 待办分组：`domain.mjs` 新增 `groupTodos` 纯逻辑，逾期/今日/未来/待安排（无日期）/已完成五组，组标题+计数、空组不显示、已完成默认折叠置底。未来日期单列「未来」不并入待安排（待安排语义=还没定日期，已排期的混进去会误读）；逾期/未来按日期近→远、今日/待安排按优先级、已完成按完成时间新→旧。卡片露出优先级标识（含普通，弱化显示）、子任务进度（`subtaskProgress`，如 1/3）、重复标识，逾期日期标红；完成/专注/交给 AI/拖拽交互保留。
+- 想法与笔记：顶部筛选胶囊全部/想法/笔记带计数（`ideaNoteCounts/filterIdeasNotes`），空筛选有空态+新建入口；卡片露正文摘录（`itemExcerpt` 去 Markdown 行首标记，CSS 钳制 2 行）与标签 chips；笔记图标改 NotebookText、想法保留 Lightbulb 并分色。首页「最近留下的」共用 itemCard 自然一致升级，未破坏其他页卡片。
+- 素材收件箱真语义：未归入项目（或所归项目已不存在）=「待整理」（`isPendingFile/fileInboxCounts/filterFiles`，归档项目仍算已归类），胶囊全部/待整理/已归类+按项目（只列有素材的项目）；卡片显示类型（扩展名+分类图标）、大小与日期——导入本就存 size，本次主进程 `register` 补存 `mtime`，旧数据无大小优雅省略、日期回退创建时间，重新关联同步刷新。图片缩略图走既有桌面 `files:preview` 受授权通道（仅 png/jpg/webp/gif/bmp、≤20MB、按路径缓存），网格大图/列表小图；批量归类=卡片多选+底部粘性操作条选项目归入（也可移回待整理）。断链：新增主进程 `files:status` 只查已授权路径（未授权返回未知不标记），进素材页检测，断链卡红框+「原文件已移动或删除」+卡片上直接「重新关联原文件」；浏览器版无本地文件访问，显示降级说明、类型图标占位、不误报断链。
+- 设置子导航：左侧竖排子导航+右侧单列面板、点击平滑滚动定位+滚动侦听高亮（程序化滚动期间加锁防侦听抢高亮）；顺序外观/AI 成员与接入（靠前第 2）/本地数据与回收站/数据同步/MCP/速记与通知/自动更新/快捷键，面板 DOM 顺序与子导航一致（AI 面板上移、快捷键移末尾，Phase2Panel 四区加 id）。AI 团队页「团队任务」标题行加「AI 成员与接入设置」一键直达（跳设置并定位该区）；窄屏（≤900px）子导航转横向胶囊横滚。样式续写 `src/nav-fix.css`，polish8-11 与阶段1未动。
+- 验证：build 通过；test:public 217/217（新增 `tests/nav-fix-stage2.test.mjs` 6 项覆盖分组/子任务/筛选/摘录标签/待整理判定/类型大小/设置顺序与接线；`tests/motion-feel.test.mjs` 两处计数断言随分组拆分更新）。种子截图 `~/workspace/ideadrop-review/nav-fix/stage2/`（脚本 `scripts/nav-fix-stage2-verify.mjs`，真实 PNG 文件+断链文件种子）：第一遍发现批量条「取消选择」白字不可见、已完成组标题对比度低、设置高亮被滚动侦听抢、素材 meta 与复选框不对齐、设置表单过宽，已修正；第二遍复验干净并发现首页列表缩略图过大，改列表小图/网格大图后第三遍确认；深色待办与 760px 窄屏设置另截确认可读、无横向溢出。实测批量归类待整理 4→2、断链标记与重新关联入口、AI 直达定位（aiTop≈103–126px、高亮正确）。未推 GitHub；Windows 真机未验，浏览器版断链/预览降级如上。
+
+## 2027-01-02 左栏导航审计整改阶段3（较难：合并/入口/能力补齐，左栏整改收官）
+
+- AI 工作区合并进 AI 团队：左栏去掉独立「AI 工作区」项，AI 团队页双页签「团队任务 / 原生应用」；原生应用页签保留成员切换/多成员并列、打开应用、待交接任务（待交接/已发送/阻塞，待审核不再混入），明确标注手动流程「复制说明 → 应用内发送 → 回传结果」，自动填入/附件上传/读取回复尚未实现、不假装已实现，去掉「独立窗口」说法；成员卡/模块墙只在团队任务页签出现，与原生应用不重复堆（常驻宿主切页签隐藏不重挂）。空间名统一「个人空间 / AI 空间」（顶部切换、侧栏顶栏、面包屑、aria，与阶段1侧栏顶栏一致，选此而非保留「AI 工作区」以免与合并后页签概念冲突）。
+- 旧路由兼容：`domain.mjs` 新增 `resolvePageRoute/parseDeepLink`，旧 page id `workspace`（常用入口收藏、Ctrl+K「前往原生应用」、spacePages 持久化、深链 `#workspace`/`#console/native`）统一落 AI 团队原生应用页签；`setPage` 集中解析，所有入口共用。
+- 动效台入口：侧栏底部（设置上方）+ 设置外观区「打开动效台」+ Ctrl+K「打开动效台」。桌面走主进程 `motion-lab:open` 新窗口（仅本机开发服务 `IDEADROP_DEV_URL` 时加载 motion-lab.html，重复点击聚焦已有窗口）；浏览器版新标签打开同源 motion-lab.html 并预检存在性；正式包未包含动效台（依赖源码资产登记）时明确提示运行 `npm run motion-lab`，不打开不存在的页面。未改动效台内部可编辑范围。
+- 自动更新源占位诚实化：`updateSourceState/isPlaceholderUpdateFeed` 纯逻辑——未填或 example.com 占位一律「未配置正式更新源」，设置页橙色提示+说明需签名证书与真实更新源（generic 静态源），「检查更新/下载/重启安装」禁用，占位地址前端禁用保存、主进程拒绝保存；主进程 check/download/install 同口径守卫，不再对占位源假装检查。配置入口保留（填真实 https 源保存后，打包版才可检查；开发运行明确标注只在打包版生效）。package.json 的 example.com publish 占位未改（无真实源可填），但 UI 与逻辑均明确标注占位。
+- 验证：build 通过；test:public 221/221（新增 `tests/nav-fix-stage3.test.mjs` 4 项：合并路由/深链兼容、左栏无独立工作区+空间名统一+手动流程标注、动效台入口与目标判定、更新未配置状态；阶段1分组断言随合并更新，旧 e2e 脚本空间标签同步）。种子截图 `~/workspace/ideadrop-review/nav-fix/stage3/`（脚本 `scripts/nav-fix-stage3-verify.mjs`，旧 spacePages=workspace+旧收藏种子）：第一遍发现侧栏动效台未与设置对齐、失败 Toast 带 IPC 英文前缀、更新区文案重复、待交接混入待审核，已修正；第二遍逐张干净，实测旧路由落原生应用页签、侧栏无工作区项、检查更新禁用、收藏/深链兼容、打包模式动效台诚实报错、开发服务（vite 5177+IDEADROP_DEV_URL）下动效台新窗口真打开（动效资产页）。未推 GitHub；Windows 真机、真实更新源/签名、Release 打包未做（按任务明确不做）。

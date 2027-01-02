@@ -4,7 +4,7 @@ import {mkdir,writeFile} from 'node:fs/promises';
 import {resolve} from 'node:path';import {fileURLToPath} from 'node:url';
 export async function exerciseM03(p,dir){await mkdir(dir,{recursive:true});let passed=0;const check=(v,s)=>{assert.ok(v,s);passed++;};const errors=[];p.on('pageerror',e=>errors.push(String(e)));p.setDefaultTimeout(9000);
 
- await p.getByRole('heading',{name:'给想法一个落脚点。',exact:true}).waitFor();const nav=p.locator('nav[aria-label="个人工作区导航"]');
+ await p.getByRole('heading',{name:'给想法一个落脚点。',exact:true}).waitFor();const nav=p.locator('nav[aria-label="个人空间导航"]');
  if(await nav.getByRole('button',{name:'展开侧边栏',exact:true}).count())await nav.getByRole('button',{name:'展开侧边栏',exact:true}).click();await p.waitForTimeout(700);
  const sample=()=>nav.locator('.sidebar-label').first().evaluate(el=>({x:new DOMMatrix(getComputedStyle(el).transform).m41,opacity:Number(getComputedStyle(el).opacity),hidden:el.classList.contains('sr-only')}));
  await nav.getByRole('button',{name:'折叠侧边栏',exact:true}).click();await p.waitForTimeout(600);let end=await sample();check(Math.abs(end.x+8)<.05&&end.opacity===0&&end.hidden,'正式收起终点必须是已交付A的-8px/透明0，而不是旧-2px');

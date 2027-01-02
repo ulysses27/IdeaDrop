@@ -1,4 +1,4 @@
-import {createState,validateState,rotateSnapshots} from './domain.mjs';
+import {createState,validateState,rotateSnapshots,validateExternalUrl} from './domain.mjs';
 import {parseBackupText,collectRestoreRisks,sanitizeRestoredState,sanitizeStateSecrets,MAX_BACKUP_BYTES} from './security.mjs';
 // 浏览器数据层：IndexedDB 为主存储（容量大），localStorage 只作缓存镜像与旧数据迁移来源；
 // 每次保存节流写一份自动备份快照到 IndexedDB。桌面版走 Electron 文件存储，不受影响。
@@ -67,6 +67,7 @@ if(!window.desktop){
     await persist(state);
     resolve({...state,restoreSummary:{approved:approved.size,removed,snapshot}});
    }catch(e:any){alert(e?.message||String(e));resolve(null);}};input.oncancel=()=>resolve(null);input.click();}),
+  openExternal:async(url:string)=>{const check=validateExternalUrl(url);if(!check.ok)throw new Error(check.error);if(!window.open(check.url,'_blank','noopener,noreferrer'))throw new Error('浏览器拦截了新窗口，请允许弹窗后重试');return true;},
   files:unsupported,dropFiles:unsupported,open:unsupported,preview:unsupported,pickApp:unsupported,launch:unsupported,detect:unsupported,
   dataPath:async()=> '浏览器 IndexedDB 本地存储（自动备份快照）；请定期用备份功能导出。',
   notify:async(text:string)=>{if('Notification'in window&&Notification.permission==='granted')new Notification('IdeaDrop 工作台',{body:text});},

@@ -11,7 +11,7 @@ async function launch(){const app=await electron.launch({args:[resolve('.')],exe
 let {app,page}=await launch();
 const switchTo=async(name)=>{await page.getByRole('group',{name:'切换工作空间'}).getByRole('button',{name,exact:true}).click();await page.waitForFunction(name=>Array.from(document.querySelectorAll('.space-switch button')).some(b=>b.textContent===name&&b.getAttribute('aria-pressed')==='true'),name);await page.waitForFunction(()=>getComputedStyle(document.querySelector('.page-content')).opacity==='1');};
 try{
- await switchTo('AI 工作区');
+ await switchTo('AI 空间');
  assert.equal(await page.locator('.bento-card').count(),6);
  const codex=page.locator('[data-module-id="ai-a"]');
  await page.getByLabel('Codex 模块草稿').fill('长按重排时，这份草稿必须保留。\n'.repeat(20));
@@ -23,7 +23,7 @@ try{
  assert.ok((await page.getByLabel('Codex 模块草稿').inputValue()).includes('必须保留'));assert.equal(await page.getByLabel('Codex 模块草稿').evaluate(el=>el.scrollTop),80);
  const order=await page.locator('.bento-card').evaluateAll(nodes=>nodes.sort((a,b)=>Number(a.dataset.order)-Number(b.dataset.order)).map(n=>n.dataset.moduleId));
  assert.deepEqual(order.slice(0,3),['ai-b','ai-c','ai-a']);
- await switchTo('个人工作区');await switchTo('AI 工作区');await page.waitForFunction(()=>getComputedStyle(document.querySelector('.page-content')).opacity==='1');
+ await switchTo('个人空间');await switchTo('AI 空间');await page.waitForFunction(()=>getComputedStyle(document.querySelector('.page-content')).opacity==='1');
  assert.equal(await page.evaluate(()=>window.__originalModule===document.querySelector('[data-module-id="ai-a"]')&&window.__frameLoads===1),true);
  // 长按与鼠标插入；输入控件点击不触发。
  await page.getByLabel('Codex 模块草稿').click();assert.equal(await page.locator('.is-dragging').count(),0);
@@ -50,8 +50,8 @@ try{
  await page.locator('.modular-sidebar .sidebar-item').first().hover();await page.getByRole('tooltip').waitFor();
  await page.keyboard.press('Control+b');await page.waitForFunction(()=>document.querySelector('.modular-sidebar').getBoundingClientRect().width>239);
  await page.screenshot({path:'test-results/modular-light.png',fullPage:true});
- await page.locator('.modular-sidebar').getByRole('button',{name:'设置',exact:true}).click();await page.getByLabel('界面主题',{exact:true}).selectOption('dark');await switchTo('个人工作区');await switchTo('AI 工作区');await page.waitForFunction(()=>getComputedStyle(document.querySelector('.page-content')).opacity==='1');
- await page.locator('.modular-sidebar').getByRole('button',{name:'AI 控制台',exact:true}).click();await page.locator('.bento-grid').waitFor();await page.screenshot({path:'test-results/modular-dark.png',fullPage:true});
+ await page.locator('.modular-sidebar').getByRole('button',{name:'设置',exact:true}).click();await page.getByLabel('界面主题',{exact:true}).selectOption('dark');await switchTo('个人空间');await switchTo('AI 空间');await page.waitForFunction(()=>getComputedStyle(document.querySelector('.page-content')).opacity==='1');
+ await page.locator('.modular-sidebar').getByRole('button',{name:'AI 团队',exact:true}).click();await page.locator('.bento-grid').waitFor();await page.screenshot({path:'test-results/modular-dark.png',fullPage:true});
  // 断点与抽屉不重新挂载模块。
  await app.evaluate(({BrowserWindow})=>{const w=BrowserWindow.getAllWindows()[0];w.setSize(700,800);});
  await page.waitForFunction(()=>innerWidth<768);await page.getByRole('button',{name:'打开侧边栏',exact:true}).click();await page.getByRole('button',{name:'关闭侧边栏遮罩',exact:true}).waitFor();await page.keyboard.press('Escape');

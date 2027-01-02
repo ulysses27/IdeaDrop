@@ -1,0 +1,170 @@
+/* 左栏导航审计整改阶段1（改名/折叠/上移），在 polish11 之后加载，不回退既有优化。 */
+
+/* 今日页：专注卡进右列首行（DOM 顺序 tasks→focus→calendar），首屏可见；
+   今日安排跨两行与专注+日历对齐。用户改过顺序时仍按其顺序排布。 */
+.home-grid>.widget-calendar{grid-column:auto;grid-row:auto}
+.home-grid:has(>.widget-focus)>.widget-tasks{grid-row:span 2}
+@media(max-width:760px){.home-grid:has(>.widget-focus)>.widget-tasks{grid-row:auto}}
+
+/* 常用入口：类型切换 + 外部网址域名小字 */
+.favorite-kind{margin:4px 0 6px;width:fit-content}
+.favorite-kind button{min-height:36px}
+.favorite-title{display:inline-flex;align-items:baseline;gap:8px;min-width:0}
+.favorite-title small{color:var(--muted);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:180px}
+
+/* AI 团队页：团队任务在上，成员/素材/最近想法模块墙下移为可折叠区 */
+.ai-task-section{margin-top:0}
+.ai-module-wall{border-bottom:0;padding:0;margin-top:26px}
+.ai-module-wall>summary{display:flex;align-items:center;gap:12px;min-height:44px;cursor:pointer;list-style:none;font-size:16px;font-weight:500}
+.ai-module-wall>summary::-webkit-details-marker{display:none}
+.ai-module-wall>summary::after{content:'▾';margin-left:auto;color:var(--muted);font-size:13px;transition:transform .2s}
+.ai-module-wall:not([open])>summary::after{transform:rotate(-90deg)}
+.ai-module-wall>summary small{color:var(--muted);font-size:12px;font-weight:400}
+.ai-module-wall .bento-toolbar{margin-top:6px}
+
+/* 项目页：已归档折叠到底部，带计数 */
+.archived-projects{border-bottom:0;padding:0;margin-top:28px}
+.archived-projects>summary{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer;list-style:none;font-size:16px;font-weight:500}
+.archived-projects>summary::-webkit-details-marker{display:none}
+.archived-projects>summary::after{content:'▾';margin-left:auto;color:var(--muted);font-size:13px;transition:transform .2s}
+.archived-projects:not([open])>summary::after{transform:rotate(-90deg)}
+.archived-projects>summary small{color:var(--muted);font-size:12px;font-weight:400}
+.archived-projects .content-grid{margin-top:14px}
+.archived-empty-note{margin:6px 0 0}
+
+/* 成就页：奖励面板默认折叠，标题行入口保留，不压成就墙首屏 */
+.reward-panel{border-bottom:0;padding:18px 24px}
+.reward-summary{display:flex;align-items:center;gap:12px;min-height:44px;cursor:pointer;list-style:none}
+.reward-summary::-webkit-details-marker{display:none}
+.reward-summary h2{font-size:18px}
+.reward-summary small{color:var(--muted);font-size:12px}
+.reward-summary::after{content:'▾';margin-left:auto;color:var(--muted);font-size:13px;transition:transform .2s}
+.reward-panel:not([open]) .reward-summary::after{transform:rotate(-90deg)}
+.reward-panel[open] .reward-row{margin-top:14px}
+
+@media(prefers-reduced-motion:reduce){
+ .ai-module-wall>summary::after,.archived-projects>summary::after,.reward-summary::after{transition:none}
+}
+
+/* 常用入口弹窗校验提示与按钮留间距 */
+.favorite-kind+label{margin-top:12px}
+form .field-error{display:block;margin:2px 0 12px}
+
+/* 覆盖全局 summary>span 小字右浮规则，折叠标题保持正文字号与左对齐 */
+.ai-module-wall>summary>span,.archived-projects>summary>span,.reward-summary>span{float:none;font-size:inherit}
+.archived-projects>summary>span:first-child{color:inherit}
+
+.fold-hint::after{content:'点击展开'}
+details[open]>.reward-summary .fold-hint::after,.archived-projects[open]>summary .fold-hint::after{content:'点击收起'}
+
+/* ===== 左栏导航整改阶段2（分组/筛选/展示） ===== */
+
+/* 待办分组：组标题+计数，空组不渲染，已完成折叠置底 */
+.todo-groups{display:flex;flex-direction:column;gap:26px}
+.todo-group-title{display:flex;align-items:center;gap:4px;font-size:16px;margin:0 0 12px}
+.todo-group-title small{color:var(--module-muted);font-size:12px;font-weight:400;margin-left:8px}
+.group-overdue .todo-group-title{color:#b42318}
+.group-overdue .todo-group-title .count{background:#fdecea;color:#b42318}
+.theme-dark .group-overdue .todo-group-title{color:#ff9d8a}
+.theme-dark .group-overdue .todo-group-title .count{background:#4a2620;color:#ffb4a2}
+.todo-group.done-group{border-bottom:0;padding:0}
+.todo-group.done-group>summary{display:flex;align-items:center;gap:6px;min-height:44px;cursor:pointer;list-style:none;font-size:16px;font-weight:500}
+.todo-group.done-group>summary::-webkit-details-marker{display:none}
+.todo-group.done-group>summary::after{content:'▾';margin-left:auto;color:var(--module-muted);font-size:13px;transition:transform .2s}
+.todo-group.done-group:not([open])>summary::after{transform:rotate(-90deg)}
+.todo-group.done-group>summary>span{float:none;font-size:inherit}
+.todo-group.done-group .fold-hint::after{content:'点击展开'}
+.todo-group.done-group[open] .fold-hint::after{content:'点击收起'}
+.todo-group.done-group .content-grid{margin-top:12px}
+
+/* 卡片露出：优先级 / 子任务进度 / 重复 / 素材类型与断链 */
+.item-meta{flex-wrap:wrap;row-gap:5px}
+.meta-chip{display:inline-flex;align-items:center;gap:4px;line-height:1.15;padding:2px 8px;border-radius:20px;background:var(--module-hover,#f1f1eb);color:color-mix(in srgb,var(--module-ink) 78%,transparent);font-size:11px}
+.meta-chip.priority-紧急{background:#fdecea;color:#b42318;font-weight:600}
+.meta-chip.priority-重要{background:#fff1cf;color:#7a4d00;font-weight:600}
+.meta-chip.priority-普通{color:var(--module-muted)}
+.theme-dark .meta-chip.priority-紧急{background:#4a2620;color:#ffb4a2}
+.theme-dark .meta-chip.priority-重要{background:#4a3a14;color:#ffd98a}
+.meta-chip.broken-chip{background:#fdecea;color:#b42318;font-weight:600}
+.theme-dark .meta-chip.broken-chip{background:#4a2620;color:#ffb4a2}
+.overdue-date{color:#b42318;font-weight:600}
+.theme-dark .overdue-date{color:#ff9d8a}
+.item-card.is-broken{outline:1px solid #f0b8ae;outline-offset:-1px}
+.theme-dark .item-card.is-broken{outline-color:#7a4038}
+.item-card.is-selected{outline:2px solid var(--module-ink);outline-offset:-2px}
+.broken-actions{margin:10px 0 0 29px}
+.broken-actions button{min-height:36px;font-size:12px;border-color:#e5b8a8;color:#b42318}
+.theme-dark .broken-actions button{color:#ffb4a2;border-color:#7a4038}
+
+/* 想法/笔记：图标区分 + 正文摘录两行 + 标签 */
+.type-dot.kind-note{color:#7a4d00}
+.type-dot.kind-idea{color:#6b7100}
+.theme-dark .type-dot.kind-note{color:#ffd98a}
+.theme-dark .type-dot.kind-idea{color:var(--yellow)}
+.item-excerpt{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin:7px 0 0 29px;font-size:12.5px;line-height:1.55;color:color-mix(in srgb,var(--module-ink) 72%,transparent)}
+.item-tags{display:flex;flex-wrap:wrap;gap:6px;margin:9px 0 0 29px}
+.tag-chip{display:inline-flex;align-items:center;gap:3px;font-size:11px;line-height:1.15;padding:2px 8px;border-radius:20px;border:1px solid var(--module-border);color:color-mix(in srgb,var(--module-ink) 75%,transparent)}
+
+/* 筛选胶囊（想法/素材共用）：选中滑动感用背景过渡，计数小字 */
+.filter-capsules{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 16px}
+.filter-capsules button{min-height:38px;border-radius:20px;padding:6px 14px;font-size:13px;background:var(--module-bg);border:1px solid var(--module-border);color:var(--module-ink);transition:background .18s,color .18s,transform .12s}
+.filter-capsules button:hover{background:var(--module-hover)}
+.filter-capsules button:active{transform:scale(.97)}
+.filter-capsules button.active{background:var(--module-ink);border-color:var(--module-ink);color:var(--module-bg);font-weight:600}
+.filter-capsules button.active .count{background:color-mix(in srgb,var(--module-bg) 22%,transparent);color:var(--module-bg)}
+.inbox-hint{margin:-4px 0 14px;font-size:12.5px}
+
+/* 素材：缩略图 / 多选 / 批量归类条 */
+.file-thumb{display:block;width:100%;height:132px;object-fit:cover;border-radius:12px;margin:0 0 12px;background:var(--module-hover)}
+.file-select{width:18px;height:18px;flex-shrink:0;cursor:pointer}
+.bulk-bar{position:sticky;bottom:18px;z-index:8;display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin:0 0 16px;padding:12px 16px;border-radius:16px;background:var(--module-ink);color:var(--module-bg);box-shadow:0 14px 36px #0003}
+.bulk-bar select{min-height:38px}
+.bulk-bar button{min-height:38px}
+.bulk-bar .primary{background:var(--yellow);border-color:var(--yellow);color:#171717;font-weight:600}
+
+/* AI 团队页直达设置入口 */
+.ai-task-heading{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.ai-task-heading .subtle{display:inline-flex;align-items:center;gap:6px;min-height:38px;font-size:13px}
+
+/* 设置子导航：左侧竖排 + 右侧单列面板滚动定位；窄屏横向胶囊 */
+.settings-layout{display:grid;grid-template-columns:196px minmax(0,1fr);gap:22px;align-items:start}
+.settings-subnav{position:sticky;top:104px;display:flex;flex-direction:column;gap:4px;padding:10px;border-radius:18px;background:var(--module-bg);border:1px solid var(--module-border)}
+.settings-subnav button{justify-content:flex-start;min-height:42px;border:0;background:transparent;border-radius:11px;padding:8px 13px;font-size:13px;color:color-mix(in srgb,var(--module-ink) 80%,transparent);text-align:left;transition:background .18s,color .18s}
+.settings-subnav button:hover{background:var(--module-hover)}
+.settings-subnav button.active{background:var(--module-ink);color:var(--module-bg);font-weight:600}
+.settings-panels{display:flex;flex-direction:column;gap:16px;min-width:0}
+.settings-panels>section{scroll-margin-top:104px}
+@media(max-width:900px){
+ .settings-layout{grid-template-columns:1fr;gap:14px}
+ .settings-subnav{top:84px;z-index:6;flex-direction:row;flex-wrap:nowrap;overflow-x:auto;padding:8px;scrollbar-width:none}
+ .settings-subnav::-webkit-scrollbar{display:none}
+ .settings-subnav button{flex:0 0 auto;min-height:38px;border-radius:20px;white-space:nowrap}
+ .settings-panels>section{scroll-margin-top:150px}
+}
+@media(prefers-reduced-motion:reduce){
+ .todo-group.done-group>summary::after,.filter-capsules button,.settings-subnav button{transition:none}
+}
+
+/* 阶段2第一遍截图修正 */
+.bulk-bar button:not(.primary){background:transparent;border:1px solid color-mix(in srgb,var(--module-bg) 45%,transparent);color:var(--module-bg)}
+.todo-group.done-group>summary{color:var(--module-ink)}
+.item-card.selectable .item-meta,.item-card.selectable .item-tags,.item-card.selectable .broken-actions{margin-left:57px}
+.settings-panels>section label{max-width:680px}
+.settings-panels>section .member-config-grid label{max-width:none}
+/* 阶段2第二遍修正：列表语境（首页最近/项目内）缩略图不占满整行，网格卡片才大图 */
+.file-thumb{width:144px;height:84px}
+.content-grid .file-thumb{width:100%;height:132px}
+
+/* 阶段3：AI 团队双页签 / 原生应用 / 动效台入口 / 更新未配置 */
+.ai-team-tabs{display:inline-flex;gap:4px;margin:0 0 18px;padding:4px;border-radius:14px}
+.ai-team-tabs button{min-height:40px;padding:8px 22px;border-radius:11px;font-size:14px}
+.ai-native .native-banner{margin-bottom:18px}
+.ai-native .ai-window small{line-height:1.7}
+.sidebar-motion-lab{margin-bottom:2px}
+.motion-lab-entry{display:flex;flex-direction:column;align-items:flex-start;gap:6px;margin:10px 0}
+.motion-lab-entry small{line-height:1.7;max-width:560px}
+.update-unconfigured{color:#9a3412;background:#fff7ed;border:1px solid #fed7aa;border-radius:12px;padding:10px 14px;line-height:1.7}
+@media(prefers-reduced-motion:reduce){.ai-team-tabs button{transition:none}}
+/* 阶段3第一遍截图修正：侧栏动效台与设置同宽对齐 */
+.app .modular-sidebar .sidebar-bottom .sidebar-motion-lab{width:100%}
+.app .modular-sidebar.is-horizontal .sidebar-bottom .sidebar-motion-lab{width:145px}

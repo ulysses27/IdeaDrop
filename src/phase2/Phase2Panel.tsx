@@ -4,6 +4,7 @@ import {Download,FolderSync,Plug,Zap,Bell,RefreshCw,AlertTriangle,ShieldCheck} f
 import {exportBundle,bundleToSingleMarkdown,todosToCsv,itemsToCsv} from '../export/exporters.mjs';
 import {syncStatusText,validateWebDavUrl} from '../sync/syncCore.mjs';
 import {BUILTIN_TOOLS,classifyTool} from '../mcp/mcpCore.mjs';
+import {updateSourceState,isPlaceholderUpdateFeed} from '../domain.mjs';
 
 type Row=Record<string,any>;
 const desktop=()=>(window as any).desktop;
@@ -116,7 +117,7 @@ export default function Phase2Panel({state,update,message,onSyncNow,onKeepLocal,
   });
 
   return <>
-  <section className="panel wide" data-testid="phase2-data">
+  <section className="panel wide" id="settings-sync" data-settings-section="sync" data-testid="phase2-data">
     <h2><FolderSync size={16}/> 数据自由包：导出与同步</h2>
     <p className="muted">导出不含 API Key 与同步密码。</p>
     <div className="row">
@@ -165,7 +166,7 @@ export default function Phase2Panel({state,update,message,onSyncNow,onKeepLocal,
     </>}
   </section>
 
-  <section className="panel wide" data-testid="phase2-mcp">
+  <section className="panel wide" id="settings-mcp" data-settings-section="mcp" data-testid="phase2-mcp">
     <h2><Plug size={16}/> MCP 工具：让 AI 员工调用工具</h2>
     <p className="muted">只读自动执行，写/危险先确认。</p>
     <label>确认策略<select aria-label="工具确认策略" value={mcp.confirmPolicy||'write'}
@@ -231,7 +232,7 @@ export default function Phase2Panel({state,update,message,onSyncNow,onKeepLocal,
       :<p className="muted">还没有工具调用记录。给员工绑定工具后交给它一个任务即可。</p>}
   </section>
 
-  <section className="panel wide" data-testid="phase2-notify">
+  <section className="panel wide" id="settings-notify" data-settings-section="notify" data-testid="phase2-notify">
     <h2><Zap size={16}/> 全局速记与提醒通知</h2>
     <div className="row">
       <label>速记热键<input aria-label="速记热键" value={hotkeyDraft} onChange={e=>setHotkeyDraft(e.target.value)}/></label>
@@ -262,26 +263,37 @@ export default function Phase2Panel({state,update,message,onSyncNow,onKeepLocal,
     <p className="muted"><Bell size={14}/> 同一提醒只通知一次（逾期每天最多一次）；点击系统通知会定位到对应条目/页面。勿扰时段内不打扰，结束后补发未通知的。</p>
   </section>
 
-  <section className="panel wide" data-testid="phase2-update">
+  <section className="panel wide" id="settings-update" data-settings-section="update" data-testid="phase2-update">
     <h2><RefreshCw size={16}/> 版本与自动更新</h2>
     <p className="muted">当前版本 {updateInfo.version||'0.7.0'}</p>
-    {isDesktop()&&<>
-      <label>更新源地址（generic 静态源，留空用打包配置占位）<input aria-label="更新源地址"
-        placeholder="https://example.com/ideadrop-updates/" value={feedDraft} onChange={e=>setFeedDraft(e.target.value)}/></label>
-      <div className="row">
-        <button disabled={!!busy} onClick={()=>run('feed',async()=>{
-          await desktop().update.setFeed(feedDraft.trim());message(feedDraft.trim()?'更新源已保存':'已清空更新源，使用打包配置');})}>保存更新源</button>
-        <button disabled={!!busy} onClick={()=>run('update-check',async()=>{
-          const r=await desktop().update.check();
-          setUpdateInfo((v:Row)=>({...v,...r,message:r.message||(r.status==='available'?'发现新版本 '+r.version:'已是最新版本')}));})}>检查更新</button>
-        <button disabled={!!busy||updateInfo.status!=='available'} onClick={()=>run('update-download',async()=>{
-          await desktop().update.download();setUpdateInfo((v:Row)=>({...v,status:'downloaded',message:'更新已下载，可重启安装'}));})}>下载更新</button>
-        <button disabled={!!busy||updateInfo.status!=='downloaded'} onClick={()=>run('update-install',async()=>{
-          await desktop().update.install();})}>重启并安装</button>
-      </div>
-      {updateInfo.message&&<p className="muted" data-testid="update-status">{updateInfo.message}</p>}
-      <p className="muted"><ShieldCheck size={14}/> 安装包未签名，Windows 可能提示未知发布者。</p>
-    </>}
+    {(()=>{const source=updateSourceState({desktop:isDesktop(),packaged:!!updateInfo.packaged,feedUrl:updateInfo.feedUrl||''});
+      const draftPlaceholder=!!feedDraft.trim()&&isPlaceholderUpdateFeed(feedDraft);
+      return <>
+      <p className={source.canCheck?'muted':'update-unconfigured'} role="status" data-testid="update-source-state">
+        {source.status==='unconfigured'?'⚠ 未配置正式更新源，自动更新暂不可用。':source.message}
+      </p>
+      {source.status==='unconfigured'&&<p className="muted">打包配置里的 example.com 只是占位地址，不是真实服务器。要启用自动更新，需先备好签名证书与真实更新源（generic 静态源），把 https 地址填到下面并保存；在此之前「检查更新」不可用。</p>}
+      {isDesktop()&&<>
+        <label>更新源地址（generic 静态源，https）<input aria-label="更新源地址"
+          placeholder="https://你的更新源域名/ideadrop-updates/（example.com 为占位示例）" value={feedDraft} onChange={e=>setFeedDraft(e.target.value)}/></label>
+        {draftPlaceholder&&<p className="update-unconfigured" role="alert">example.com 是占位地址，不能保存为正式更新源。</p>}
+        <div className="row">
+          <button disabled={!!busy||draftPlaceholder} onClick={()=>run('feed',async()=>{
+            const saved=await desktop().update.setFeed(feedDraft.trim());
+            setUpdateInfo((v:Row)=>({...v,feedUrl:saved,message:saved?'更新源已保存':'已清空更新源（回到未配置状态）'}));
+            message(feedDraft.trim()?'更新源已保存':'已清空更新源，自动更新回到未配置');})}>保存更新源</button>
+          <button disabled={!!busy||!source.canCheck} title={source.canCheck?'检查是否有新版本':source.message} onClick={()=>run('update-check',async()=>{
+            const r=await desktop().update.check();
+            setUpdateInfo((v:Row)=>({...v,...r,message:r.message||(r.status==='available'?'发现新版本 '+r.version:'已是最新版本')}));})}>检查更新</button>
+          <button disabled={!!busy||!source.canCheck||updateInfo.status!=='available'} onClick={()=>run('update-download',async()=>{
+            await desktop().update.download();setUpdateInfo((v:Row)=>({...v,status:'downloaded',message:'更新已下载，可重启安装'}));})}>下载更新</button>
+          <button disabled={!!busy||!source.canCheck||updateInfo.status!=='downloaded'} onClick={()=>run('update-install',async()=>{
+            await desktop().update.install();})}>重启并安装</button>
+        </div>
+        {updateInfo.message&&updateInfo.status!=='unconfigured'&&<p className="muted" data-testid="update-status">{updateInfo.message}</p>}
+        <p className="muted"><ShieldCheck size={14}/> 安装包未签名，Windows 可能提示未知发布者；正式发布前需配置签名证书。</p>
+      </>}
+      </>;})()}
   </section>
 
   {review&&<div className="overlay" role="dialog" aria-modal="true" aria-label="同步审查">

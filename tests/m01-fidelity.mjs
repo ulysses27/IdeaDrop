@@ -9,7 +9,7 @@ const page=await context.newPage();
 try{
  await page.goto('http://127.0.0.1:5177/');await page.getByRole('heading',{name:'给想法一个落脚点。'}).waitFor();
  const trace=await page.evaluate(async()=>{
-  const nav=document.querySelector('[aria-label="个人工作区导航"]'),origin=nav.querySelector('.sidebar-active').getBoundingClientRect().y;
+  const nav=document.querySelector('[aria-label="个人空间导航"]'),origin=nav.querySelector('.sidebar-active').getBoundingClientRect().y;
   nav.querySelector('[aria-label="设置"]').click();const start=performance.now(),points=[];
   await new Promise(resolve=>{function tick(now){points.push({ms:now-start,y:nav.querySelector('.sidebar-active').getBoundingClientRect().y-origin});if(now-start<1000)requestAnimationFrame(tick);else resolve();}requestAnimationFrame(tick);});return points;
  });

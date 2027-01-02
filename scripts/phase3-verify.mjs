@@ -262,7 +262,7 @@ await writeFile(join(shellDir,'package.json'),JSON.stringify({name:'shell',versi
       await shot(page,'11-ai-tool-loop.png');
     });
     await step('B2 API 429 错误分类与 blocked 状态',async()=>{
-      await page.getByRole('group',{name:'切换工作空间'}).getByRole('button',{name:'个人工作区',exact:true}).click();
+      await page.getByRole('group',{name:'切换空间'}).getByRole('button',{name:'个人空间',exact:true}).click();
       await page.waitForTimeout(600);
       await page.locator('nav').getByRole('button',{name:'想法与笔记',exact:true}).click();
       await page.waitForTimeout(600);

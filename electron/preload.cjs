@@ -4,7 +4,7 @@ const listen=(channel)=>(fn)=>{const handler=(_event,...args)=>fn(...args);ipcRe
 contextBridge.exposeInMainWorld('desktop',{
   load:invoke('data:load'),save:invoke('data:save'),backup:invoke('data:backup'),restore:invoke('data:restore'),storageInfo:invoke('data:storage-info'),
   files:invoke('files:pick'),dropFiles:(files)=>ipcRenderer.invoke('files:register',Array.from(files).map(f=>webUtils.getPathForFile(f))),open:invoke('files:open'),
-  preview:invoke('files:preview'),pickApp:invoke('ai:pick'),launch:invoke('ai:launch'),detect:invoke('ai:detect'),dataPath:invoke('data:path'),notify:invoke('notify'),
+  preview:invoke('files:preview'),fileStatus:invoke('files:status'),openExternal:invoke('links:open-external'),openMotionLab:invoke('motion-lab:open'),pickApp:invoke('ai:pick'),launch:invoke('ai:launch'),detect:invoke('ai:detect'),dataPath:invoke('data:path'),notify:invoke('notify'),
   // API Key：只有状态/写入/清除/迁移与主进程代发请求，没有读取明文的通道。
   secrets:{status:invoke('secrets:status'),set:invoke('secrets:set'),clear:invoke('secrets:clear'),migrate:invoke('secrets:migrate')},
   apiRun:invoke('ai:api-run'),apiChat:invoke('ai:api-chat'),

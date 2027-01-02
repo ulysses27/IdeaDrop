@@ -49,8 +49,168 @@ export function createState() {
     mcp:{servers:[],confirmPolicy:'write'},
     quickHotkey:'CommandOrControl+Shift+Space',
     notify:{enabled:true,todos:true,review:true,focus:true,quietStart:'22:00',quietEnd:'08:00'},
-    notifiedKeys:[],widgets:['tasks','calendar','recent','focus','favorites'],hidden:[],sizes:{}}};
+    notifiedKeys:[],widgets:['tasks','focus','calendar','recent','favorites'],hidden:[],sizes:{},homeLayoutVersion:2}};
 }
+
+// ---- 左栏导航整改阶段1：首页布局迁移 / 常用入口网址 / 项目分区（纯逻辑） ----
+export const HOME_LAYOUT_VERSION=2;
+// 旧布局只做一次最小迁移：把专注卡移到今日安排之后（首屏可见），其余相对顺序、
+// 隐藏与尺寸原样保留；版本号落盘后不再重复迁移，用户之后拖回下方也不会被改回。
+export function migrateHomeWidgets(settings){
+ if(!settings||typeof settings!=='object')return false;
+ if(Number(settings.homeLayoutVersion)>=HOME_LAYOUT_VERSION)return false;
+ const known=['tasks','focus','calendar','recent','favorites'];
+ const current=Array.isArray(settings.widgets)?settings.widgets.filter((w,i,a)=>known.includes(w)&&a.indexOf(w)===i):[];
+ const rest=current.filter(w=>w!=='focus');
+ const at=rest.indexOf('tasks');
+ settings.widgets=current.includes('focus')?[...rest.slice(0,at+1),'focus',...rest.slice(at+1)]:current;
+ settings.homeLayoutVersion=HOME_LAYOUT_VERSION;
+ return true;
+}
+// 常用入口外部网址校验：只放行 http/https；裸域名自动补 https://；
+// javascript:/file:/data: 等协议与带账号密码的网址一律拒绝。
+export function validateExternalUrl(value){
+ const raw=String(value||'').trim();
+ if(!raw)return {ok:false,error:'请填写网址，例如 https://example.com'};
+ if(/\s/.test(raw))return {ok:false,error:'网址不能包含空格，请检查后重试'};
+ const scheme=raw.match(/^([a-z][a-z0-9+.-]*):/i);
+ if(scheme&&!['http','https'].includes(scheme[1].toLowerCase()))
+  return {ok:false,error:'只支持 http:// 或 https:// 开头的网址'};
+ let url;
+ try{url=new URL(scheme?raw:'https://'+raw);}catch{return {ok:false,error:'网址格式不正确，请填写完整网址，例如 https://example.com'};}
+ if(!['http:','https:'].includes(url.protocol)||!url.hostname)
+  return {ok:false,error:'只支持 http:// 或 https:// 开头的网址'};
+ if(url.username||url.password)return {ok:false,error:'网址不能包含账号或密码，请去掉后重试'};
+ return {ok:true,url:url.href,host:url.host};
+}
+// 项目页分区：活跃在上、已归档折叠到底部，各自保持原有相对顺序。
+export function partitionProjects(projects){
+ const list=Array.isArray(projects)?projects:[];
+ return {active:list.filter(p=>!p?.archived),archived:list.filter(p=>p?.archived)};
+}
+
+// ---- 左栏导航整改阶段2：待办分组 / 想法笔记筛选 / 素材待整理 / 设置子导航（纯逻辑） ----
+// 待办分组：逾期 / 今日 / 未来 / 待安排（无日期）/ 已完成。
+// 未来日期单列「未来」而不并入待安排：待安排的语义是还没定日期，
+// 已排到未来某天的事混进去会让人以为还没安排。组内排序：
+// 逾期与未来按日期近→远，今日与待安排按优先级（紧急>重要>普通），同档保持原顺序；
+// 已完成按完成时间新→旧。空组也返回（由界面决定不显示），计数即 items.length。
+const PRIORITY_RANK={'紧急':0,'重要':1,'普通':2};
+export const priorityRank=p=>PRIORITY_RANK[p]??2;
+export function groupTodos(items,todayStr){
+ const list=(Array.isArray(items)?items:[]).filter(i=>i&&i.kind==='todo'&&!i.deleted);
+ const groups=[
+  {id:'overdue',label:'逾期',items:[]},
+  {id:'today',label:'今日',items:[]},
+  {id:'future',label:'未来',items:[]},
+  {id:'unscheduled',label:'待安排',items:[]},
+  {id:'done',label:'已完成',items:[]},
+ ];
+ const byId=Object.fromEntries(groups.map(g=>[g.id,g]));
+ for(const item of list){
+  const date=localDate(item.date);
+  if(item.done)byId.done.items.push(item);
+  else if(!date)byId.unscheduled.items.push(item);
+  else if(date<todayStr)byId.overdue.items.push(item);
+  else if(date===todayStr)byId.today.items.push(item);
+  else byId.future.items.push(item);
+ }
+ const byPriority=(a,b)=>priorityRank(a.priority)-priorityRank(b.priority);
+ byId.overdue.items.sort((a,b)=>String(a.date).localeCompare(String(b.date))||byPriority(a,b));
+ byId.today.items.sort(byPriority);
+ byId.future.items.sort((a,b)=>String(a.date).localeCompare(String(b.date))||byPriority(a,b));
+ byId.unscheduled.items.sort(byPriority);
+ byId.done.items.sort((a,b)=>String(b.completedAt||b.updated||'').localeCompare(String(a.completedAt||a.updated||'')));
+ return groups;
+}
+// 子任务进度：subtasks 每行一项，subDone 为 {行号:true}；无子任务返回 null（卡片不显示）。
+export function subtaskProgress(item){
+ const lines=String(item?.subtasks||'').split('\n').map(s=>s.trim()).filter(Boolean);
+ if(!lines.length)return null;
+ const done=lines.filter((_,idx)=>!!item?.subDone?.[idx]).length;
+ return {done,total:lines.length};
+}
+// 想法与笔记筛选：filter 为 all/idea/note，其余值按 all 处理。
+export function ideaNoteCounts(items){
+ const list=(Array.isArray(items)?items:[]).filter(i=>i&&!i.deleted&&['idea','note'].includes(i.kind));
+ return {all:list.length,idea:list.filter(i=>i.kind==='idea').length,note:list.filter(i=>i.kind==='note').length};
+}
+export function filterIdeasNotes(items,filter){
+ const list=(Array.isArray(items)?items:[]).filter(i=>i&&!i.deleted&&['idea','note'].includes(i.kind));
+ return ['idea','note'].includes(filter)?list.filter(i=>i.kind===filter):list;
+}
+// 卡片摘录：压掉空白与 Markdown 标记行首符号，截断后加省略号（界面再做 2 行钳制）。
+export function itemExcerpt(body,max=140){
+ const text=String(body||'').split('\n').map(line=>line.replace(/^\s*(#{1,6}|>|[-*+]|\d+[.)])\s+/,'').trim())
+  .filter(Boolean).join(' ').replace(/\s+/g,' ').trim();
+ return text.length>max?text.slice(0,max).trimEnd()+'…':text;
+}
+export function parseTags(tags){
+ return [...new Set(String(tags||'').split(/[\s,，、;；]+/).map(t=>t.trim()).filter(Boolean))];
+}
+// 素材待整理判定：没归入项目、或所归项目已不存在（被删）都算待整理；归档项目仍算已归类。
+export function isPendingFile(item,projects){
+ if(!item||item.kind!=='file')return false;
+ if(!item.projectId)return true;
+ return !(Array.isArray(projects)?projects:[]).some(p=>p&&p.id===item.projectId);
+}
+export function fileInboxCounts(items,projects){
+ const list=(Array.isArray(items)?items:[]).filter(i=>i&&!i.deleted&&i.kind==='file');
+ const pending=list.filter(i=>isPendingFile(i,projects)).length;
+ return {all:list.length,pending,classified:list.length-pending};
+}
+// filter: all / pending / classified / 'project:<id>'
+export function filterFiles(items,filter,projects){
+ const list=(Array.isArray(items)?items:[]).filter(i=>i&&!i.deleted&&i.kind==='file');
+ if(filter==='pending')return list.filter(i=>isPendingFile(i,projects));
+ if(filter==='classified')return list.filter(i=>!isPendingFile(i,projects));
+ if(typeof filter==='string'&&filter.startsWith('project:'))
+  return list.filter(i=>i.projectId===filter.slice('project:'.length));
+ return list;
+}
+// 素材类型：按扩展名分类；previewable 与桌面端 readGrantedImage 的可预览格式保持一致
+// （不含 svg，避免可执行内容进渲染进程）。
+const FILE_CATEGORIES=[
+ ['image','图片',['png','jpg','jpeg','webp','gif','bmp','svg','heic','avif','tif','tiff']],
+ ['video','视频',['mp4','mov','mkv','avi','webm','m4v','wmv']],
+ ['audio','音频',['mp3','wav','m4a','flac','ogg','aac']],
+ ['sheet','表格',['xls','xlsx','csv','tsv','ods']],
+ ['slides','演示',['ppt','pptx','key','odp']],
+ ['archive','压缩包',['zip','rar','7z','tar','gz','bz2','xz']],
+ ['code','代码',['js','ts','tsx','jsx','mjs','cjs','py','java','c','cpp','h','css','html','json','sh','rs','go']],
+ ['doc','文档',['pdf','doc','docx','md','txt','rtf','odt','pages','epub']],
+];
+const PREVIEWABLE_EXTS=new Set(['png','jpg','jpeg','webp','gif','bmp']);
+export function fileMeta(item){
+ const name=String(item?.path||item?.title||'');
+ const base=name.split(/[\\/]/).pop()||'';
+ const dot=base.lastIndexOf('.');
+ const ext=dot>0?base.slice(dot+1).toLowerCase():'';
+ const found=FILE_CATEGORIES.find(([, ,exts])=>exts.includes(ext));
+ return {ext,category:found?found[0]:'other',categoryLabel:found?found[1]:'文件',
+  previewable:PREVIEWABLE_EXTS.has(ext)};
+}
+export function formatFileSize(bytes){
+ const n=Number(bytes);
+ if(!Number.isFinite(n)||n<0)return '';
+ if(n<1024)return Math.round(n)+' B';
+ const units=['KB','MB','GB','TB'];let value=n/1024,unit=units[0];
+ for(let i=1;i<units.length&&value>=1024;i++){value/=1024;unit=units[i];}
+ return (value>=100?Math.round(value):value.toFixed(1).replace(/\.0$/,''))+' '+unit;
+}
+// 设置子导航顺序：AI 成员与接入靠前（第 2 位，仅次于外观），其余按现有面板归类；
+// 界面按此顺序排面板并滚动定位，id 与面板 data-settings-section 对应。
+export const SETTINGS_SECTIONS=[
+ {id:'appearance',label:'外观'},
+ {id:'ai',label:'AI 成员与接入'},
+ {id:'data',label:'本地数据与回收站'},
+ {id:'sync',label:'数据同步'},
+ {id:'mcp',label:'MCP'},
+ {id:'notify',label:'速记与通知'},
+ {id:'update',label:'自动更新'},
+ {id:'shortcuts',label:'快捷键'},
+];
+
 export function dispatchTask(state, sourceId, members, instruction) {
   const n=structuredClone(state), source=n.items.find(i=>i.id===sourceId&&!i.deleted);
   if(!source) throw new Error('找不到要交给 AI 的内容');
@@ -302,4 +462,49 @@ export function classifyApiError(raw){
   if(/failed to fetch|network|load failed|offline|ERR_/i.test(msg))return '网络连不上：请检查网络连接后重试（内容已保留）';
   if(/重定向/.test(msg))return msg;
   return msg||'API 请求失败';
+}
+
+// ---- 左栏导航整改阶段3：AI 工作区合并 / 动效台入口 / 自动更新诚实化（纯逻辑） ----
+// 旧 page id 'workspace'（常用入口收藏、Ctrl+K、深链、spacePages 持久化）兼容：落到 AI 团队「原生应用」页签。
+export const AI_TEAM_TABS=[{id:'tasks',label:'团队任务'},{id:'native',label:'原生应用'}];
+export function resolvePageRoute(page){
+  if(page==='workspace')return {page:'console',aiTab:'native',legacy:true};
+  if(page==='console')return {page:'console',aiTab:null,legacy:false};
+  return {page:String(page||'home'),aiTab:null,legacy:false};
+}
+// 深链：#workspace / #console/native / #console/tasks / #<page> 解析为路由；无法识别返回 null（不乱跳）。
+export function parseDeepLink(hash){
+  const raw=String(hash||'').replace(/^#\/?/,'').trim();
+  if(!raw)return null;
+  const [page,tab]=raw.split('/');
+  if(page==='workspace')return {page:'console',aiTab:'native',legacy:true};
+  if(page==='console')return {page:'console',aiTab:tab==='native'?'native':tab==='tasks'?'tasks':null,legacy:false};
+  if(/^[a-z-]+$/.test(page))return {page,aiTab:null,legacy:false};
+  return null;
+}
+// 更新源占位判定：example.com 等保留域名只是打包占位，不算已配置正式更新源。
+export function isPlaceholderUpdateFeed(url){
+  const value=String(url||'').trim();
+  if(!value)return true;
+  let host='';try{host=new URL(value).hostname.toLowerCase();}catch{return true;}
+  return host==='example.com'||host.endsWith('.example.com')||host==='example.org'||host==='example.net'||host.endsWith('.example');
+}
+// 自动更新可用状态：未配置正式更新源时 canCheck=false，界面禁用检查并说明原因，绝不假装可用。
+export function updateSourceState({desktop=false,packaged=false,feedUrl=''}={}){
+  if(!desktop)return {configured:false,canCheck:false,status:'browser',
+    message:'浏览器版没有自动更新；自动更新只在桌面打包版、且配置正式更新源后可用。'};
+  if(isPlaceholderUpdateFeed(feedUrl))return {configured:false,canCheck:false,status:'unconfigured',
+    message:'未配置正式更新源，自动更新暂不可用。打包配置里的 example.com 只是占位地址；需先有签名证书与真实更新源（generic 静态源），在此填入 https 地址后才能检查更新。'};
+  if(!packaged)return {configured:true,canCheck:false,status:'dev',
+    message:'已保存更新源，但当前是开发/未打包运行，检查更新只在打包版生效。'};
+  return {configured:true,canCheck:true,status:'ready',message:'更新源已配置，可以检查更新。'};
+}
+// 动效台目标：只在 http(s) 开发服务下有 motion-lab.html（依赖源码资产登记，未打进正式包）；
+// file:// 打包版明确不可用，给出 npm 命令，不打开不存在的页面。
+export function motionLabTarget(href){
+  let url;try{url=new URL(String(href||''));}catch{return {ok:false,url:'',message:'无法确定当前页面地址，动效台未打开。'};}
+  if(url.protocol==='http:'||url.protocol==='https:'){
+    return {ok:true,url:new URL('motion-lab.html',url.href).href,message:''};
+  }
+  return {ok:false,url:'',message:'动效台未打进正式安装包（依赖源码目录）。请在源码目录运行 npm run motion-lab 打开；开发服务下也可从应用内入口直接打开。'};
 }

@@ -10,8 +10,8 @@ test('列表卡片 AnimatePresence layout 进出 + 完成沉降',()=>{
   assert.match(app,/exit=\{feelReduced\?\{opacity:0\}:\{opacity:0,y:10,scale:\.97/);
   assert.match(app,/scale:i\.done\?\.995:1/);
   assert.equal((app.match(/map\(itemCard\)/g)||[]).length,3); // 其余列表走 cardList 上限渲染（第三阶段大库性能）
-  assert.equal((app.match(/cardList\(/g)||[]).length,5); // 5 处列表调用
-  assert.equal((app.match(/mode="popLayout"/g)||[]).length,6);
+  assert.equal((app.match(/cardList\(/g)||[]).length,7); // 7 处列表调用（阶段2待办分组/想法/素材拆分后）
+  assert.equal((app.match(/mode="popLayout"/g)||[]).length,8);
 });
 test('完成勾选描边 + 数字滚动组件尊重 reduced',()=>{
   assert.match(feel,/pathLength:checked\?1:0/);

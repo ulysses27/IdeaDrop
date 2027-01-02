@@ -166,9 +166,22 @@ app.whenReady().then(async()=>{
     if(!content?.trim())throw new Error('API 未返回内容，可重试或换模型');
     return {text:content.trim(),usage:domain.normalizeUsage(data?.usage)};
   });
-  const register=async paths=>{if(!Array.isArray(paths)||paths.length>200)throw Error('文件数量无效');const results=[];for(const p of paths){if(typeof p!=='string'||!path.isAbsolute(p))continue;const stat=await fs.stat(p);if(!stat.isFile())continue;granted.add(p);results.push({path:p,title:path.basename(p),size:stat.size,body:/\.(md|txt|csv)$/i.test(p)&&stat.size<2e6?await fs.readFile(p,'utf8'):''});}return results;};
+  const register=async paths=>{if(!Array.isArray(paths)||paths.length>200)throw Error('文件数量无效');const results=[];for(const p of paths){if(typeof p!=='string'||!path.isAbsolute(p))continue;const stat=await fs.stat(p);if(!stat.isFile())continue;granted.add(p);results.push({path:p,title:path.basename(p),size:stat.size,mtime:stat.mtime.toISOString(),body:/\.(md|txt|csv)$/i.test(p)&&stat.size<2e6?await fs.readFile(p,'utf8'):''});}return results;};
   handle('files:register',register);
+  // 素材断链检测：只查已授权（已关联）路径，未授权返回 exists:null 表示未知，不泄露任意路径状态。
+  handle('files:status',async paths=>{
+    if(!Array.isArray(paths)||paths.length>500)throw Error('文件数量无效');
+    const results=[];
+    for(const p of paths){
+      if(typeof p!=='string'||!granted.has(p)){results.push({path:String(p||''),exists:null});continue;}
+      try{const stat=await fs.stat(p);results.push({path:p,exists:stat.isFile(),size:stat.size,mtime:stat.mtime.toISOString()});}
+      catch{results.push({path:p,exists:false});}
+    }
+    return results;
+  });
   handle('files:pick',async()=>{const r=await dialog.showOpenDialog(win,{properties:['openFile','multiSelections']});return r.canceled?[]:register(r.filePaths);});
+  // 常用入口外部网址：主进程再校验一次，只允许 http/https 交给默认浏览器。
+  handle('links:open-external',async url=>{const check=domain.validateExternalUrl(url);if(!check.ok)throw Error(check.error);await shell.openExternal(check.url);return true;});
   handle('files:open',async p=>{if(!granted.has(p))throw Error('请选择或重新关联文件');await fs.access(p);const error=await shell.openPath(p);if(error)throw Error(error);});
   handle('files:preview',async p=>{const bytes=await readGrantedImage(p,granted),image=nativeImage.createFromBuffer(bytes);if(image.isEmpty())throw Error('图片无法解码，请重新关联或查看原文件');const size=image.getSize(),scale=Math.min(1,512/Math.max(size.width,size.height));return image.resize({width:Math.max(1,Math.round(size.width*scale)),height:Math.max(1,Math.round(size.height*scale)),quality:'good'}).toDataURL();});
   handle('ai:pick',async()=>{const r=await dialog.showOpenDialog(win,{properties:['openFile'],filters:[{name:'应用程序',extensions:['exe','lnk']}]});return r.canceled?null:r.filePaths[0];});
@@ -289,6 +302,22 @@ app.whenReady().then(async()=>{
     return true;
   });
   handleFrom(()=>quickWin,'quick:close',()=>{if(quickWin&&!quickWin.isDestroyed())quickWin.hide();return true;});
+  // 动效台入口：仅开发服务（IDEADROP_DEV_URL 为本机 http）下新开窗口加载 motion-lab.html；
+  // 正式包未包含动效台（依赖源码资产登记），明确报错并给出 npm 命令，不打开不存在的页面。
+  let motionLabWin=null;
+  handle('motion-lab:open',async()=>{
+    const devUrl=process.env.IDEADROP_DEV_URL||'';
+    let target=null;
+    try{const u=new URL(devUrl);if(u.protocol==='http:'&&['127.0.0.1','localhost','[::1]'].includes(u.hostname)&&!u.username&&!u.password)target=new URL('/motion-lab.html',u.href).href;}catch{}
+    if(!target)throw Error('动效台未打进正式安装包（依赖源码目录）。请在源码目录运行 npm run motion-lab 打开；用开发服务启动工作台时，可从应用内入口直接打开。');
+    if(motionLabWin&&!motionLabWin.isDestroyed()){motionLabWin.show();motionLabWin.focus();return {status:'already-open',message:'动效台已打开，已切换到它的窗口'};}
+    motionLabWin=new BrowserWindow({width:1440,height:960,minWidth:900,minHeight:600,backgroundColor:'#ededeb',title:'IdeaDrop 动效台',webPreferences:{contextIsolation:true,nodeIntegration:false,sandbox:true}});
+    harden(motionLabWin);
+    motionLabWin.on('closed',()=>{motionLabWin=null;});
+    try{await motionLabWin.loadURL(target);}catch(e){motionLabWin.destroy();motionLabWin=null;throw Error('动效台页面加载失败（'+target+'）：请确认开发服务正在运行，或在源码目录运行 npm run motion-lab。');}
+    motionLabWin.show();motionLabWin.focus();
+    return {status:'opened',message:'已在新窗口打开动效台'};
+  });
   // 自动更新（electron-updater）：未打包/未配置更新源时明确返回状态，不伪造成功。
   let autoUpdater=null;
   const getUpdater=()=>{
@@ -303,17 +332,19 @@ app.whenReady().then(async()=>{
     return autoUpdater;
   };
   handle('update:status',()=>({version:app.getVersion(),packaged:app.isPackaged,feedUrl:updateFeedUrl,
-    available:!!getUpdater()}));
+    available:!!getUpdater(),...domain.updateSourceState({desktop:true,packaged:app.isPackaged,feedUrl:updateFeedUrl})}));
   handle('update:set-feed',url=>{
     const value=String(url||'').trim();
     if(value){let parsed;try{parsed=new URL(value);}catch{throw Error('更新源地址无效');}
-      if(parsed.protocol!=='https:')throw Error('更新源必须为 https 地址');}
+      if(parsed.protocol!=='https:')throw Error('更新源必须为 https 地址');
+      if(domain.isPlaceholderUpdateFeed(value))throw Error('example.com 是占位地址，不是正式更新源；请填真实更新源的 https 地址');}
     updateFeedUrl=value;
     fs.writeFile(path.join(app.getPath('userData'),'quick-hotkey.json'),JSON.stringify({hotkey:quickHotkey,updateFeedUrl})).catch(()=>{});
     return updateFeedUrl;
   });
   handle('update:check',async()=>{
-    if(!app.isPackaged)return {status:'dev',message:'当前是开发/未打包运行，自动更新只在打包版生效'};
+    const source=domain.updateSourceState({desktop:true,packaged:app.isPackaged,feedUrl:updateFeedUrl});
+    if(!source.canCheck)return {status:source.status,message:source.message};
     const updater=getUpdater();
     if(!updater)return {status:'error',message:'electron-updater 未可用'};
     if(updateFeedUrl)updater.setFeedURL({provider:'generic',url:updateFeedUrl});
@@ -321,12 +352,14 @@ app.whenReady().then(async()=>{
     return {status:result?.isUpdateAvailable?'available':'latest',version:result?.updateInfo?.version||app.getVersion()};
   });
   handle('update:download',async()=>{
-    if(!app.isPackaged)return {status:'dev',message:'未打包运行不能下载更新'};
+    const source=domain.updateSourceState({desktop:true,packaged:app.isPackaged,feedUrl:updateFeedUrl});
+    if(!source.canCheck)return {status:source.status,message:source.message};
     const updater=getUpdater();if(!updater)throw Error('electron-updater 未可用');
     await updater.downloadUpdate();return {status:'downloaded'};
   });
   handle('update:install',()=>{
-    if(!app.isPackaged)return {status:'dev',message:'未打包运行不能重启安装'};
+    const source=domain.updateSourceState({desktop:true,packaged:app.isPackaged,feedUrl:updateFeedUrl});
+    if(!source.canCheck)return {status:source.status,message:source.message};
     const updater=getUpdater();if(!updater)throw Error('electron-updater 未可用');
     quitting=true;allowClose=true;updater.quitAndInstall();return {status:'installing'};
   });

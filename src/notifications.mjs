@@ -27,7 +27,7 @@ export function makeNotification({id,text,title,category,kind,type='info',page='
  let head=String(title||'').trim();
  if(!head){
   const split=body.split(/[：:]/)[0]?.trim();
-  head=split&&split.length<=14&&split!==body?split:CATEGORY_LABEL[cat];
+  head=split&&split.length<=14&&split!==body?split:(body.length>18?body.slice(0,18)+'…':body)||CATEGORY_LABEL[cat];
  }
  return {id:id||key||('n-'+now+'-'+Math.random().toString(36).slice(2,8)),
   ...(key?{key}:{}),title:head,text:body,category:cat,type,page:page||'',itemId:itemId||'',read:false,created:now};
@@ -77,4 +77,14 @@ export function notificationTimeLabel(created,now=Date.now()){
  if(mins<10080)return Math.floor(mins/1440)+' 天前';
  const d=new Date(t);
  return (d.getMonth()+1)+'月'+d.getDate()+'日';
+}
+
+// 通知分级（真人走查 2027-01-02）：自己刚做的例行动作只弹 toast，不进通知中心攒未读；
+// 只有需要回头处理/错过会误事的才落中心：显式提醒(kind/key/category)、错误、
+// 待审核/逾期到期/同步待处理/专注完成/恢复迁移等。
+export function shouldPersistNotification({text,type,category,kind,key}={}){
+ if(kind||key||category)return true;
+ if(type==='error')return true;
+ const s=String(text||'');
+ return /待审核|等待审核|已返回结果|本轮专注完成|专注完成|成就解锁|逾期|到期|同步冲突|待下载|待处理|备份已恢复|已应用远端|智能合并完成|已迁移|自动清理|恢复通知|离线/.test(s);
 }

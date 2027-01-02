@@ -106,3 +106,19 @@ export function collapseAchievementEvents(groups){
   return {...g,events};
  });
 }
+
+// 19 往年今日按类型分流：记忆类在记忆空间（偏好视图）看；日程/待办等有源条目的打开源条目；
+// 其余按事件类型去对应页。不再一律跳记忆空间、更不改视图偏好。
+export function pastYearTarget(e,ctx={}){
+ if(!e)return null;
+ const items=ctx.items||[];
+ const source=e.sourceId?items.find(i=>i.id===e.sourceId&&!i.deleted):null;
+ if(e.type==='memory'||source?.memory)
+  return {action:'memory',label:'在记忆空间查看',date:localDate(e.date)||'',sourceId:e.sourceId||''};
+ if(source)return {action:'item',id:source.id,label:source.kind==='todo'?'打开这条待办':'打开源内容'};
+ if(e.type==='achievement')return {action:'page',page:'achievements',label:'去成就页查看'};
+ if(['dispatch','review','run-status','member'].includes(e.type))return {action:'page',page:'console',label:'去 AI 团队查看'};
+ if(e.type==='project')return {action:'page',page:'projects',label:'去项目页查看'};
+ if(e.type==='focus')return {action:'page',page:'home',label:'回今日页看专注'};
+ return {action:'page',page:'calendar',label:'在日历回顾此日',date:localDate(e.date)||''};
+}

@@ -27,7 +27,7 @@ export function todayTodos(state,day=today()){
     .filter(i=>i&&!i.deleted&&i.kind==='todo'&&!i.done&&i.date&&i.date<=day)
     .sort((a,b)=>a.date.localeCompare(b.date)||priorityRank(a.priority)-priorityRank(b.priority)||String(a.created||'').localeCompare(String(b.created||'')));
 }
-export function islandSummary(state,{timer=0,running=false,focusTitle='',executing=0,focusTotal=25*60,focusEndsAt=0}={}){
+export function islandSummary(state,{timer=0,running=false,paused=false,focusTitle='',executing=0,focusTotal=25*60,focusEndsAt=0}={}){
   const todos=todayTodos(state);
   const runs=state?.runs||[];
   const day=today();
@@ -35,9 +35,9 @@ export function islandSummary(state,{timer=0,running=false,focusTitle='',executi
     enabled:state?.settings?.island!==false,
     reduced:!!state?.settings?.reduced,
     theme:normalizeIslandTheme(state?.settings?.islandTheme),
-    focus:{running:!!running,seconds:Math.max(0,Math.round(Number(timer)||0)),total:Math.max(60,Math.round(Number(focusTotal)||25*60)),label:formatCountdown(timer),title:String(focusTitle||'').slice(0,60),endsAt:running&&Number.isFinite(Number(focusEndsAt))?Math.round(Number(focusEndsAt)):0},
-    ai:{running:Math.max(0,Number(executing)||0),review:runs.filter(r=>r.status==='review').length},
-    todos:{count:todos.length,next:todos[0]?String(todos[0].title).slice(0,60):'',done:(state?.items||[]).filter(i=>i&&!i.deleted&&i.kind==='todo'&&i.done&&localDate(i.completedAt)===day).length},
+    focus:{running:!!running,paused:!!paused&&!running,seconds:Math.max(0,Math.round(Number(timer)||0)),total:Math.max(60,Math.round(Number(focusTotal)||25*60)),label:formatCountdown(timer),title:String(focusTitle||'').slice(0,60),endsAt:running&&Number.isFinite(Number(focusEndsAt))?Math.round(Number(focusEndsAt)):0},
+    ai:{running:Math.max(0,Number(executing)||0),review:runs.filter(r=>r.status==='review').length,reviewId:(runs.find(r=>r.status==='review')||{}).sourceId||''},
+    todos:{count:todos.length,next:todos[0]?String(todos[0].title).slice(0,60):'',nextId:todos[0]?.id||'',done:(state?.items||[]).filter(i=>i&&!i.deleted&&i.kind==='todo'&&i.done&&localDate(i.completedAt)===day).length},
   };
 }
 // 快速记录：默认存想法；「待办：xxx」「todo: xxx」前缀或界面选了待办时存待办（日期为今天）。
@@ -56,9 +56,9 @@ export function sanitizeIslandState(value){
     enabled:v.enabled!==false,
     reduced:!!v.reduced,
     theme:normalizeIslandTheme(v.theme),
-    focus:{running:!!v.focus?.running,seconds:clampInt(v.focus?.seconds,24*3600),total:Math.min(24*3600,Math.max(60,clampInt(v.focus?.total,24*3600)||25*60)),label:formatCountdown(clampInt(v.focus?.seconds,24*3600)),title:String(v.focus?.title||'').slice(0,60),endsAt:Number.isFinite(Number(v.focus?.endsAt))&&Number(v.focus?.endsAt)>0?Math.round(Number(v.focus.endsAt)):0},
-    ai:{running:clampInt(v.ai?.running,99),review:clampInt(v.ai?.review,999)},
-    todos:{count:clampInt(v.todos?.count,9999),next:String(v.todos?.next||'').slice(0,60),done:clampInt(v.todos?.done,9999)},
+    focus:{running:!!v.focus?.running,paused:!!v.focus?.paused&&!v.focus?.running,seconds:clampInt(v.focus?.seconds,24*3600),total:Math.min(24*3600,Math.max(60,clampInt(v.focus?.total,24*3600)||25*60)),label:formatCountdown(clampInt(v.focus?.seconds,24*3600)),title:String(v.focus?.title||'').slice(0,60),endsAt:Number.isFinite(Number(v.focus?.endsAt))&&Number(v.focus?.endsAt)>0?Math.round(Number(v.focus.endsAt)):0},
+    ai:{running:clampInt(v.ai?.running,99),review:clampInt(v.ai?.review,999),reviewId:String(v.ai?.reviewId||'').slice(0,80)},
+    todos:{count:clampInt(v.todos?.count,9999),next:String(v.todos?.next||'').slice(0,60),nextId:String(v.todos?.nextId||'').slice(0,80),done:clampInt(v.todos?.done,9999)},
   };
 }
 export function sanitizeCapture(value){
@@ -86,4 +86,27 @@ export function islandSize(theme,expanded,menu=false){
   const base=expanded?size.expanded:size.compact;
   // 宽度含右侧外置主题栏(48)与窗口边距；菜单打开时再加菜单宽，菜单不覆盖岛体、无滚动条。
   return {width:base.width+64+(menu?188:0),height:Math.max(base.height+16,menu?330:0)};
+}
+
+// 23b 磁贴深链目标：每块磁贴直达对应页/条目，label 是右上角去向小标。
+// summary 需带 nextId/reviewId（islandSummary 填充）；无条目时落到对应页，不假装直达条目。
+export const ISLAND_TILE_TARGETS={
+  focus:{page:'home',anchor:'focus',label:'今日 · 专注'},
+  review:{page:'console',anchor:'review',label:'AI 团队 · 待审核'},
+  todos:{page:'tasks',label:'待办页'},
+  next:{page:'tasks',label:'待办详情'},
+  home:{page:'home',label:'今日页'},
+};
+export function islandTileTarget(tile,summary){
+  const base=ISLAND_TILE_TARGETS[tile];
+  if(!base)return null;
+  const itemId=tile==='next'?(summary?.todos?.nextId||'')
+    :tile==='review'?(summary?.ai?.reviewId||''):'';
+  return {...base,tile,itemId:String(itemId||'').slice(0,80)};
+}
+// 主进程侧清洗岛回传的深链目标：只认白名单磁贴，itemId 限长。
+export function sanitizeIslandOpen(value){
+  const target=islandTileTarget(value?.tile,null);
+  if(!target)return null;
+  return {...target,itemId:String(value?.itemId||'').slice(0,80)};
 }

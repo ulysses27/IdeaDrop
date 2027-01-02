@@ -1,6 +1,6 @@
 import {Lock,BookOpen,CalendarCheck,CalendarDays,CheckCheck,Flag,Flame,Folder,HelpCircle,Keyboard,Lightbulb,ListChecks,Moon,Network,Orbit,Paperclip,Pin,Send,ShieldCheck,Sunrise,Tag,Timer,Trophy,Users,Wrench,Zap} from 'lucide-react';
 import {achievementVisual} from './achievement-icons.mjs';
-import {uid,localDate,subtaskProgress} from './domain.mjs';
+import {uid,localDate,subtaskProgress,projectIdsOf} from './domain.mjs';
 import {motion} from 'framer-motion';
 import {motionTokens as mt} from './motion.tokens';
 import {AnimatedNumber,useFeelReduced} from './components/motionFeel';
@@ -42,11 +42,11 @@ export function achievementMetrics(s:any):Metrics{
   const focus:Row[]=s.focus||[];
   const runs:Row[]=s.runs||[];
   const projectDone=new Map<string,number>();
-  for(const t of done)if(t.projectId)projectDone.set(t.projectId,(projectDone.get(t.projectId)||0)+1);
+  for(const t of done)for(const pid of projectIdsOf(t))projectDone.set(pid,(projectDone.get(pid)||0)+1);
   const createdByDay=new Map<string,number>();
   for(const i of items){const d=dayOf(i.created);if(d)createdByDay.set(d,(createdByDay.get(d)||0)+1);}
   const projectItems=new Map<string,number>();
-  for(const i of items)if(i.projectId)projectItems.set(i.projectId,(projectItems.get(i.projectId)||0)+1);
+  for(const i of items)for(const pid of projectIdsOf(i))projectItems.set(pid,(projectItems.get(pid)||0)+1);
   return{
     todosDone:done.length,clearDay,streak,
     ideas:ideas.length,tagged:ideas.filter(i=>String(i.tags||'').trim()).length,
@@ -212,12 +212,10 @@ export function AchievementWall({state,onToggleFeatured,onJump}:{state:any;onTog
           const isPinned=pinned.includes(def.key);
           return <article key={def.key} className={'achievement-card rarity-'+def.rarity+(got?' unlocked':' locked')+(isPinned?' pinned':'')}
             onClick={got?()=>onToggleFeatured(def.key):undefined}
-            title={got?(isPinned?'点击取消置顶精选':'点击置顶为精选成就'):undefined}
-            role={got?'button':undefined} tabIndex={got?0:undefined}
-            onKeyDown={got?e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();onToggleFeatured(def.key);}}:undefined}>
+            title={got?(isPinned?'点击取消置顶精选':'点击置顶为精选成就'):undefined}>
             <span className={'achievement-badge'+(secret?' secret':'')} style={badgeStyle(def,!!got)}><Icon size={26}/>{isPinned&&<Pin size={12} className="achievement-pin"/>}{!got&&!secret&&<Lock size={12} className="achievement-pin" aria-label="未解锁"/>}</span>
             <div className="achievement-card-main">
-              <div className="achievement-card-head"><strong>{def.title}</strong><em className="achievement-rarity">{secret?'隐藏 · ':''}{rarityNames[def.rarity]}</em></div>
+              <div className="achievement-card-head"><strong>{def.title}</strong><em className="achievement-rarity">{secret?'隐藏 · ':''}{rarityNames[def.rarity]}</em>{got&&<button type="button" className={'achievement-pin-btn'+(isPinned?' is-pinned':'')} aria-pressed={isPinned} aria-label={(isPinned?'取消置顶精选：':'置顶为精选：')+def.title} title={isPinned?'取消置顶精选':'置顶为精选'} onClick={e=>{e.stopPropagation();onToggleFeatured(def.key);}}><Pin size={13}/></button>}</div>
               <p>{def.desc}</p>
               {got?<><small className="achievement-date">已解锁 · {dateLabel(got.date)}</small>{onJump&&groupPage[def.group]&&<button type="button" className="achievement-jump" onClick={e=>{e.stopPropagation();onJump(groupPage[def.group]);}}>去{def.group}看看 →</button>}</>
                  :<><div className="achievement-progress" role="progressbar" aria-valuenow={Math.min(value,def.target)} aria-valuemax={def.target} aria-label={def.title+'进度'}><motion.span initial={{scaleX:0}} whileInView={{scaleX:Math.min(1,value/def.target)}} viewport={{once:true}} transition={{duration:feelReduced?0:mt.dur.slow,ease:mt.ease.out}}/></div><small>{progressLabel(def,value)}</small></>}

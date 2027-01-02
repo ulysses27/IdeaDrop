@@ -19,8 +19,8 @@ test('灵动岛汇总：今日/逾期未完成待办计数与下一条，AI 待�
   s.runs.push({id:'r1',status:'review'},{id:'r2',status:'review'},{id:'r3',status:'accepted'});
   const sum=islandSummary(s,{timer:24*60+59,running:true,focusTitle:'写分镜',executing:2});
   assert.equal(sum.enabled,true); // 默认开
-  assert.deepEqual(sum.focus,{running:true,seconds:1499,total:1500,label:'24:59',title:'写分镜',endsAt:0});
-  assert.deepEqual(sum.ai,{running:2,review:2});
+  assert.deepEqual(sum.focus,{running:true,paused:false,seconds:1499,total:1500,label:'24:59',title:'写分镜',endsAt:0});
+  assert.deepEqual(sum.ai,{running:2,review:2,reviewId:''});
   assert.equal(sum.todos.count,2);
   assert.equal(sum.todos.next,'逾期普通优先'); // 先逾期后今日
   assert.equal(todayTodos(s).length,2);
@@ -44,7 +44,7 @@ test('IPC 状态清洗：异常载荷被钳制',()=>{
   assert.equal(clean.enabled,false);
   assert.equal(clean.focus.seconds,24*3600);
   assert.equal(clean.focus.title.length,60);
-  assert.deepEqual(clean.ai,{running:0,review:7});
+  assert.deepEqual(clean.ai,{running:0,review:7,reviewId:''});
   assert.equal(clean.todos.count,9999);
   assert.equal(sanitizeIslandState(null).enabled,true);
 });

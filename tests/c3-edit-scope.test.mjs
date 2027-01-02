@@ -27,15 +27,16 @@ test('列宽三档：默认值/非法回退/归一化只留合法档',()=>{
   assert.deepEqual(v.settings.widths,{recent:'full'});
   assert.deepEqual(v.settings.hidden,['review','memory']); // 复盘/记忆可隐藏且落盘保留
 });
-test('C3 陪伴球面板：四入口/未读点/点通知开面板/Esc 与点外关闭',()=>{
+test('C3 陪伴球面板：四入口/感叹号徽章/点通知开面板/Esc 与点外关闭',()=>{
   assert.match(app,/pet-panel/);
-  for(const label of ['随手记','专注','今日','通知'])assert.ok(app.includes('>'+label+'</span>'),label);
-  assert.match(app,/pet-unread-dot/);
+  for(const label of ['随手记','今日','通知'])assert.ok(app.includes('>'+label+'</span>'),label);
+  assert.ok(app.includes('开始专注')); // 18：专注入口改直达计时
+  assert.match(app,/pet-bang/); // 未读感叹号徽章（原红点已换）
   assert.match(app,/setNotifView\('dropdown'\)/);
-  assert.match(app,/pet-backdrop[^>]*onClick=\{\(\)=>setPetOpen\(false\)\}/);
-  assert.match(app,/if\(petOpen\)\{setPetOpen\(false\);return;\}/);
+  assert.match(app,/pet-backdrop[^>]*onClick=\{\(\)=>\{setPetOpen\(false\);setPetFocusOpen\(false\);\}\}/);
+  assert.match(app,/if\(petOpen\)\{setPetOpen\(false\);setPetFocusOpen\(false\);return;\}/);
   assert.match(css,/\.pet-panel\{[^}]*width:252px/);
-  assert.match(css,/backdrop-filter:blur\(20px\)/); // 液态玻璃
+  assert.match(css,/backdrop-filter:blur\(24px\)/); // 液态玻璃
   assert.match(css,/clip-path:inset\(76px 0 0 0\)/); // 顶栏保持清晰
   assert.match(css,/prefers-reduced-motion:reduce[\s\S]*?\.pet-backdrop\{-webkit-backdrop-filter:none/);
 });

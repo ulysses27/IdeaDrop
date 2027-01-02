@@ -7,7 +7,7 @@ test('文案减法10处：多余说明已删，必要短句保留',()=>{
  assert.ok(app.includes('只关联原文件，不复制'));
  assert.ok(app.includes('改动即时保存 · Esc 退出'));
  assert.ok(!mod.includes('等级与一次通过率'));assert.ok(mod.includes('未配置 API，手动复制交接'));
- assert.ok(mem.includes('拖卡片进来加入记忆'));assert.ok(!mem.includes('点选星点或下方条目'));
+ assert.ok(mem.includes('点选星点看详情，或写下一份记忆')) // 27 误导文案已改准;assert.ok(!mem.includes('点选星点或下方条目'));
  assert.ok(ach.includes("pinned.length?'已置顶 '"));
  const agents=read('AGENTS.md');
  for(const s of ['默认不添加辅助说明文字','只有涉及后果','文案减法审查'])assert.ok(agents.includes(s),s);

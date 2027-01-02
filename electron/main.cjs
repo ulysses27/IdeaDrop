@@ -9,7 +9,7 @@ const {SecretStore}=require('./secrets.cjs');
 const {isMotionLabMode}=require('./motion-lab-mode.cjs');
 const {createSync,folderBackend,webdavBackend}=require('./sync.cjs');
 const {McpClient,validateServerConfig}=require('./mcp.cjs');
-let win,islandWin,quickWin,store,secrets,domain,security,island,syncCore,syncEngine,allowClose=false,quitting=false,islandEnabled=true,islandHiddenOnce=false,lastIslandState=null;const granted=new Set(),launched=new Map(),mcpClients=new Map();let quickHotkey='CommandOrControl+Shift+Space',updateFeedUrl='';
+let win,islandWin,quickWin,store,secrets,domain,security,island,syncCore,syncEngine,aiProviders,allowClose=false,quitting=false,islandEnabled=true,islandHiddenOnce=false,lastIslandState=null;const granted=new Set(),launched=new Map(),mcpClients=new Map();let quickHotkey='CommandOrControl+Shift+Space',updateFeedUrl='';
 const testDir=process.env.IDEADROP_TEST_DATA;
 const motionLabMode=isMotionLabMode(process.env);
 if(testDir)app.setPath('userData',testDir);
@@ -92,6 +92,7 @@ app.whenReady().then(async()=>{
   island=await import(pathToFileURL(path.join(__dirname,'../src/island.mjs')).href);
   security=await import(pathToFileURL(path.join(__dirname,'../src/security.mjs')).href);
   syncCore=await import(pathToFileURL(path.join(__dirname,'../src/sync/syncCore.mjs')).href);
+  aiProviders=await import(pathToFileURL(path.join(__dirname,'../src/ai-providers.mjs')).href);
   syncEngine=createSync(syncCore,security);
   try{const saved=JSON.parse(await fs.readFile(path.join(app.getPath('userData'),'quick-hotkey.json'),'utf8'));
     if(saved.updateFeedUrl)updateFeedUrl=String(saved.updateFeedUrl);
@@ -184,9 +185,26 @@ app.whenReady().then(async()=>{
   handle('links:open-external',async url=>{const check=domain.validateExternalUrl(url);if(!check.ok)throw Error(check.error);await shell.openExternal(check.url);return true;});
   handle('files:open',async p=>{if(!granted.has(p))throw Error('请选择或重新关联文件');await fs.access(p);const error=await shell.openPath(p);if(error)throw Error(error);});
   handle('files:preview',async p=>{const bytes=await readGrantedImage(p,granted),image=nativeImage.createFromBuffer(bytes);if(image.isEmpty())throw Error('图片无法解码，请重新关联或查看原文件');const size=image.getSize(),scale=Math.min(1,512/Math.max(size.width,size.height));return image.resize({width:Math.max(1,Math.round(size.width*scale)),height:Math.max(1,Math.round(size.height*scale)),quality:'good'}).toDataURL();});
-  handle('ai:pick',async()=>{const r=await dialog.showOpenDialog(win,{properties:['openFile'],filters:[{name:'应用程序',extensions:['exe','lnk']}]});return r.canceled?null:r.filePaths[0];});
-  handle('ai:detect',async()=>{const base=process.env.LOCALAPPDATA||'';const candidates=[['deepseek',path.join(base,'Programs','DeepSeek Harness','DeepSeek Harness.exe')],['workbuddy',path.join(base,'Programs','WorkBuddy','WorkBuddy.exe')]];const found=[];for(const [id,p] of candidates)try{await fs.access(p);found.push({id,path:p});}catch{}return found;});
-  handle('ai:launch',async id=>{const state=await store.load();const member=state.members.find(m=>m.id===id);if(!member?.path||!path.isAbsolute(member.path)||! /\.(exe|lnk)$/i.test(member.path))throw Error('请先在设置中选择该 AI 的启动文件');await fs.access(member.path);if(launched.has(id)&&launched.get(id).exitCode===null)return {status:'already-open',message:'已从工作台启动过，请在任务栏切换原窗口'};if(/\.lnk$/i.test(member.path)){const err=await shell.openPath(member.path);if(err)throw Error(err);}else{const child=spawn(member.path,[],{detached:true,stdio:'ignore',shell:false,windowsHide:false});await new Promise((resolve,reject)=>{child.once('spawn',resolve);child.once('error',reject);});child.unref();launched.set(id,child);}return {status:'opened',message:'已请求打开应用，发送和执行状态请在原窗口确认'};});
+  handle('ai:pick',async()=>{const filters=process.platform==='win32'?[{name:'应用程序',extensions:['exe','lnk','bat','cmd']}]:process.platform==='darwin'?[{name:'应用程序',extensions:['app']}]:undefined;const r=await dialog.showOpenDialog(win,{properties:['openFile'],...(filters?{filters}:{})});return r.canceled?null:r.filePaths[0];});
+  // 25 通用检测：按当前用户环境展开候选路径 + PATH 命令探测，逐个目录项返回结果（找到/未找到都列）。
+  handle('ai:detect',async()=>{
+    const platform=process.platform;
+    const env={LOCALAPPDATA:process.env.LOCALAPPDATA||'',APPDATA:process.env.APPDATA||'',USERPROFILE:process.env.USERPROFILE||'',HOME:process.env.HOME||process.env.USERPROFILE||''};
+    const pathDirs=String(process.env.PATH||'').split(path.delimiter).filter(Boolean);
+    const exists=async p=>{try{await fs.access(p);return true;}catch{return false;}};
+    const results=[];
+    for(const entry of aiProviders.LOCAL_AI_CATALOG){
+      let hit=null;
+      for(const p of aiProviders.expandDetectPaths(entry,platform,env)){if(await exists(p)){hit={path:p,via:'path'};break;}}
+      if(!hit)for(const cmd of aiProviders.commandCandidates(entry,platform)){
+        for(const dir of pathDirs){const p=path.join(dir,cmd);if(await exists(p)){hit={path:p,via:'command'};break;}}
+        if(hit)break;
+      }
+      results.push({id:entry.id,found:!!hit,path:hit?.path||'',via:hit?.via||''});
+    }
+    return aiProviders.normalizeDetectResults(results);
+  });
+  handle('ai:launch',async id=>{const state=await store.load();const member=state.members.find(m=>m.id===id);if(!member?.path||!path.isAbsolute(member.path))throw Error('请先在设置中选择该 AI 的启动文件');await fs.access(member.path);if(launched.has(id)&&launched.get(id).exitCode===null)return {status:'already-open',message:'已从工作台启动过，请在任务栏切换原窗口'};if(/\.(lnk|app)$/i.test(member.path)){const err=await shell.openPath(member.path);if(err)throw Error(err);}else{const child=spawn(member.path,[],{detached:true,stdio:'ignore',shell:false,windowsHide:false});await new Promise((resolve,reject)=>{child.once('spawn',resolve);child.once('error',reject);});child.unref();launched.set(id,child);}return {status:'opened',message:'已请求打开应用，发送和执行状态请在原窗口确认'};});
   handle('notify',payload=>{
     if(!Notification.isSupported())return false;
     const data=typeof payload==='string'?{body:payload}:(payload||{});
@@ -407,6 +425,8 @@ app.whenReady().then(async()=>{
   handleFrom(()=>islandWin,'island:get-state',()=>lastIslandState);
   handleFrom(()=>islandWin,'island:capture',payload=>{const capture=island.sanitizeCapture(payload);if(!win||win.isDestroyed())throw Error('工作台未运行，记录未保存');win.webContents.send('island:capture',capture);return true;});
   handleFrom(()=>islandWin,'island:open-main',()=>{showMain();return true;});
+  // 23b 磁贴深链：清洗目标后唤起主窗口并回传，主窗口落到对应页/条目。
+  handleFrom(()=>islandWin,'island:open-target',payload=>{const target=island.sanitizeIslandOpen(payload);if(!target)throw Error('未知跳转目标');showMain();if(win&&!win.isDestroyed())win.webContents.send('island:open-target',target);return true;});
   handleFrom(()=>islandWin,'island:resize',payload=>{if(islandWin&&!islandWin.isDestroyed()){const expanded=typeof payload==='object'?!!payload?.expanded:!!payload;const theme=typeof payload==='object'?island.normalizeIslandTheme(payload?.theme):undefined;const bounds=islandBounds(expanded,theme),current=islandWin.getBounds();
     // 形变中间尺寸：渲染进程先要 max(旧,新) 防裁切，动画结束再发目标尺寸；钳制防异常载荷撑坏小窗。
     if(typeof payload==='object'&&Number.isFinite(payload.width)&&Number.isFinite(payload.height)){bounds.width=Math.min(980,Math.max(300,Math.round(payload.width)));bounds.height=Math.min(520,Math.max(60,Math.round(payload.height)));}

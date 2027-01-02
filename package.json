@@ -27,6 +27,7 @@
       "electron/**/*",
       "src/domain.mjs",
       "src/island.mjs",
+      "src/ai-providers.mjs",
       "package.json",
       "src/security.mjs",
       "src/sync/syncCore.mjs",

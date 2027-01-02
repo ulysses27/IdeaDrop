@@ -1,0 +1,20 @@
+/* 半成品清单 bug 修复层（2027-01-02）：只修裁切/定位/状态可见性，不改功能形态 */
+/* #15 成员墙卡片：行高 180 装不下标题+状态+输入+动作行（约183），底部文字被裁一半 */
+.bento-grid{grid-auto-rows:minmax(196px,auto)}
+.bento-card,.bento-ghost{min-height:196px}
+/* #1 成就置顶显式按钮（卡片不再 role=button 嵌套交互） */
+.achievement-pin-btn{margin-left:auto;width:28px;height:28px;min-height:28px;padding:0;border-radius:8px;border:1px solid transparent;background:transparent;color:var(--module-muted,#8a8c80);display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
+.achievement-pin-btn:hover{border-color:var(--module-border,#e2e3d8);color:inherit}
+.achievement-pin-btn.is-pinned{color:#6f7d00;background:#f4f7d8;border-color:#d8e300}
+.theme-dark .achievement-pin-btn.is-pinned{color:#171717;background:var(--yellow);border-color:var(--yellow)}
+/* #3 命令面板「还有 N 条」提示行不可点 */
+.palette-item-more{cursor:default;opacity:.75}
+.palette-item-more:hover{transform:none}
+/* #30 设置分区定位：末尾分区也能滚到 scroll-margin 处，不被页底钳住 */
+.settings-panels{padding-bottom:min(46vh,420px)}
+/* #30 已通过任务的禁用主按钮：灰掉，不再像可点的浅蓝 */
+.app button.primary:disabled{background:#e4e4dc!important;border-color:#e4e4dc!important;color:#8a8c80!important;opacity:1;box-shadow:none}
+.theme-dark .app button.primary:disabled{background:#33363d!important;border-color:#33363d!important;color:#9a9da6!important}
+@media (prefers-reduced-motion:reduce){
+  .achievement-pin-btn,.palette-item-more{transition:none!important}
+}

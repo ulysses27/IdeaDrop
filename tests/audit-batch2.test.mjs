@@ -111,14 +111,15 @@ test('#12 往年今日本地时区（TimelinePanel 用 localDate）',()=>{
  assert.equal(localDate('2026-01-02'), '2026-01-02');
 });
 
-test('#14 专注数值统一口径 + 结束反馈 + 选任务不自动开始',()=>{
+test('#14 专注数值统一口径 + 结束无结算 toast + 选任务不自动开始',()=>{
  assert.equal(focusMinutes(3),0);
  assert.equal(focusMinutesLabel(3),'专注不足 1 分钟');
  assert.equal(focusMinutesLabel(90),'专注 2 分钟');
  assert.equal(focusMinutesLabel(0),'');
  assert.ok(!app.includes("Math.max(1,Math.round(seconds/60))"));
- assert.ok(app.includes('自由专注')&&app.includes('已选任务，点「开始专注」启动'));
- assert.ok(app.includes("message('专注结束，本轮'+focusMinutesLabel(seconds)"));
+ assert.ok(app.includes('自由专注')&&app.includes('focus-play-btn')); // A 版去辅助小字，播放圆钮 aria 承载开始专注
+ assert.ok(!app.includes("message('专注结束，本轮'")); // 用户取消自由专注结束结算 toast，结算记录本身保留
+ assert.ok(app.includes('const seconds=settleAndRecord(session)'));
 });
 
 test('#23 AI 团队空状态选择内容弹窗真可选',()=>{

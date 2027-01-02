@@ -181,3 +181,21 @@ button.tile{color:inherit;width:100%}
 /* 审计第四批 #36 灵动岛 hover/按压分档：大瓷砖 1.045、胶囊行 1.02、按压 .98 */
 .tile:active,.capsule-row:active,.tl-item:active,.dash-chip:active{transform:scale(.98)}
 @media(prefers-reduced-motion:reduce){.tile,.capsule-row,.tl-item,.dash-chip{transition:none!important}}
+
+/* 23b 磁贴去向小标（右上角）+ 按下反馈 */
+.tile{position:relative}
+.tile-label{flex-wrap:wrap}
+.tile-goto{margin-left:auto;display:inline-flex;align-items:center;gap:2px;flex:none;
+  font-size:10px;font-weight:700;line-height:1;padding:3px 7px;border-radius:99px;
+  background:rgba(241,250,0,.14);color:#e8f29a;border:1px solid rgba(241,250,0,.28)}
+.tile-goto>svg{display:block}
+.capsule-row .tile-goto{margin-left:8px}
+.dash-ring{font:inherit;color:inherit;cursor:pointer;
+  transition:transform var(--dur-base) var(--ease-out)}
+.dash-ring:hover{transform:scale(1.04)}
+.dash-ring:active,.dock-item:active{transform:scale(.96)}
+.island.reduced .dash-ring,.island.reduced .dock-item{transition:none}
+@media (prefers-reduced-motion:reduce){
+  .dash-ring,.dock-item{transition:none}
+  .dash-ring:active,.dock-item:active{transform:none}
+}

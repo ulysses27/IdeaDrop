@@ -10,6 +10,10 @@ export default function Skeleton({variant='rows',label='正在加载'}:{variant?
   <div className="sk-main"><span className="sk sk-title"/><span className="sk sk-line sk-w60"/>
    <div className="sk-cards">{[0,1,2,3].map(i=><span key={i} className="sk sk-card"/>)}</div></div>
  </div>;
+ if(variant==='editor')return <div className="skeleton skeleton-editor" role="status" aria-label={label}>
+  <span className="sk-editor-hint">写下这一刻的想法…</span>
+  {[92,78].map((w,i)=><span key={i} className="sk sk-line" style={{width:w+'%'}}/>)}
+ </div>;
  return <div className={'skeleton skeleton-'+variant} role="status" aria-label={label}>
   {[92,100,78,88,64].map((w,i)=><span key={i} className="sk sk-line" style={{width:w+'%'}}/>)}
  </div>;

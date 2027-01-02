@@ -111,21 +111,26 @@ export function hueDistance(a,b){
   return Math.min(d,360-d);
 }
 
-// 首页挂件选择（2027-01-02 用户规则）：最多 4 个已解锁，按稀有度从高到低
+// 首页挂件选择（2027-01-02 用户规则）：置顶精选（featured）优先展示（按置顶顺序），
+// 其余名额最多补到 4 个已解锁，按稀有度从高到低
 // （罕见>史诗>稀有>普通），同稀有度最近解锁优先；同稀有度内部再微调顺序，
 // 让相邻徽章色相尽量拉开（不跨稀有度换位）。已解锁不足 4 个时，
 // 补 1 个隐藏未解锁（黑金问号，稀有度最高者）留个念想，总数仍 ≤4。
 // records:[{key,date}]，defs:成就定义数组（{key,rarity,hidden}）。
 // 返回 [{key,rarity,date,secret}]，secret=true 为隐藏未解锁补位。
-export function selectCharms(records,defs,limit=4){
+export function selectCharms(records,defs,limit=4,featured=[]){
   const byKey=new Map((defs||[]).map(d=>[d.key,d]));
   const unlocked=(records||[])
     .map(r=>({key:r.key,date:r.date||'',rarity:byKey.get(r.key)?.rarity||'common',secret:false}))
     .filter(e=>byKey.has(e.key))
     .sort((a,b)=>(RARITY_RANK[b.rarity]-RARITY_RANK[a.rarity])||String(b.date).localeCompare(String(a.date)));
-  const picked=unlocked.slice(0,limit);
-  // 同稀有度组内贪心重排：每步挑与前一个色相最远的（首个保持最近解锁）
-  const ordered=[];
+  const byUnlockedKey=new Map(unlocked.map(e=>[e.key,e]));
+  const pinned=[...new Set(featured||[])].map(k=>byUnlockedKey.get(k)).filter(Boolean).slice(0,limit);
+  const pinnedKeys=new Set(pinned.map(e=>e.key));
+  const picked=[...pinned,...unlocked.filter(e=>!pinnedKeys.has(e.key)).slice(0,Math.max(0,limit-pinned.length))];
+  // 同稀有度组内贪心重排：每步挑与前一个色相最远的（首个保持最近解锁）；置顶段保持用户顺序不重排
+  const ordered=[...pinned];
+  picked.splice(0,pinned.length);
   for(let i=0;i<picked.length;){
     let j=i;
     while(j<picked.length&&picked[j].rarity===picked[i].rarity)j++;

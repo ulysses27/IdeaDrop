@@ -1,0 +1,28 @@
+/* 真人走查修复（2027-01-02）：Toast 不压操作区 / 标题截断 / Ctrl+K 对齐。最后加载。 */
+
+/* 1 Toast 移到左下（避开右侧专注卡与弹窗底部按钮），本体不拦截点击，只有关闭/撤销可点 */
+.app .toast-stack{left:252px;right:auto;bottom:24px;align-items:flex-start;pointer-events:none;max-width:min(62vw,440px)}
+.app .toast-stack .toast{pointer-events:none}
+.app .toast-stack .toast button{pointer-events:auto}
+@media(max-width:900px){.app .toast-stack{left:84px;right:auto;bottom:24px}}
+@media(max-width:760px){.app .toast-stack{left:16px;right:16px;bottom:95px;max-width:none}}
+
+/* 4 卡片标题不被操作图标挤到只剩几字：标题先占一行宽，图标不够放时换行靠右 */
+.app .item-line{flex-wrap:wrap;row-gap:2px}
+.app .item-title{flex:1 1 170px;text-align:left;justify-content:flex-start}
+.app .item-title-text{text-align:left}
+.app .content-grid .item-line>.icon{margin-left:auto}
+.app .content-grid .item-line>.icon~.icon{margin-left:0}
+/* 看板卡成员名不截断成 Code：顶行可换行，名字完整显示 */
+.app .run-top{flex-wrap:wrap;row-gap:2px}
+.app .run-top .run-ai{overflow:visible;text-overflow:clip;white-space:normal;flex:1 1 auto;min-width:0}
+
+/* 8 Ctrl+K 结果左对齐（全局 button 居中曾覆盖 palette-item） */
+.app .palette-item{justify-content:flex-start;text-align:left}
+.app .palette-text{align-items:flex-start;text-align:left}
+.app .palette-text strong,.app .palette-text small{text-align:left;max-width:100%}
+
+/* 7 块编辑器加载占位：一眼看出是可写正文区，不是灰色骨架条 */
+.sk-editor-hint{font-size:15px;color:#a3a396;line-height:1.6}
+.theme-dark .sk-editor-hint{color:#7d8089}
+.app .capture-modal [contenteditable="true"]{text-align:left}

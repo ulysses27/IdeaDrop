@@ -42,3 +42,62 @@ export function validateWebDavUrl(value){
   if(url.protocol==='http:'&&!local)return {ok:false,message:'非本机 WebDAV 必须用 https，否则密码会明文传输'};
   return {ok:true,url:url.href.replace(/\/+$/,'')};
 }
+
+// 同步冲突审查（重新设计 6）：本机/云端摘要对比 + 智能合并（按 id 并集，同 id 取 updated 较新，
+// 删除标记优先于旧更新；设置保留本机，通知并集）。纯逻辑，渲染进程审查面板与测试共用。
+const COLLECTIONS=['items','projects','members','runs','reviews','relations','favorites','focus','events','achievements'];
+export function syncStateSummary(state){
+  const s=state||{};
+  const counts={};let total=0,latest='';
+  for(const key of COLLECTIONS){
+    const rows=Array.isArray(s[key])?s[key]:[];
+    counts[key]=rows.length;total+=rows.length;
+    for(const r of rows){const t=r?.updated||r?.created||r?.date||'';if(t>latest)latest=t;}
+  }
+  return {total,counts,latest};
+}
+export function syncDiffExamples(local,remote,limit=3){
+  const out=[];
+  const byId=rows=>new Map((rows||[]).filter(r=>r?.id).map(r=>[r.id,r]));
+  for(const key of COLLECTIONS){
+    const L=byId(local?.[key]),R=byId(remote?.[key]);
+    for(const [id,row] of L){
+      const other=R.get(id);
+      if(!other)out.push({collection:key,id,title:row.title||id,side:'local-only'});
+      else if(JSON.stringify(row)!==JSON.stringify(other))
+        out.push({collection:key,id,title:row.title||other.title||id,side:'changed',
+          localDone:!!row.done,remoteDone:!!other.done});
+      if(out.length>=limit)return out;
+    }
+    for(const [id,row] of R)if(!L.has(id)){
+      out.push({collection:key,id,title:row.title||id,side:'remote-only'});
+      if(out.length>=limit)return out;
+    }
+  }
+  return out;
+}
+const rowTime=r=>Date.parse(r?.updated||r?.created||r?.date||'')||0;
+export function mergeSyncStates(local,remote){
+  const merged={...(remote||{}),...(local||{})};
+  for(const key of COLLECTIONS){
+    const map=new Map();
+    for(const row of [...(remote?.[key]||[]),...(local?.[key]||[])]){
+      if(!row?.id)continue;
+      const prev=map.get(row.id);
+      if(!prev||rowTime(row)>=rowTime(prev))map.set(row.id,row);
+    }
+    // 无 id 的行（如 focus 记录）按内容去重并集
+    const noId=[...(remote?.[key]||[]),...(local?.[key]||[])].filter(r=>!r?.id);
+    const seen=new Set();const extra=[];
+    for(const r of noId){const sig=JSON.stringify(r);if(!seen.has(sig)){seen.add(sig);extra.push(r);}}
+    merged[key]=[...map.values(),...extra];
+  }
+  const notif=new Map();
+  for(const n of [...(remote?.notifications||[]),...(local?.notifications||[])])
+    if(n?.id)notif.set(n.id,{...notif.get(n.id),...n,read:!!(notif.get(n.id)?.read||n.read)});
+  merged.notifications=[...notif.values()]
+    .sort((a,b)=>String(b.created||'').localeCompare(String(a.created||''))).slice(0,200);
+  merged.settings={...(remote?.settings||{}),...(local?.settings||{})};
+  return merged;
+}
+export const syncPendingOf=status=>status==='conflict'?'conflict':status==='download-pending'?'download-pending':'';

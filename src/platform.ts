@@ -67,10 +67,11 @@ if(!window.desktop){
     await persist(state);
     resolve({...state,restoreSummary:{approved:approved.size,removed,snapshot}});
    }catch(e:any){alert(e?.message||String(e));resolve(null);}};input.oncancel=()=>resolve(null);input.click();}),
-  openExternal:async(url:string)=>{const check=validateExternalUrl(url);if(!check.ok)throw new Error(check.error);if(!window.open(check.url,'_blank','noopener,noreferrer'))throw new Error('浏览器拦截了新窗口，请允许弹窗后重试');return true;},
+  // 注意：window.open 带 noopener 时成功也返回 null，不能据此判拦截；先开窗再断 opener。
+  openExternal:async(url:string)=>{const check=validateExternalUrl(url);if(!check.ok)throw new Error(check.error);const win=window.open(check.url,'_blank');if(!win)throw new Error('浏览器拦截了新窗口，请允许弹窗后重试');try{win.opener=null;}catch{}return true;},
   files:unsupported,dropFiles:unsupported,open:unsupported,preview:unsupported,pickApp:unsupported,launch:unsupported,detect:unsupported,
   dataPath:async()=> '浏览器 IndexedDB 本地存储（自动备份快照）；请定期用备份功能导出。',
-  notify:async(text:string)=>{if('Notification'in window&&Notification.permission==='granted')new Notification('IdeaDrop 工作台',{body:text});},
+  notify:async(payload:any)=>{if('Notification'in window&&Notification.permission==='granted'){const title=typeof payload==='string'?'IdeaDrop 工作台':(payload?.title||'IdeaDrop 工作台');const body=typeof payload==='string'?payload:(payload?.body||'');new Notification(title,{body});}},
   onClose:()=>()=>{},closeReady:()=>{},
  };
 }

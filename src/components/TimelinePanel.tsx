@@ -2,7 +2,7 @@ import {useEffect,useMemo,useRef,useState} from 'react';
 import {ArrowUpRight,Bot,Check,CheckCheck,CircleDot,Clock,CornerDownLeft,FolderCheck,Lightbulb,NotebookPen,Orbit,Plus,RotateCcw,Sparkles,Star} from 'lucide-react';
 import {AnimatedNumber} from './motionFeel';
 // @ts-ignore 纯逻辑 .mjs，与 domain.mjs 同风格
-import {activityByDay,buildHeatWeeks,groupEventsByDay,collapseAchievementEvents,streakDays,eventTime,dayGroupLabel} from '../timeline.mjs';
+import {activityByDay,buildHeatWeeks,groupEventsByDay,collapseAchievementEvents,streakDays,eventTime,dayGroupLabel,pastYearTarget} from '../timeline.mjs';
 // @ts-ignore 纯逻辑 .mjs
 import {localDate} from '../domain.mjs';
 // @ts-ignore 纯逻辑 .mjs
@@ -33,10 +33,10 @@ function nodeStyle(e:Row){
 // 审计第三批 #4：时间线按事件数分页（旧实现按天分页，同一天 3000 条也全渲染）。
 // 首屏预算 TIMELINE_EVENT_BUDGET 条事件，「显示更早」每次再扩一个预算，计数显示真实总数。
 
-export default function TimelinePanel({events,selectedDate,todayStr,doneCount,focusMin,reduced,openable,targetOf,onSelectDate,onOpenEvent,onJumpMemory,onAdd}:{
+export default function TimelinePanel({events,selectedDate,todayStr,doneCount,focusMin,reduced,openable,targetOf,items,onSelectDate,onOpenEvent,onJumpMemory,onPastYear,onAdd}:{
  events:Row[];selectedDate:string;todayStr:string;doneCount:number;focusMin:number;reduced:boolean;
- openable:Set<string>;targetOf?:(e:Row)=>any;onSelectDate:(d:string)=>void;onOpenEvent:(e:Row)=>void;
- onJumpMemory:(e:Row)=>void;onAdd:()=>void;
+ openable:Set<string>;targetOf?:(e:Row)=>any;items?:Row[];onSelectDate:(d:string)=>void;onOpenEvent:(e:Row)=>void;
+ onJumpMemory:(e:Row)=>void;onPastYear?:(e:Row,t:any)=>void;onAdd:()=>void;
 }){
  const counts=useMemo(()=>activityByDay(events),[events]);
  const heat=useMemo(()=>buildHeatWeeks(todayStr,counts,26),[todayStr,counts]);
@@ -125,7 +125,7 @@ export default function TimelinePanel({events,selectedDate,todayStr,doneCount,fo
 
   {pastYears.length>0&&<div className="tl-past">
    <h3>往年今日</h3>
-   {pastYears.slice(0,20).map((e:Row)=><button key={e.id} type="button" className="subtle memory-jump" onClick={()=>onJumpMemory(e)}>{e.title} <Orbit size={13}/></button>)}
+   {pastYears.slice(0,20).map((e:Row)=>{const t=pastYearTarget(e,{items:items||[]});return <button key={e.id} type="button" className="subtle memory-jump past-year-row" title={t?.label||''} onClick={()=>onPastYear?onPastYear(e,t):onJumpMemory(e)}><span className="past-year-title">{e.title}</span>{t&&<span className="past-year-goto">{t.label} <ArrowUpRight size={12}/></span>}</button>;})}
    {pastYears.length>20&&<span className="muted">往年今日共 {pastYears.length} 条，已显示前 20 条。</span>}
   </div>}
  </section>;

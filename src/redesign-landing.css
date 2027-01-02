@@ -1,0 +1,67 @@
+/* 重新设计 6/7/11 落地（2027-01-02）：同步冲突直达、块渲染补齐、专注时长五档。
+   11 改色（用户定）：专注圆环蓝色、开始按钮蓝色但不同色度——圆环浅天蓝，按钮饱和中蓝。 */
+:root{--focus-ring-blue:#7db3ff;--focus-btn-blue:#1f6ae1;--focus-btn-blue-hover:#1a5cc4}
+.theme-dark{--focus-ring-blue:#6ea8ff;--focus-btn-blue:#2f7bff;--focus-btn-blue-hover:#4a8dff}
+.focus-ring-arc{stroke:var(--focus-ring-blue)}
+.theme-dark .focus-ring-arc{stroke:var(--focus-ring-blue)}
+.pet-ring-arc{stroke:var(--focus-ring-blue)}
+.theme-dark .pet-ring-arc{stroke:var(--focus-ring-blue)}
+.app .btn-outline-focus{background:var(--focus-btn-blue);border-color:var(--focus-btn-blue);color:#fff}
+.app .btn-outline-focus:hover{background:var(--focus-btn-blue-hover);border-color:var(--focus-btn-blue-hover)}
+.theme-dark .app .btn-outline-focus{background:var(--focus-btn-blue);border-color:var(--focus-btn-blue);color:#fff}
+.theme-dark .app .btn-outline-focus:hover{background:var(--focus-btn-blue-hover)}
+.focus-duration{display:flex;flex-wrap:wrap;gap:7px;justify-content:center;margin:2px 0 20px}
+.focus-duration-chip{min-height:36px;padding:8px 11px;border-radius:999px;border:1px solid transparent;
+  background:rgba(0,0,0,.055);color:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.focus-duration-chip.is-active{background:#17181c;color:#fff}
+.focus-duration-chip:disabled{opacity:.45;cursor:default}
+.focus-duration-custom{display:inline-flex;align-items:center;gap:5px;padding:2px 8px;cursor:text}
+.focus-duration-custom input{width:52px;padding:0;border:0;background:transparent;color:inherit;font:inherit;font-weight:600;outline:none;text-align:center;appearance:textfield;-moz-appearance:textfield}
+.focus-duration-custom input::-webkit-outer-spin-button,.focus-duration-custom input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+/* 比例对齐 s11 效果图：128px 圆环、24px 倒计时、13px 时长胶囊；蓝色不变。 */
+.focus-ring{width:128px;height:128px;margin-top:4px;margin-bottom:18px}
+.focus-ring svg{transform:rotate(-90deg) scale(1.113)}
+.focus-ring circle{stroke-width:10.8}
+.focus-ring-center strong{font-size:24px;font-weight:700;line-height:1.15}
+.focus-duration-custom em{font-style:normal;font-size:12px;opacity:.75}
+.theme-dark .focus-duration-chip{background:rgba(255,255,255,.09)}
+.theme-dark .focus-duration-chip.is-active{background:#f2f2ee;color:#17181c}
+
+/* 6 同步冲突：顶栏感叹号 + 审查面板 */
+.sync-pending-btn{position:relative;color:#b45309}
+.sync-pending-btn span{display:grid;place-items:center;width:19px;height:19px;border-radius:50%;
+  background:#f59e0b;color:#17181c;font-weight:800;font-size:13px;line-height:1}
+.sync-review-panel{max-width:560px}
+.sync-compare{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}
+.sync-side{border:1px solid rgba(0,0,0,.12);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.sync-side.is-local{border-color:#a8c400;background:rgba(214,232,0,.10)}
+.sync-side small{color:var(--muted)}
+.sync-side p{margin:0;font-size:13px}
+.sync-side button{margin-top:auto}
+.sync-merge-btn{background:var(--yellow,#d7e800);color:#17181c;font-weight:700;border-radius:999px;padding:9px 18px;border:0;cursor:pointer}
+.sync-review-actions{align-items:center;gap:12px;flex-wrap:wrap}
+.sync-pending-row{align-items:center;gap:12px;padding:10px 12px;border:1px dashed #f59e0b;border-radius:12px}
+.theme-dark .sync-side{border-color:rgba(255,255,255,.16)}
+.theme-dark .sync-side.is-local{border-color:#8a9a00;background:rgba(214,232,0,.08)}
+@media (max-width:560px){.sync-compare{grid-template-columns:1fr}}
+
+/* 7 块渲染：图片/表格/占位 */
+.block-image{margin:10px 0}
+.block-image img{max-width:100%;border-radius:12px;display:block}
+.block-image figcaption{font-size:12px;color:var(--muted);margin-top:5px}
+.block-table-wrap{overflow-x:auto;margin:10px 0}
+.block-table{border-collapse:collapse;min-width:60%}
+.block-table th,.block-table td{border:1px solid rgba(0,0,0,.16);padding:7px 12px;text-align:left;font-size:14px}
+.block-table th{background:rgba(0,0,0,.045);font-weight:700}
+.theme-dark .block-table th,.theme-dark .block-table td{border-color:rgba(255,255,255,.2)}
+.theme-dark .block-table th{background:rgba(255,255,255,.07)}
+.block-media-placeholder{border:1.5px dashed rgba(0,0,0,.28);border-radius:12px;padding:14px 16px;
+  margin:10px 0;display:flex;flex-direction:column;gap:4px;color:var(--muted);font-size:13px;word-break:break-all}
+.theme-dark .block-media-placeholder{border-color:rgba(255,255,255,.32)}
+.block-divider{border:0;border-top:1px solid rgba(0,0,0,.16);margin:14px 0}
+.theme-dark .block-divider{border-top-color:rgba(255,255,255,.2)}
+
+@media (prefers-reduced-motion:reduce){
+  .focus-ring-arc,.pet-ring-arc{transition:none}
+}
+.app.reduced .focus-ring-arc{transition:none}

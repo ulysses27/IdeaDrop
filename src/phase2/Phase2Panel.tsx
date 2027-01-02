@@ -5,6 +5,7 @@ import {exportBundle,bundleToSingleMarkdown,todosToCsv,itemsToCsv} from '../expo
 import {syncStatusText,validateWebDavUrl} from '../sync/syncCore.mjs';
 import {BUILTIN_TOOLS,classifyTool} from '../mcp/mcpCore.mjs';
 import {updateSourceState,isPlaceholderUpdateFeed} from '../domain.mjs';
+import {mcpSecretIds} from '../secret-orphans.mjs';
 
 type Row=Record<string,any>;
 const desktop=()=>(window as any).desktop;
@@ -16,16 +17,14 @@ function downloadBlob(name:string,content:string,type='text/markdown;charset=utf
 }
 const kindLabel=(k:string)=>({readonly:'只读',write:'写操作',danger:'危险'} as Row)[k]||k;
 
-export default function Phase2Panel({state,update,message,onSyncNow,onKeepLocal,onApplyDownload}:{
+export default function Phase2Panel({state,update,message,onSyncNow,onKeepLocal,onApplyDownload,onOpenSyncReview}:{
   state:Row,update:(fn:(n:any)=>void)=>Promise<any>,message:(t:string,o?:any)=>void,
   onSyncNow:()=>Promise<any>,onKeepLocal:()=>Promise<any>,
-  onApplyDownload:(result:any,approved:Set<string>)=>Promise<void>,
+  onApplyDownload:(result:any,approved:Set<string>)=>Promise<void>,onOpenSyncReview?:()=>void,
 }){
   const s=state,settings=s.settings;
   const sync=settings.sync||{},mcp=settings.mcp||{servers:[]},notify=settings.notify||{};
   const [busy,setBusy]=useState('');
-  const [review,setReview]=useState<any>(null); // 同步下载/冲突审查
-  const [approved,setApproved]=useState<string[]>([]);
   const [webdavPassword,setWebdavPassword]=useState('');
   const [hasWebdavPassword,setHasWebdavPassword]=useState(false);
   const [serverDraft,setServerDraft]=useState<Row>({name:'',transport:'stdio',command:'',args:'',url:'',secretName:'',secretValue:''});
@@ -33,6 +32,10 @@ export default function Phase2Panel({state,update,message,onSyncNow,onKeepLocal,
   const [hotkeyDraft,setHotkeyDraft]=useState(settings.quickHotkey||'CommandOrControl+Shift+Space');
   const [updateInfo,setUpdateInfo]=useState<Row>({status:'idle',message:''});
   const [feedDraft,setFeedDraft]=useState('');
+  // 删成员后绑定目标不留 stale：自动切到现存第一位
+  useEffect(()=>{const ids=s.members.map((m:Row)=>m.id);
+    if(ids.length&&!ids.includes(bindMember))setBindMember(ids[0]);
+  },[s.members,bindMember]);
   const setSync=(patch:Row)=>update(n=>{n.settings.sync={...n.settings.sync,...patch};});
   const setMcp=(patch:Row)=>update(n=>{n.settings.mcp={...n.settings.mcp,...patch};});
   const setNotify=(patch:Row)=>update(n=>{n.settings.notify={...n.settings.notify,...patch};});
@@ -57,8 +60,12 @@ export default function Phase2Panel({state,update,message,onSyncNow,onKeepLocal,
       const r=await desktop().exportBundle(files);
       if(r)message(`已导出 ${r.count} 个文件到 ${r.dir}`);
     }else{
+      // 浏览器版与标签一致：合并 Markdown + 两份真 CSV 分别下载（桌面版按文件夹批量导出）。
       downloadBlob('IdeaDrop-全部导出.md',bundleToSingleMarkdown(s));
-      message('浏览器版已下载合并 Markdown（桌面版可按文件夹批量导出）');
+      const projectName=(id:string)=>s.projects.find((p:Row)=>p.id===id)?.title||'';
+      downloadBlob('待办.csv',todosToCsv(s.items),'text/csv;charset=utf-8');
+      downloadBlob('全部条目.csv',(itemsToCsv as any)(s.items,projectName),'text/csv;charset=utf-8');
+      message('浏览器版已下载合并 Markdown + 待办/全部条目 CSV（桌面版可按文件夹批量导出）');
     }
   });
   const exportCsv=(which:string)=>run('export-csv',async()=>{
@@ -70,27 +77,19 @@ export default function Phase2Panel({state,update,message,onSyncNow,onKeepLocal,
     else{downloadBlob(file.path,file.content,'text/csv;charset=utf-8');message('已下载 '+file.path);}
   });
   // ---- 同步 ----
-  const doSync=()=>run('sync',async()=>{
-    const result=await onSyncNow();
-    if(result?.action==='download-pending'||result?.action==='conflict'){
-      setReview(result);setApproved([]);
-      message(result.action==='conflict'?'发现同步冲突：本地版已存为冲突副本，请选择保留哪一版':'远端有更新，请确认后应用',{type:'error'});
-    }
-  });
-  const applyReview=()=>run('apply',async()=>{
-    await onApplyDownload(review,new Set(approved));setReview(null);
-  });
-  const keepLocal=()=>run('keep-local',async()=>{await onKeepLocal();setReview(null);});
+  const doSync=()=>run('sync',async()=>{await onSyncNow();}); // 冲突/待下载由全局审查面板接管（顶栏感叹号+通知双入口）
   // ---- MCP ----
   const discovered:Row[]=mcp.toolsCache||[];
   const allTools=[...BUILTIN_TOOLS,...discovered];
   const member=s.members.find((m:Row)=>m.id===bindMember);
   const bound:string[]=member?.tools||[];
-  const toggleBind=(toolId:string)=>update(n=>{
+  const toggleBind=(toolId:string)=>{
+    if(!s.members.some((m:Row)=>m.id===bindMember)){message('所选员工已不存在，已切到现存员工，请重试',{type:'error'});return;}
+    return update(n=>{
     const m=n.members.find((x:Row)=>x.id===bindMember);if(!m)return;
     const list:string[]=m.tools||[];
     m.tools=list.includes(toolId)?list.filter(t=>t!==toolId):[...list,toolId];
-  });
+    });};
   const addServer=(config:Row)=>run('mcp-add',async()=>{
     if(!isDesktop())throw new Error('MCP 本地 server 需要桌面版；浏览器版只能用内置工具');
     const id=config.id||('mcp-'+Date.now().toString(36));
@@ -111,9 +110,14 @@ export default function Phase2Panel({state,update,message,onSyncNow,onKeepLocal,
     message(`已发现 ${tools.length} 个工具${serverInfo?.name?'（'+serverInfo.name+'）':''}，在下方绑定给 AI 员工`);
   });
   const removeServer=(server:Row)=>run('mcp-remove',async()=>{
-    await setMcp({servers:(mcp.servers||[]).filter((x:Row)=>x.id!==server.id),
-      toolsCache:discovered.filter(t=>t.serverId!==server.id)});
-    message('已移除 MCP server（已保存的密钥可在系统凭据中另行清理）');
+    // 移除 server 时一并清理它保存的密钥，不留孤儿（桌面加密存储；失败不阻断移除，孤儿可在设置清理）。
+    if(isDesktop())for(const secretId of mcpSecretIds(server))await desktop().secrets.clear(secretId).catch(()=>{});
+    const deadTools=new Set(discovered.filter(t=>t.serverId===server.id).map(t=>t.id));
+    await update(n=>{n.settings.mcp={...n.settings.mcp,
+      servers:(n.settings.mcp?.servers||[]).filter((x:Row)=>x.id!==server.id),
+      toolsCache:(n.settings.mcp?.toolsCache||[]).filter((t:Row)=>t.serverId!==server.id)};
+      for(const m of n.members)if(Array.isArray(m.tools))m.tools=m.tools.filter((t:string)=>!deadTools.has(t));});
+    message('已移除 MCP server，它保存的密钥已一并清理');
   });
 
   return <>
@@ -162,6 +166,10 @@ export default function Phase2Panel({state,update,message,onSyncNow,onKeepLocal,
       <p className="muted" data-testid="sync-status">状态：{syncStatusText(sync.lastStatus)}
         {sync.lastAt?' · 上次 '+new Date(sync.lastAt).toLocaleString('zh-CN'):''}
         {sync.lastMessage?' · '+sync.lastMessage:''}</p>
+      {sync.pending&&<div className="row sync-pending-row" role="alert">
+        <span>{sync.pending==='conflict'?'同步冲突待处理':'云端有新版本待下载'}</span>
+        <button type="button" className="primary" onClick={()=>onOpenSyncReview?.()}>审查 →</button>
+      </div>}
       <p className="muted">冲突保留副本请你选择，不静默覆盖。</p>
     </>}
   </section>
@@ -237,12 +245,14 @@ export default function Phase2Panel({state,update,message,onSyncNow,onKeepLocal,
     <div className="row">
       <label>速记热键<input aria-label="速记热键" value={hotkeyDraft} onChange={e=>setHotkeyDraft(e.target.value)}/></label>
       <button disabled={!!busy} onClick={()=>run('hotkey',async()=>{
-        await update(n=>{n.settings.quickHotkey=hotkeyDraft.trim();});
         if(isDesktop()){
-          const r=await desktop().hotkey.set(hotkeyDraft.trim());
-          if(!r.ok)throw new Error(r.error);
+          const r=await desktop().hotkey.set(hotkeyDraft.trim()); // 先真注册，成功才落盘，失败 UI 与实际一致
+          if(!r.ok){setHotkeyDraft(settings.quickHotkey||'CommandOrControl+Shift+Space');throw new Error(r.error);}
+          await update(n=>{n.settings.quickHotkey=r.hotkey||hotkeyDraft.trim();});
+          setHotkeyDraft(r.hotkey||hotkeyDraft.trim());
           message('全局热键已生效：'+r.hotkey+'（任意应用中按下唤起速记窗）');
-        }else message('浏览器版：页面内按 Ctrl+Shift+Space 打开速记（全局热键需桌面版）');
+        }else{setHotkeyDraft(settings.quickHotkey||'CommandOrControl+Shift+Space');
+          message('浏览器版：页面内按 Ctrl+Shift+Space 打开速记（全局热键需桌面版）');}
       })}>保存热键</button>
     </div>
     <p className="muted">{isDesktop()?'全局生效，冲突会提示。':'浏览器版为页面内快捷键 Ctrl+Shift+Space（可能与输入法冲突，可改用右上角随手记）。'}</p>
@@ -296,26 +306,5 @@ export default function Phase2Panel({state,update,message,onSyncNow,onKeepLocal,
       </>;})()}
   </section>
 
-  {review&&<div className="overlay" role="dialog" aria-modal="true" aria-label="同步审查">
-    <div className="modal sync-review">
-      <h2>{review.action==='conflict'?'同步冲突：选择保留哪一版':'远端有更新：确认应用'}</h2>
-      {review.action==='conflict'
-        ?<p>本地与远端都改过。本地版已存为冲突副本（{review.conflictCopy}），远端版未被覆盖。
-          选「应用远端版」会替换当前数据（应用前自动留快照）；选「保留本地版」会先把远端版存为冲突副本，再上传本地版。</p>
-        :<p>应用远端数据将替换当前工作台数据，应用前自动留当前快照。文件路径、启动程序与接口域名默认不授权，未授权项会被移除、记录保留（与恢复备份同一规则）。</p>}
-      {(review.risks||[]).length>0&&<div className="risk-list">
-        <p>以下项目涉及本机路径/启动程序/接口域名，逐项勾选才授权：</p>
-        {review.risks.map((risk:Row)=><label key={risk.id}>
-          <input type="checkbox" disabled={!risk.safe} checked={approved.includes(risk.id)}
-            onChange={e=>setApproved(e.target.checked?[...approved,risk.id]:approved.filter(id=>id!==risk.id))}/>
-          {risk.label}：<code>{risk.value}</code>{!risk.safe?'（不安全，不可授权）':''}</label>)}
-      </div>}
-      <div className="row">
-        <button className="primary" disabled={!!busy} onClick={applyReview}>应用远端版</button>
-        {review.action==='conflict'&&<button disabled={!!busy} onClick={keepLocal}>保留本地版并上传</button>}
-        <button disabled={!!busy} onClick={()=>setReview(null)}>稍后再说</button>
-      </div>
-    </div>
-  </div>}
   </>;
 }

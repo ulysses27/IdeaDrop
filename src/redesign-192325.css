@@ -1,0 +1,64 @@
+/* 重新设计 19/23b/25 + 陪伴球直达卡上下堆叠（用户澄清：直达卡在第一界面上面） */
+
+/* ---- 陪伴球：直达卡（1）在第一界面（2）上面，上下堆叠保留间隙；等宽、高度各自 ---- */
+.pet-dock{flex-direction:column;align-items:flex-end;gap:10px}
+.pet-dock .pet-focus-card{animation:pet-focus-in-top .36s var(--ease-spring) both;transform-origin:100% 100%}
+@keyframes pet-focus-in-top{from{opacity:0;transform:translateY(14px) scale(.95)}to{opacity:1;transform:none}}
+@media(max-width:650px){
+  /* 上下堆叠后窄屏不再对半分：等宽取 min(252px, 视口-左右留白) */
+  .pet-dock{--pet-card-width:min(252px,calc(100vw - 24px))}
+}
+@media (prefers-reduced-motion:reduce){.pet-dock .pet-focus-card{animation:none}}
+.app.reduced .pet-dock .pet-focus-card{animation:none}
+
+/* ---- 19 往年今日分流 + 返回时间线 ---- */
+.past-year-row{display:flex;align-items:center;gap:8px;width:100%;text-align:left}
+.past-year-title{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}
+.past-year-goto{flex:none;display:inline-flex;align-items:center;gap:2px;font-size:11px;font-weight:650;
+  padding:2px 8px;border-radius:99px;background:rgba(109,124,0,.12);color:#556300}
+.past-year-row:active{transform:scale(.985)}
+.memory-return-bar{display:flex;align-items:center;gap:12px;margin:0 0 12px;padding:8px 12px;
+  border-radius:14px;background:rgba(255,255,255,.72);border:1px solid rgba(20,24,10,.08);
+  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);font-size:12.5px}
+.memory-return-bar>button{display:inline-flex;align-items:center;gap:4px;font-weight:700;min-height:36px;
+  transition:transform var(--dur-fast) var(--ease-spring)}
+.memory-return-bar>button:active{transform:scale(.95)}
+.memory-return-icon{transform:rotate(180deg)}
+.memory-return-bar>span{opacity:.62}
+.theme-dark .past-year-goto{background:rgba(190,205,60,.16);color:#cdd76a}
+.theme-dark .memory-return-bar{background:rgba(34,36,42,.78);border-color:rgba(255,255,255,.12)}
+
+/* ---- 25 检测结果逐个列 + 手动添加 ---- */
+.detect-browser-note{margin:4px 0 10px}
+.detect-results{display:grid;gap:6px;margin:0 0 14px}
+.detect-row{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:12px;
+  background:rgba(20,24,10,.04);font-size:13px}
+.detect-row.is-found{background:rgba(22,163,74,.08)}
+.detect-name{flex:none;min-width:118px;font-weight:700;display:grid;gap:1px}
+.detect-name small{font-weight:500;opacity:.58;font-size:11px}
+.detect-path{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:.85}
+.detect-path small{margin-left:8px;opacity:.6;font-size:11px}
+.detect-miss{flex:1;opacity:.55}
+.detect-row>button{flex:none;min-height:36px;transition:transform var(--dur-fast) var(--ease-spring)}
+.detect-row>button:active{transform:scale(.95)}
+.manual-ai-add{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 16px;
+  padding:10px 12px;border:1px dashed rgba(20,24,10,.22);border-radius:14px}
+.manual-ai-add>strong{font-size:13px}
+.manual-ai-add>input{flex:1;min-width:140px}
+.manual-ai-add>button{min-height:38px;transition:transform var(--dur-fast) var(--ease-spring)}
+.manual-ai-add>button:active{transform:scale(.95)}
+.theme-dark .detect-row{background:rgba(255,255,255,.06)}
+.theme-dark .detect-row.is-found{background:rgba(74,222,128,.1)}
+.theme-dark .manual-ai-add{border-color:rgba(255,255,255,.24)}
+@media (prefers-reduced-motion:reduce){
+  .past-year-row:active,.memory-return-bar>button:active,
+  .detect-row>button:active,.manual-ai-add>button:active{transform:none}
+  .memory-return-bar>button,.detect-row>button,.manual-ai-add>button{transition:none}
+}
+.app.reduced .past-year-row:active,.app.reduced .memory-return-bar>button:active,
+.app.reduced .detect-row>button:active,.app.reduced .manual-ai-add>button:active{transform:none}
+
+/* 其他类 22/27/30：孤儿密钥清理 + 记忆旋转禁用说明 */
+.orphan-keys{margin-top:14px;border-top:1px dashed var(--line,#d8d8d2);padding-top:10px}
+.orphan-key-row{justify-content:space-between;align-items:center;gap:12px;padding:6px 0}
+.memory-rotate-note{margin:6px 10px 2px;font-size:12px;line-height:1.5;color:var(--muted,#6b6f66)}

@@ -85,6 +85,23 @@ export async function clearApiKey(memberId:string):Promise<void>{
   }
   removeLocalKeys(memberId);
 }
+// 列出本机已保存密钥的 id（只回 id 不回明文），供孤儿密钥清理判定。
+export async function listStoredKeyIds():Promise<string[]>{
+  if(isDesktop()){
+    const status=await (window as any).desktop.secrets.status().catch(()=>null);
+    if(status){desktopHas=status.has||{};desktopAvailable=!!status.available;return Object.keys(desktopHas);}
+    return Object.keys(desktopHas);
+  }
+  const ids=new Set<string>();
+  try{
+    for(let i=0;i<localStorage.length;i++){
+      const k=localStorage.key(i)||'';
+      if(k.startsWith(OBF_PREFIX))ids.add(k.slice(OBF_PREFIX.length));
+      else if(k.startsWith(LEGACY_PREFIX))ids.add(k.slice(LEGACY_PREFIX.length));
+    }
+  }catch{}
+  return [...ids];
+}
 export const isApiReady=(member:any)=>!!(member?.api?.baseUrl?.trim()&&member?.api?.model?.trim()&&hasApiKey(member.id));
 
 function browserKey(memberId:string):string{

@@ -9,12 +9,12 @@
 @keyframes pet-backdrop-in{from{opacity:0}to{opacity:1}}
 .pet-panel{position:fixed;right:18px;bottom:158px;z-index:47;width:252px;max-width:calc(100vw - 24px);
   display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px;border-radius:20px;
-  background:rgba(255,255,255,.72);-webkit-backdrop-filter:blur(20px) saturate(1.55);backdrop-filter:blur(20px) saturate(1.55);
-  border:1px solid rgba(255,255,255,.68);box-shadow:0 26px 56px -16px #00000045,inset 0 1px 0 rgba(255,255,255,.85);
+  background:linear-gradient(160deg,rgba(255,255,255,.88),rgba(255,255,255,.66));-webkit-backdrop-filter:blur(24px) saturate(1.6);backdrop-filter:blur(24px) saturate(1.6);
+  border:1px solid rgba(255,255,255,.92);box-shadow:0 38px 84px -18px rgba(20,24,10,.42),0 14px 32px -12px rgba(20,24,10,.26),inset 0 1px 0 rgba(255,255,255,1),inset 0 -1px 0 rgba(255,255,255,.45);
   transform-origin:calc(100% - 26px) 100%;animation:pet-panel-in .34s var(--ease-spring) both}
 @keyframes pet-panel-in{from{opacity:0;transform:translateY(10px) scale(.92)}to{opacity:1;transform:none}}
 .pet-panel-arrow{position:absolute;right:22px;bottom:-6px;width:12px;height:12px;transform:rotate(45deg);
-  background:rgba(255,255,255,.72);border-right:1px solid rgba(255,255,255,.68);border-bottom:1px solid rgba(255,255,255,.68)}
+  background:rgba(255,255,255,.78);border-right:1px solid rgba(255,255,255,.92);border-bottom:1px solid rgba(255,255,255,.92);box-shadow:6px 6px 14px -6px rgba(20,24,10,.28)}
 .app .pet-panel>button{position:relative;display:flex;align-items:center;gap:9px;min-height:48px;padding:10px 13px;
   border:1px solid rgba(0,0,0,.06);border-radius:14px;background:rgba(255,255,255,.55);
   font-size:13.5px;font-weight:600;color:inherit;cursor:pointer;justify-content:flex-start;
@@ -26,7 +26,7 @@
 .pet-unread-dot{position:absolute;top:2px;right:4px;width:11px;height:11px;border-radius:50%;
   background:#e5484d;box-shadow:0 0 0 2.5px var(--surface,#ededeb)}
 .theme-dark .pet-panel{background:rgba(34,36,42,.74);border-color:rgba(255,255,255,.15);
-  box-shadow:0 26px 56px -16px #00000090,inset 0 1px 0 rgba(255,255,255,.12)}
+  box-shadow:0 38px 84px -18px rgba(0,0,0,.72),0 14px 32px -12px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.22),inset 0 -1px 0 rgba(255,255,255,.06)}
 .theme-dark .pet-panel-arrow{background:rgba(34,36,42,.74);border-color:rgba(255,255,255,.15)}
 .theme-dark .app .pet-panel>button{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.09)}
 .theme-dark .app .pet-panel>button:hover{background:rgba(255,255,255,.14)}

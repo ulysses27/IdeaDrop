@@ -42,6 +42,30 @@ export function ensureBlocks(item){
   if(isValidBlocks(item?.blocks))return item.blocks;
   return textToBlocks(item?.body||'');
 }
+// 媒体/结构块（重新设计 7）：详情正确渲染，导出不支持时给占位说明+原文件引用，不静默丢。
+export const MEDIA_BLOCK_LABEL={image:'图片',video:'视频',audio:'音频',file:'文件'};
+export function blockFileName(block){
+  const url=String(block?.props?.url||'');
+  const name=String(block?.props?.name||block?.props?.caption||'').trim();
+  if(name)return name;
+  const tail=url.split(/[?#]/)[0].split('/').filter(Boolean).pop();
+  try{return tail?decodeURIComponent(tail):'未命名';}catch{return tail||'未命名';}
+}
+export function tableRows(block){
+  const rows=block?.content?.type==='tableContent'?block.content.rows:(Array.isArray(block?.content)?block.content:[]);
+  return (rows||[]).map(r=>(r?.cells||[]).map(cell=>inlineText(Array.isArray(cell)?cell:cell?.content).replace(/\|/g,'\\|').replace(/\n+/g,' ')));
+}
+export function blockExportPlaceholder(block){
+  const label=MEDIA_BLOCK_LABEL[block?.type];
+  if(label){
+    const url=String(block?.props?.url||'');
+    return `[${label}块：${blockFileName(block)}，导出为附件链接]`+(url?`\n原文件：${url}`:'');
+  }
+  if(block?.type==='divider')return '---';
+  const text=inlineText(block?.content);
+  return `[不支持的块：${block?.type||'未知'}，内容已保留在原数据中]`+(text?`\n${text}`:'');
+}
+const KNOWN_BLOCKS=new Set(['paragraph','heading','checkListItem','bulletListItem','numberedListItem','toggleListItem','quote','codeBlock','table','image','video','audio','file','divider']);
 function blockLine(block,depth=0){
   const text=inlineText(block?.content);
   const pad='  '.repeat(depth);
@@ -53,7 +77,16 @@ function blockLine(block,depth=0){
     case 'quote':return '> '+text;
     case 'codeBlock':return '```'+(block.props?.language||'')+'\n'+text+'\n```';
     case 'toggleListItem':return `${pad}- ${text}`;
-    default:return text;
+    case 'table':{
+      const rows=tableRows(block).filter(r=>r.length);
+      if(!rows.length)return blockExportPlaceholder(block);
+      const width=Math.max(...rows.map(r=>r.length));
+      const norm=rows.map(r=>[...r,...Array(width-r.length).fill('')]);
+      return [norm[0],Array(width).fill('---'),...norm.slice(1)]
+        .map(r=>'| '+r.join(' | ')+' |').join('\n');
+    }
+    case 'paragraph':return text;
+    default:return blockExportPlaceholder(block);
   }
 }
 export function blocksToMarkdown(blocks){
@@ -87,9 +120,12 @@ export function normalizeBlocks(blocks){
     });
     else if(typeof b.content==='string')out.content=inline(b.content);
     else if(b.content?.type==='tableContent'){
-      // 表格块不在双写模型内：展平为段落文本保留内容，避免保存后整表消失。
-      const rows=(b.content.rows||[]).map(r=>(r.cells||[]).map(cell=>inlineText(Array.isArray(cell)?cell:cell?.content)).join(' | '));
-      out.type='paragraph';out.content=inline(rows.join('\n'));
+      // 表格块保留结构（重新设计 7）：详情渲染真表格，导出 Markdown 表格，不再展平消失。
+      out.type='table';
+      out.content={type:'tableContent',rows:(b.content.rows||[]).map(r=>({cells:(r.cells||[]).map(cell=>{
+        const c=Array.isArray(cell)?cell:(cell?.content||[]);
+        return c.filter(x=>x&&typeof x==='object').map(x=>({type:x.type||'text',text:String(x.text??''),styles:(x.styles&&typeof x.styles==='object')?x.styles:{}}));
+      })}))};
     }
     if(Array.isArray(b.children)&&b.children.length)out.children=clean(b.children);
     return out;

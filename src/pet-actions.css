@@ -1,0 +1,83 @@
+/* 陪伴球动作系统（2027-01-02 方案落地）：去方块底衬、感叹号徽章、五状态。
+   动作挂在内层 .pet 上，不与按钮自身的贴边/悬停 transform 打架。 */
+
+/* ---- 去方块底衬：全局按钮 hover/active 底色豁免陪伴球，球干净悬浮 ---- */
+.app button.floating-pet,.app button.floating-pet:hover,.app button.floating-pet:active,
+.app button.floating-pet:focus-visible{
+  background:transparent;border:0;box-shadow:none;border-radius:50%}
+.app .floating-pet .pet{box-shadow:inset 0 -5px 9px #6b710033,0 10px 22px -6px #00000038}
+.pet-wrap{position:relative;display:block;width:52px;height:52px}
+.pet-wrap .pet{position:absolute;inset:0;width:52px;height:52px}
+
+/* ---- 感叹号徽章：橙底黑字，代替红点；面板通知入口同款 ---- */
+.pet-bang{position:absolute;top:-5px;right:-7px;z-index:3;width:19px;height:19px;border-radius:50%;
+  display:grid;place-items:center;background:#f59e0b;color:#17181b;
+  font-size:12.5px;font-weight:850;line-height:1;font-style:normal;
+  box-shadow:0 0 0 2.5px var(--surface,#ededeb),0 4px 10px #b4530955}
+.pet-panel-unread{display:inline-flex;align-items:center;gap:5px;margin-left:auto;font-style:normal;
+  font-size:11.5px;font-weight:750;line-height:1;padding:3px 8px 3px 3px;border-radius:99px;
+  background:#f59e0b;color:#17181b}
+.pet-panel-unread i{width:16px;height:16px;border-radius:50%;display:grid;place-items:center;
+  background:#17181b;color:#f59e0b;font-size:11px;font-weight:850;font-style:normal}
+
+/* ---- 专注进度圆环：橄榄绿，弧长随剩余时间走完 ---- */
+.pet-ring{position:absolute;inset:-5px;width:62px;height:62px;transform:rotate(-90deg);pointer-events:none}
+.pet-ring circle{fill:none;stroke-width:3.5;stroke-linecap:round}
+.pet-ring-track{stroke:rgba(90,96,40,.18)}
+.pet-ring-arc{stroke:#7c8a00;transition:stroke-dashoffset 1s linear}
+.theme-dark .pet-ring-track{stroke:rgba(255,255,255,.16)}
+.theme-dark .pet-ring-arc{stroke:#c4d600}
+
+/* ---- 五状态动作 ---- */
+/* 平时轻呼吸：缓慢上下浮动（.pet 原 breathe 保留，此处放慢放轻） */
+.floating-pet[data-pet-state="breathe"] .pet{animation:pet-breathe 4.6s var(--ease-inOut) infinite}
+@keyframes pet-breathe{0%,100%{transform:translateY(0)}50%{transform:translateY(-3.5px)}}
+/* 有未读：小跳两下后安静，不循环 */
+.floating-pet[data-pet-state="alert"] .pet{animation:pet-alert-hop 1.15s var(--ease-out) 1 both}
+@keyframes pet-alert-hop{
+  0%{transform:translateY(0)}22%{transform:translateY(-9px) scale(1.03,.97)}
+  42%{transform:translateY(0) scale(.97,1.03)}62%{transform:translateY(-6px)}
+  82%,100%{transform:translateY(0)}}
+/* 专注中：球身安静，圆环走进度；眼睛略收 */
+.floating-pet[data-pet-state="focus"] .pet{animation:none}
+.floating-pet[data-pet-state="focus"] .pet-eyes i{height:9px}
+/* 成就解锁：开心跳 + 小星光，与右下解锁胶囊同步 */
+.floating-pet[data-pet-state="celebrate"] .pet{animation:pet-celebrate 1.3s var(--ease-spring) 1 both}
+@keyframes pet-celebrate{
+  0%{transform:translateY(0) scale(1)}30%{transform:translateY(-13px) scale(1.05,.95) rotate(-4deg)}
+  55%{transform:translateY(0) scale(.96,1.05)}75%{transform:translateY(-7px) rotate(3deg)}
+  100%{transform:translateY(0) scale(1)}}
+.pet-spark{position:absolute;z-index:3;color:#a8b400;font-size:13px;line-height:1;pointer-events:none;
+  animation:pet-spark-pop 1.3s var(--ease-out) 1 both}
+.pet-spark.s1{top:-9px;left:-8px}
+.pet-spark.s2{top:-13px;right:-4px;animation-delay:.14s;font-size:10px}
+@keyframes pet-spark-pop{
+  0%{opacity:0;transform:scale(.4) rotate(0deg)}35%{opacity:1;transform:scale(1.15) rotate(24deg)}
+  100%{opacity:0;transform:scale(.7) translateY(-7px) rotate(48deg)}}
+/* 久无操作打盹：闭眼变暗 + zZ，一操作就醒 */
+.floating-pet[data-pet-state="sleep"] .pet{animation:none;filter:saturate(.45) brightness(.88)}
+.floating-pet[data-pet-state="sleep"] .pet-eyes i{height:2.5px;animation:none}
+.pet-zzz{position:absolute;top:-13px;right:-11px;z-index:3;color:#8a8f7a;font-size:11px;
+  font-weight:700;letter-spacing:.02em;pointer-events:none;animation:pet-zzz-float 2.8s var(--ease-inOut) infinite}
+@keyframes pet-zzz-float{0%,100%{transform:translateY(0);opacity:.75}50%{transform:translateY(-3px);opacity:1}}
+/* 关动作 / reduced-motion：全部静止，只留感叹号（圆环静止保留） */
+.floating-pet[data-pet-state="still"] .pet{animation:none}
+.floating-pet[data-pet-state="still"] .pet-eyes i{animation:none}
+@media (prefers-reduced-motion:reduce){
+  .floating-pet .pet,.floating-pet .pet-eyes i,.pet-spark,.pet-zzz{animation:none!important}
+  .pet-ring-arc{transition:none}
+}
+.app.reduced .floating-pet .pet,.app.reduced .floating-pet .pet-eyes i,
+.app.reduced .pet-spark,.app.reduced .pet-zzz{animation:none!important}
+.app.reduced .pet-ring-arc{transition:none}
+
+/* 有事时球滑入全露：感叹号/zZ/圆环/星光不被贴边半隐切掉 */
+.app .floating-pet:has(.pet-bang),
+.app .floating-pet[data-pet-state="alert"],
+.app .floating-pet[data-pet-state="celebrate"],
+.app .floating-pet[data-pet-state="sleep"],
+.app .floating-pet[data-pet-state="focus"]{opacity:1;transform:translateX(-14px)}
+.app .floating-pet:hover,.app .floating-pet:focus-visible{transform:translateX(-14px)}
+/* 面板通知入口：感叹号+数字不挤换行 */
+.app .pet-panel>button{white-space:nowrap}
+.pet-panel-unread{flex-shrink:0}

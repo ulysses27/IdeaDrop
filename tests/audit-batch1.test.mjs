@@ -87,7 +87,7 @@ test('#5 新手引导不遮挡自己打开的弹窗',()=>{
 });
 
 test('#6 检测本机应用/选择应用浏览器版 try/catch toast',()=>{
-  assert.match(app,/try\{const found=await window\.desktop\.detect\(\)/);
+  assert.match(app,/try\{const results=await window\.desktop\.detect\(\)/);
   assert.match(app,/try\{const p=await window\.desktop\.pickApp\(\)/);
   assert.match(app,/检测本机应用失败/);assert.match(app,/选择应用失败/);
 });

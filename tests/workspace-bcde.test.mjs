@@ -38,7 +38,7 @@ test('D8/D10/D19/D20 小修一包',()=>{
  assert.match(css,/\.upload-strip\{/);
  assert.match(app,/project-card-actions/);assert.match(app,/aria-label=\{'删除项目：'\+p\.title\}/);
  assert.match(app,/disabled=\{!r\.doneToday\.length&&!r\.focusMin/);
- assert.match(app,/i\.kind!=='todo'&&<span>\{kindNames\[i\.kind\]\}<\/span>/);
+ assert.match(app,/i\.kind!=='todo'&&!i\.eventType&&<span>\{kindNames\[i\.kind\]\}<\/span>/); // 17：事件卡用类型 chip，不再叠「笔记」
 });
 
 test('E17/E18 深色选中层级 + 窄窗小字与空间切换缩图标',()=>{

@@ -99,7 +99,7 @@ test('解锁动画：弹出→飞入落位→挤掉淡出，reduced-motion 直�
   assert.match(app,/is-leaving/); // 被挤掉淡出
   assert.match(app,/is-landed/); // 落位回弹
   assert.match(app,/if\(reduceMotion\)\{if\(sound\)playAchievementSound\(\);return;\}/); // reduced-motion：挂件直接出现
-  assert.match(app,/selectCharms\(s\.achievements\|\|\[\],ACHIEVEMENTS,4\)/); // 挂件串走新选择逻辑
+  assert.match(app,/selectCharms\(s\.achievements\|\|\[\],ACHIEVEMENTS,4,s\.settings\?\.featuredAchievements/); // 挂件串走新选择逻辑（置顶优先）
   assert.match(css,/@keyframes ach-pop-in/);
   assert.match(css,/@keyframes charm-leave/);
   assert.match(css,/@keyframes charm-land/);

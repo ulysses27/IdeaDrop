@@ -1,0 +1,25 @@
+/* 图标居中审计校准（2027-01-02）：全项目图标容器统一几何居中。
+   审计方法：Playwright 逐页量测 svg/字形中心 vs 容器中心，偏移 >1px 逐项核。
+   保留的特别情况：成就角标 pin/lock（右上角小徽章）、pet-target 选中勾（右上角）、
+   品牌斜体 i（光学居中）、陪伴球眼睛/高光（面部构图）、日历事件点（底部标记）。 */
+
+/* svg 在按钮/图标容器内去掉基线空隙，避免视觉下沉 */
+.app button>svg,.app .icon>svg,.app .btn-icon>svg,.palette-icon>svg,.notif-cat>svg,
+.ach-charm-badge>svg,.ach-charm-detail-badge>svg,.ach-unlock-pop-badge>svg,
+.achievement-badge>svg,.sidebar-icon>svg,.search-icon>svg,.gc-nav-btn>svg{display:block;flex-shrink:0}
+
+/* 类型点：19px 宽内 15px 图标原为左对齐，改居中 */
+.app .type-dot{display:inline-flex;align-items:center;justify-content:center}
+.app .type-dot>svg{display:block}
+
+/* 数字徽章：line-height 撑高改为 grid 居中，数字墨迹居中 */
+.app .notif-badge{display:grid;place-items:center;line-height:1}
+.app .count-badge{display:inline-flex;align-items:center;justify-content:center;line-height:1.35}
+
+/* 成就角标小圆：svg 在 padding 内居中（角标本身在右上角，属特别情况保留位置） */
+.app .achievement-pin{display:grid;place-items:center}
+.app .achievement-pin>svg{display:block}
+
+/* 字形徽章：感叹号/加号行高归一，墨迹居中 */
+.app .pet-bang,.app .pet-panel-unread i,.app .sync-pending-btn span{display:grid;place-items:center;line-height:1}
+.app .empty-mark{display:grid;place-items:center;line-height:1}

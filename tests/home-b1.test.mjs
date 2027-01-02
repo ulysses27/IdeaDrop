@@ -77,7 +77,7 @@ test('今日页 A1 结构：左安排右专注/复盘/记忆，挂件串在标�
   assert.match(ach,/<p>\{def\.desc\}<\/p>/);
   // 复盘/专注按钮降描边，不再 primary
   assert.match(app,/btn-outline-soft" disabled=\{!r\.doneToday\.length[^}]*\}[^>]*onClick=\{saveReview\}/); // B–E D19 空复盘禁用
-  assert.match(app,/btn-outline-focus focus-toggle/);
+  assert.match(app,/focus-play-btn focus-toggle/);
   assert.doesNotMatch(app,/linkageHome/);
   const css=readFileSync(new URL('../src/home-b1.css',import.meta.url),'utf8');
   assert.match(css,/\.home-a-grid\{display:grid;grid-template-columns:minmax\(0,2fr\)/);

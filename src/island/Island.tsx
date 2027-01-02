@@ -1,13 +1,13 @@
 import {useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {Timer,Bot,CheckCheck,Plus,ArrowUpRight,Power,Lightbulb,Palette,Check,Home,Clapperboard} from 'lucide-react';
-import {islandSummary,parseQuickCapture,formatCountdown,ISLAND_THEMES,normalizeIslandTheme,islandCollapsible,islandSize} from '../island.mjs';
+import {islandSummary,parseQuickCapture,formatCountdown,ISLAND_THEMES,normalizeIslandTheme,islandCollapsible,islandSize,islandTileTarget} from '../island.mjs';
 import {uid,today} from '../domain.mjs';
 import './island.css';
 import {DUR,easeCss} from '../motion.tokens';
 
 declare global {interface Window {desktop:any}}
 type Summary=ReturnType<typeof islandSummary>;
-const EMPTY:Summary={enabled:true,reduced:false,theme:'hybrid',focus:{running:false,seconds:25*60,total:25*60,label:'25:00',title:'',endsAt:0},ai:{running:0,review:0},todos:{count:0,next:'',done:0}};
+const EMPTY:Summary={enabled:true,reduced:false,theme:'hybrid',focus:{running:false,paused:false,seconds:25*60,total:25*60,label:'25:00',title:'',endsAt:0},ai:{running:0,review:0,reviewId:''},todos:{count:0,next:'',nextId:'',done:0}};
 
 // 灵动岛小窗 UI：7 种布局主题（1 Bento/2 胶囊/4 仪表盘/5 时间线/6 分栏/7 Dock/9 混合，默认 9）。
 // Electron 中由主进程 IPC 喂状态、快速记录与主题切换回传主窗口落盘；
@@ -117,6 +117,14 @@ export default function Island(){
     if(api)api.openMain?.().catch?.(()=>{});
     else say('演示模式：点「打开工作台」进入主界面');
   }
+  // 23b 磁贴深链：直达对应页/条目；演示模式无主窗口，报去向不假装跳转。
+  function openTile(tile:string){
+    const target=islandTileTarget(tile,summary);
+    if(!target)return;
+    if(api?.openTarget)api.openTarget(target).catch?.(()=>say('打开失败，请从工作台进入'));
+    else say('演示模式：将打开「'+target.label+'」');
+  }
+  const gotoBadge=(tile:string)=><span className="tile-goto">{islandTileTarget(tile,summary)?.label} <ArrowUpRight size={11}/></span>;
 
   const dragRef=useRef<{x:number,y:number,moved:boolean}|null>(null);
   const [demoOffset,setDemoOffset]=useState({x:0,y:0});
@@ -146,7 +154,7 @@ export default function Island(){
   const {ai,todos}=summary;
   const pct=Math.max(0,Math.min(100,Math.round(focus.seconds/Math.max(60,focus.total)*100))); // 进度按剩余比例，刚开始接近满格
   const remainMin=Math.max(0,Math.ceil(focus.seconds/60));
-  const focusState=focus.running?'专注中':'专注未开始';
+  const focusState=focus.running?'专注中':focus.paused?'专注已暂停':'专注未开始';
   const aiMain=ai.review>0?<>待审核 <b className="y">{ai.review}</b></>:ai.running>0?<>运行中 <b className="y">{ai.running}</b></>:'AI 空闲';
   const nextText=todos.next||'今日没有待办';
 
@@ -170,15 +178,15 @@ export default function Island(){
     {toast&&<span className="island-toast" role="status">{toast}</span>}
   </div>;
 
-  const focusBig=<button type="button" className="tile tile-focus" onClick={openMain} title="打开工作台">
-    <span className="tile-label"><i className={'live-dot'+(focus.running?' on':'')}/>{focusState}{focus.title?' · '+focus.title:''}</span>
+  const focusBig=<button type="button" className="tile tile-focus" onClick={()=>openTile('focus')} title="去今日页专注卡">
+    <span className="tile-label"><i className={'live-dot'+(focus.running?' on':'')}/>{focusState}{focus.title?' · '+focus.title:''}{gotoBadge('focus')}</span>
     <strong className="focus-num">{focus.label}</strong>
     <span className="tile-sub">{focus.running?('还剩 '+remainMin+' 分钟收尾'):'打开工作台开始一轮'}</span>
     <span className="bar"><i style={{transform:`scaleX(${pct/100})`}}/></span>
   </button>;
-  const aiTile=<button type="button" className="tile" onClick={openMain} title="打开工作台"><span className="tile-label"><Bot size={13}/>AI 员工</span><strong className="tile-big">{aiMain}</strong><span className="tile-sub">运行中 {ai.running} · 待审核 {ai.review}</span></button>;
-  const todoTile=<button type="button" className="tile" onClick={openMain} title="打开工作台"><span className="tile-label"><CheckCheck size={13}/>今日待办</span><strong className="tile-big">{todos.count} <small>条</small></strong><span className="tile-sub">已完成 {todos.done}</span></button>;
-  const nextTile=<button type="button" className="tile tile-next" onClick={openMain} title="打开工作台"><span className="tile-label y">下一条 →</span><strong className="next-title">{nextText}</strong></button>;
+  const aiTile=<button type="button" className="tile" onClick={()=>openTile('review')} title="去 AI 团队待审核"><span className="tile-label"><Bot size={13}/>AI 员工{gotoBadge('review')}</span><strong className="tile-big">{aiMain}</strong><span className="tile-sub">运行中 {ai.running} · 待审核 {ai.review}</span></button>;
+  const todoTile=<button type="button" className="tile" onClick={()=>openTile('todos')} title="去待办页"><span className="tile-label"><CheckCheck size={13}/>今日待办{gotoBadge('todos')}</span><strong className="tile-big">{todos.count} <small>条</small></strong><span className="tile-sub">已完成 {todos.done}</span></button>;
+  const nextTile=<button type="button" className="tile tile-next" onClick={()=>openTile('next')} title="打开这条待办"><span className="tile-label y">下一条 →{gotoBadge('next')}</span><strong className="next-title">{nextText}</strong></button>;
 
   const splitPanel=<div className="layout-split">{focusBig}<div className="split-col">{aiTile}{todoTile}{nextTile}{captureBar(true)}</div></div>;
 
@@ -188,43 +196,43 @@ export default function Island(){
     bento:<><div className="layout-bento">{focusBig}{aiTile}{todoTile}{nextTile}</div>{captureBar()}</>,
     capsule:open?<div className="layout-capsule-card">
       <div className="capsule-head"><strong>展开卡 · 状态一览</strong><span>专注 {focus.label}</span></div>
-      <button type="button" className="capsule-row" onClick={openMain}><span>AI 运行中</span><b>{ai.running} · 待审核 <span className="y">{ai.review}</span></b></button>
-      <button type="button" className="capsule-row" onClick={openMain}><span>今日待办</span><b>{todos.count} 条 · 已完成 {todos.done}</b></button>
-      <button type="button" className="capsule-row" onClick={openMain}><span>下一条</span><b className="ellipsis">{nextText}</b></button>
+      <button type="button" className="capsule-row" onClick={()=>openTile('review')}><span>AI 运行中{gotoBadge('review')}</span><b>{ai.running} · 待审核 <span className="y">{ai.review}</span></b></button>
+      <button type="button" className="capsule-row" onClick={()=>openTile('todos')}><span>今日待办{gotoBadge('todos')}</span><b>{todos.count} 条 · 已完成 {todos.done}</b></button>
+      <button type="button" className="capsule-row" onClick={()=>openTile('next')}><span>下一条{gotoBadge('next')}</span><b className="ellipsis">{nextText}</b></button>
       {captureBar()}
     </div>:null,
     dashboard:<>
       <div className="layout-dashboard">
-        <button type="button" className="dash-chip tl" onClick={openMain}>待审核 <b className="y">{ai.review}</b></button>
-        <button type="button" className="dash-chip tr" onClick={openMain}>今日待办 <b>{todos.count}</b></button>
-        <div className="dash-ring" style={{'--pct':pct} as React.CSSProperties}>
+        <button type="button" className="dash-chip tl" onClick={()=>openTile('review')} title="去 AI 团队待审核">待审核 <b className="y">{ai.review}</b></button>
+        <button type="button" className="dash-chip tr" onClick={()=>openTile('todos')} title="去待办页">今日待办 <b>{todos.count}</b></button>
+        <button type="button" className="dash-ring" onClick={()=>openTile('focus')} title="去今日页专注卡" style={{'--pct':pct} as React.CSSProperties}>
           <span className="tile-label"><Timer size={13}/>{focusState}</span>
           <strong className="focus-num">{focus.label}</strong>
-          <span className="tile-sub">{focus.title||'自由专注'}</span>
-        </div>
-        <button type="button" className="dash-chip bl" onClick={openMain}>AI 运行中 {ai.running}</button>
-        <button type="button" className="dash-chip br" onClick={openMain}>下一条 · {todos.next?todos.next.slice(0,8):'无'}</button>
+          <span className="tile-sub">{focus.title||'自由专注'}</span>{gotoBadge('focus')}
+        </button>
+        <button type="button" className="dash-chip bl" onClick={()=>openTile('review')} title="去 AI 团队待审核">AI 运行中 {ai.running}</button>
+        <button type="button" className="dash-chip br" onClick={()=>openTile('next')} title="打开这条待办">下一条 · {todos.next?todos.next.slice(0,8):'无'}</button>
       </div>
       {captureBar(true)}
     </>,
     timeline:<>
       <p className="tl-head">今天 · 日程流</p>
       <div className="layout-timeline">
-        <button type="button" className="tl-item now" onClick={openMain}><i/><div><span className="tile-label">现在 · {focusState} <b className="tl-badge">{focus.label}</b></span><strong>{focus.title||'自由专注'}{focus.running?'，还剩 '+remainMin+' 分钟收尾':''}</strong><span className="bar"><i style={{transform:`scaleX(${pct/100})`}}/></span></div></button>
-        <button type="button" className="tl-item" onClick={openMain}><i/><div><span className="tile-label">接下来 · 下一条</span><strong>{nextText}</strong></div></button>
-        <button type="button" className="tl-item" onClick={openMain}><i/><div><span className="tile-label">等你处理</span><strong><Bot size={14}/> AI 待审核 <b className="y">{ai.review}</b> <small>运行中 {ai.running}</small></strong></div></button>
-        <button type="button" className="tl-item" onClick={openMain}><i/><div><span className="tile-label">今日待办</span><strong>还剩 {todos.count} 条 <small>已完成 {todos.done}</small></strong></div></button>
+        <button type="button" className="tl-item now" onClick={()=>openTile('focus')} title="去今日页专注卡"><i/><div><span className="tile-label">现在 · {focusState} <b className="tl-badge">{focus.label}</b></span><strong>{focus.title||'自由专注'}{focus.running?'，还剩 '+remainMin+' 分钟收尾':''}</strong><span className="bar"><i style={{transform:`scaleX(${pct/100})`}}/></span></div></button>
+        <button type="button" className="tl-item" onClick={()=>openTile('next')} title="打开这条待办"><i/><div><span className="tile-label">接下来 · 下一条{gotoBadge('next')}</span><strong>{nextText}</strong></div></button>
+        <button type="button" className="tl-item" onClick={()=>openTile('review')} title="去 AI 团队待审核"><i/><div><span className="tile-label">等你处理{gotoBadge('review')}</span><strong><Bot size={14}/> AI 待审核 <b className="y">{ai.review}</b> <small>运行中 {ai.running}</small></strong></div></button>
+        <button type="button" className="tl-item" onClick={()=>openTile('todos')} title="去待办页"><i/><div><span className="tile-label">今日待办{gotoBadge('todos')}</span><strong>还剩 {todos.count} 条 <small>已完成 {todos.done}</small></strong></div></button>
       </div>
       {captureBar()}
     </>,
     dock:<>
       {captureBar(true)}
       <div className="layout-dock">
-        <button type="button" className="dock-item" onClick={openMain}><span className="dock-icon"><Bot size={20}/>{ai.review>0&&<em>{ai.review}</em>}</span>待审核<small>运行中 {ai.running}</small></button>
-        <button type="button" className="dock-item main" onClick={openMain}><span className="dock-icon"><Timer size={22}/></span>{focus.label}<small>{focusState}</small></button>
-        <button type="button" className="dock-item" onClick={openMain}><span className="dock-icon"><CheckCheck size={20}/>{todos.count>0&&<em>{todos.count}</em>}</span>今日待办<small>已完成 {todos.done}</small></button>
-        <button type="button" className="dock-item" onClick={openMain} title={nextText}><span className="dock-icon"><Clapperboard size={20}/></span>下一条<small className="ellipsis">{todos.next?todos.next.slice(0,6):'无'}</small></button>
-        <button type="button" className="dock-item" onClick={openMain}><span className="dock-icon"><Home size={20}/></span>工作台<small>打开</small></button>
+        <button type="button" className="dock-item" onClick={()=>openTile('review')} title="去 AI 团队待审核"><span className="dock-icon"><Bot size={20}/>{ai.review>0&&<em>{ai.review}</em>}</span>待审核<small>运行中 {ai.running}</small></button>
+        <button type="button" className="dock-item main" onClick={()=>openTile('focus')} title="去今日页专注卡"><span className="dock-icon"><Timer size={22}/></span>{focus.label}<small>{focusState}</small></button>
+        <button type="button" className="dock-item" onClick={()=>openTile('todos')} title="去待办页"><span className="dock-icon"><CheckCheck size={20}/>{todos.count>0&&<em>{todos.count}</em>}</span>今日待办<small>已完成 {todos.done}</small></button>
+        <button type="button" className="dock-item" onClick={()=>openTile('next')} title={'打开待办：'+nextText}><span className="dock-icon"><Clapperboard size={20}/></span>下一条<small className="ellipsis">{todos.next?todos.next.slice(0,6):'无'}</small></button>
+        <button type="button" className="dock-item" onClick={()=>openTile('home')} title="去今日页"><span className="dock-icon"><Home size={20}/></span>工作台<small>今日页</small></button>
       </div>
     </>,
   };

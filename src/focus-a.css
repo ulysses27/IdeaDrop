@@ -1,0 +1,111 @@
+/* 专注卡 A 版（2027-01-02，用户选定）：大圆环播放钮版。
+   去掉标题行时长 pill，时长只在五档胶囊选一次；今日分钟为标题行纯文字。
+   蓝色系不变：圆环浅天蓝 --focus-ring-blue，播放钮饱和中蓝 --focus-btn-blue。 */
+.focus-a-card{font-family:"Noto Sans CJK SC","Microsoft YaHei UI","Microsoft YaHei",sans-serif;
+  display:flex;flex-direction:column;align-items:stretch}
+.focus-a-card.is-active{align-items:stretch;justify-content:flex-start;gap:0;padding:0}
+.focus-a-heading{margin-bottom:18px}
+.focus-a-heading h2{font-size:20px;font-weight:800;letter-spacing:0}
+.focus-today-text{font-size:14px;font-weight:600;color:var(--muted);white-space:nowrap}
+.focus-today-text strong{color:var(--focus-btn-blue);font-weight:800;font-variant-numeric:tabular-nums}
+.focus-a-card .focus-duration{margin:0 0 26px;gap:7px}
+.focus-a-card .focus-duration-chip{min-height:36px;padding:7px 10px;font-size:13px}
+.focus-a-card .focus-duration-custom{padding:2px 7px}
+.focus-a-card .focus-duration-custom input{width:44px}
+.focus-a-card .focus-ring{width:224px;height:224px;max-width:100%;margin:2px auto 26px}
+.focus-a-card .focus-ring svg{transform:rotate(-90deg)}
+.focus-a-card .focus-ring circle{stroke-width:9}
+.focus-a-card .focus-ring-track{stroke:#e2ebf8}
+.focus-a-card .focus-ring-center{gap:8px}
+.focus-a-card .focus-ring-center strong{font-size:36px;font-weight:700;line-height:1.1;letter-spacing:.5px}
+.focus-a-card .focus-ring-center small{font-size:14px;font-weight:600;color:var(--muted)}
+.focus-a-card .focus-select-wrap{display:block;position:relative}
+.focus-a-card .focus-select-wrap select{width:100%;height:52px;padding:0 44px 0 16px;border-radius:14px;
+  border:1px solid #e1e1da;background:#fff;font-size:15px;font-weight:600;appearance:none;cursor:pointer}
+.focus-a-card .focus-select-wrap>svg{position:absolute;right:16px;top:50%;transform:translateY(-50%);
+  pointer-events:none;color:var(--muted)}
+.focus-controls{display:flex;align-items:center;justify-content:center;gap:20px;margin-top:24px}
+.app .focus-reset-btn{width:56px;height:56px;flex:none;padding:0;border:0;border-radius:50%;
+  background:#eaf2ff;color:#2f6fd0;display:grid;place-items:center}
+.app .focus-reset-btn:hover{background:#dfeaff}
+.app .focus-reset-btn:disabled{opacity:.45;cursor:default}
+.app .focus-play-btn{width:76px;height:76px;flex:none;padding:0;border:0;border-radius:50%;
+  background:var(--focus-btn-blue);color:#fff;display:grid;place-items:center;
+  box-shadow:0 12px 28px rgba(31,106,225,.32)}
+.app .focus-play-btn:hover{background:var(--focus-btn-blue-hover)}
+.app .focus-play-btn:active{transform:scale(.97)}
+.focus-reset-btn svg,.focus-play-btn svg{display:block}
+.focus-end-row{margin-top:18px;display:flex;align-items:center;justify-content:center;gap:8px;
+  color:var(--muted);font-size:14px;font-weight:600}
+.app .focus-end-link,.app .focus-abandon-link{border:0;background:transparent;padding:4px 2px;
+  color:inherit;font:inherit;cursor:pointer}
+.app .focus-end-link:hover:not(:disabled){color:var(--focus-btn-blue)}
+.app .focus-abandon-link:hover{color:#b42318}
+.app .focus-end-link:disabled{opacity:.45;cursor:default}
+.focus-a-card .focus-duration-chip:focus-visible,.focus-a-card select:focus-visible,
+.focus-reset-btn:focus-visible,.focus-play-btn:focus-visible,
+.focus-end-link:focus-visible,.focus-abandon-link:focus-visible{
+  outline:2px solid var(--focus-btn-blue);outline-offset:3px}
+.theme-dark .focus-a-card .focus-ring-track{stroke:#2a3342}
+.theme-dark .focus-a-card .focus-select-wrap select{background:#22242a;border-color:rgba(255,255,255,.16);color:inherit}
+.theme-dark .app .focus-reset-btn{background:rgba(47,123,255,.16);color:#8dbcff}
+.theme-dark .app .focus-reset-btn:hover{background:rgba(47,123,255,.26)}
+.theme-dark .app .focus-play-btn{box-shadow:0 12px 28px rgba(47,123,255,.30)}
+@media (prefers-reduced-motion:reduce){
+  .focus-play-btn,.focus-reset-btn,.focus-a-card .focus-ring-arc{transition:none!important}
+  .app .focus-play-btn:active{transform:none}
+}
+.app.reduced .focus-play-btn,.app.reduced .focus-reset-btn,
+.app.reduced .focus-a-card .focus-ring-arc{transition:none!important}
+.app.reduced .focus-play-btn:active{transform:none}
+
+/* 动效联动（用户强调）：按下缩放回弹、图标 morph、胶囊滑动、圆环平滑/回满/庆祝。 */
+.focus-a-card .focus-duration{position:relative}
+.focus-duration-indicator{position:absolute;z-index:0;border-radius:999px;background:#17181c;
+  transition:left var(--dur-base) var(--ease-spring),top var(--dur-base) var(--ease-spring),
+    width var(--dur-base) var(--ease-spring),height var(--dur-base) var(--ease-spring)}
+.focus-a-card .focus-duration-chip{position:relative;z-index:1;
+  transition:color .2s ease,transform .18s var(--ease-spring),background .2s ease}
+.focus-a-card .focus-duration-chip.is-active{background:transparent;color:#fff}
+.theme-dark .focus-duration-indicator{background:#f2f2ee}
+.theme-dark .focus-a-card .focus-duration-chip.is-active{background:transparent;color:#17181c}
+.focus-a-card .focus-duration-chip:active:not(:disabled){transform:scale(.92)}
+.focus-a-card .focus-ring-arc{transition:stroke-dashoffset .55s linear}
+.focus-a-card.is-resetting .focus-ring-arc{transition:stroke-dashoffset .55s var(--ease-spring)}
+.focus-a-card.is-resetting .focus-ring{animation:focus-ring-refill .6s var(--ease-spring)}
+@keyframes focus-ring-refill{0%{transform:scale(1)}40%{transform:scale(1.035)}100%{transform:scale(1)}}
+.app .focus-reset-btn,.app .focus-play-btn{
+  transition:transform .22s var(--ease-spring),background .18s ease,box-shadow .18s ease}
+.app .focus-reset-btn:active:not(:disabled){transform:scale(.9) rotate(-24deg)}
+.app .focus-play-btn:active{transform:scale(.92)}
+.focus-play-btn{position:relative}
+.focus-play-icon{position:absolute;inset:0;display:grid;place-items:center;opacity:0;
+  transform:scale(.55) rotate(-35deg);transition:opacity .2s ease,transform .28s var(--ease-spring)}
+.focus-play-icon.is-shown{opacity:1;transform:scale(1) rotate(0)}
+.focus-play-icon.is-play.is-shown{transform:translateX(2px) scale(1) rotate(0)}
+.focus-play-icon svg{display:block}
+.app .focus-end-link,.app .focus-abandon-link{transition:transform .18s var(--ease-spring),color .18s ease}
+.app .focus-end-link:active:not(:disabled),.app .focus-abandon-link:active{transform:scale(.93)}
+.focus-a-card.is-celebrating .focus-ring{animation:focus-celebrate-ring .85s var(--ease-spring)}
+.focus-a-card.is-celebrating .focus-ring-center strong{color:var(--focus-btn-blue)}
+.focus-a-card.is-celebrating .focus-play-btn{animation:focus-celebrate-btn .85s var(--ease-spring)}
+.focus-a-card.is-celebrating .focus-play-btn::after{content:"";position:absolute;inset:0;border-radius:50%;
+  border:2px solid var(--focus-ring-blue);animation:focus-celebrate-ripple .85s ease-out forwards;pointer-events:none}
+@keyframes focus-celebrate-ring{0%{transform:scale(1)}35%{transform:scale(1.045)}65%{transform:scale(.99)}100%{transform:scale(1)}}
+@keyframes focus-celebrate-btn{0%{transform:scale(1)}35%{transform:scale(1.1)}65%{transform:scale(.96)}100%{transform:scale(1)}}
+@keyframes focus-celebrate-ripple{0%{transform:scale(1);opacity:.6}100%{transform:scale(1.6);opacity:0}}
+@media (prefers-reduced-motion:reduce){
+  .focus-duration-indicator,.focus-a-card .focus-duration-chip,.focus-play-icon,
+  .app .focus-reset-btn,.app .focus-play-btn,.app .focus-end-link,.app .focus-abandon-link{transition:none!important}
+  .focus-a-card.is-resetting .focus-ring,.focus-a-card.is-celebrating .focus-ring,
+  .focus-a-card.is-celebrating .focus-play-btn,.focus-a-card.is-celebrating .focus-play-btn::after{animation:none!important}
+  .focus-a-card .focus-duration-chip:active,.app .focus-reset-btn:active,.app .focus-play-btn:active{transform:none}
+}
+.app.reduced .focus-duration-indicator,.app.reduced .focus-a-card .focus-duration-chip,
+.app.reduced .focus-play-icon,.app.reduced .focus-reset-btn,.app.reduced .focus-play-btn,
+.app.reduced .focus-end-link,.app.reduced .focus-abandon-link{transition:none!important}
+.app.reduced .focus-a-card.is-resetting .focus-ring,.app.reduced .focus-a-card.is-celebrating .focus-ring,
+.app.reduced .focus-a-card.is-celebrating .focus-play-btn,
+.app.reduced .focus-a-card.is-celebrating .focus-play-btn::after{animation:none!important}
+.app.reduced .focus-a-card .focus-duration-chip:active:not(:disabled),
+.app.reduced .focus-reset-btn:active:not(:disabled),.app.reduced .focus-play-btn:active{transform:none}

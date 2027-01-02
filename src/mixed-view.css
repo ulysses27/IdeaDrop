@@ -1,0 +1,21 @@
+/* 混合视图 C 版（2027-01-02）：全部 AI 任务默认折叠成一条，点开展开，状态记 settings.mixedAllOpen。最后加载。 */
+.app .run-all{padding:0;overflow:hidden;align-self:start}
+.app .run-all-toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:64px;padding:14px 16px;border:0;border-radius:0;background:transparent;color:inherit;text-align:left;cursor:pointer}
+.app .run-all-toggle:hover{background:rgba(0,0,0,.035)}
+.app .run-all-toggle:active{transform:scale(.995)}
+.app .run-all-toggle-text{display:flex;flex-direction:column;gap:1px;min-width:0}
+.app .run-all-toggle-text strong{font-size:15px;font-weight:650;line-height:1.35}
+.app .run-all-toggle-text small{font-size:12px;color:var(--muted);line-height:1.4}
+.app .run-all-chev{display:grid;place-items:center;flex:0 0 auto;width:30px;height:30px;border-radius:50%;background:#eeeeea;color:#333;transition:transform var(--dur-fast,.18s) var(--ease-out,ease)}
+.app .run-all-chev svg{display:block}
+.app .run-all.is-open .run-all-chev{transform:rotate(180deg)}
+.app .run-all-body{padding:2px 16px 14px;border-top:1px solid rgba(0,0,0,.06);animation:run-all-in var(--dur-fast,.18s) var(--ease-out,ease)}
+@keyframes run-all-in{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.theme-dark .app .run-all-toggle:hover{background:rgba(255,255,255,.05)}
+.theme-dark .app .run-all-toggle-text small{color:var(--module-muted)}
+.theme-dark .app .run-all-chev{background:var(--module-hover);color:var(--module-ink)}
+.theme-dark .app .run-all-body{border-top-color:var(--module-border)}
+@media (prefers-reduced-motion:reduce){.app .run-all-chev{transition:none}.app .run-all-body{animation:none}.app .run-all-toggle:active{transform:none}}
+.app.reduced .run-all-chev{transition:none}
+.app.reduced .run-all-body{animation:none}
+.app.reduced .run-all-toggle:active{transform:none}

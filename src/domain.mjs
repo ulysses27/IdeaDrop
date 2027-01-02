@@ -45,7 +45,7 @@ export function toggleTodo(state,id,now=new Date()){
 export function createState() {
   return {schema:1,items:[],projects:[],runs:[],reviews:[],events:[],relations:[],achievements:[],focus:[],favorites:[],toolLog:[],notifications:[],
     members:[{id:'codex',name:'Codex',color:'#a8cfac',path:'',capabilities:{launch:'unverified',input:'unverified',attachment:'unverified',result:'manual'}},{id:'deepseek',name:'DeepSeek',color:'#9bb9f4',path:'',capabilities:{launch:'unverified',input:'unverified',attachment:'unverified',result:'manual'}},{id:'workbuddy',name:'WorkBuddy',color:'#e7b8e7',path:'',capabilities:{launch:'unverified',input:'unverified',attachment:'unverified',result:'manual'}}],
-    settings:{island:true,islandTheme:'hybrid',achievementSound:true,featuredAchievements:[],paletteOpens:0,accent:'default',petSkin:'default',universeBg:'carina',nav:'side',activeSpace:'personal',spacePages:{personal:'home',ai:'console'},view:'mixed',ratio:65,memory:'universe',reduced:false,pet:true,petColor:'#dfe89a',retention:30,lastBackupAt:'',backupSnoozeUntil:'',onboarded:false,
+    settings:{island:true,islandTheme:'hybrid',achievementSound:true,featuredAchievements:[],paletteOpens:0,accent:'default',petSkin:'default',universeBg:'carina',nav:'side',activeSpace:'personal',spacePages:{personal:'home',ai:'console'},view:'mixed',mixedAllOpen:false,ratio:65,memory:'universe',reduced:false,pet:true,petActions:true,petColor:'#dfe89a',retention:30,lastBackupAt:'',backupSnoozeUntil:'',onboarded:false,
     sync:{kind:'folder',dir:'',webdavUrl:'',webdavUser:'',auto:false,intervalMin:30,base:null,lastAt:'',lastStatus:'never',lastMessage:''},
     mcp:{servers:[],confirmPolicy:'write'},
     quickHotkey:'CommandOrControl+Shift+Space',
@@ -143,7 +143,8 @@ export function runWaitLabel(run,items,now=Date.now()){
  const start=Date.parse(run.created||'');
  if(!Number.isFinite(start))return '';
  const mins=Math.max(0,Math.floor((now-start)/60000));
- const span=mins<60?Math.max(1,mins)+' 分钟':mins<1440?Math.floor(mins/60)+' 小时':Math.floor(mins/1440)+' 天';
+ if(mins<1)return '刚刚';
+ const span=mins<60?mins+' 分钟':mins<1440?Math.floor(mins/60)+' 小时':Math.floor(mins/1440)+' 天';
  return (runPriority(run,items)==='紧急'?'已等 ':'等待 ')+span;
 }
 export function groupTodos(items,todayStr){
@@ -259,8 +260,9 @@ export function parseTags(tags){
 // 素材待整理判定：没归入项目、或所归项目已不存在（被删）都算待整理；归档项目仍算已归类。
 export function isPendingFile(item,projects){
  if(!item||item.kind!=='file')return false;
- if(!item.projectId)return true;
- return !(Array.isArray(projects)?projects:[]).some(p=>p&&p.id===item.projectId);
+ const ids=projectIdsOf(item);
+ if(!ids.length)return true;
+ return !(Array.isArray(projects)?projects:[]).some(p=>p&&ids.includes(p.id));
 }
 export function fileInboxCounts(items,projects){
  const list=(Array.isArray(items)?items:[]).filter(i=>i&&!i.deleted&&i.kind==='file');
@@ -273,7 +275,7 @@ export function filterFiles(items,filter,projects){
  if(filter==='pending')return list.filter(i=>isPendingFile(i,projects));
  if(filter==='classified')return list.filter(i=>!isPendingFile(i,projects));
  if(typeof filter==='string'&&filter.startsWith('project:'))
-  return list.filter(i=>i.projectId===filter.slice('project:'.length));
+  return list.filter(i=>itemInProject(i,filter.slice('project:'.length)));
  return list;
 }
 // 素材类型：按扩展名分类；previewable 与桌面端 readGrantedImage 的可预览格式保持一致
@@ -367,7 +369,7 @@ function normalizeSettings(settings,achievements){
   // 置顶精选只保留已解锁的 key：字符串形态先包成数组，未解锁/不存在的直接剔除（成就墙不再读 undefined.date）。
   const unlocked=new Set((achievements||[]).map(a=>a?.key).filter(k=>typeof k==='string'));
   st.featuredAchievements=asStrList(st.featuredAchievements).filter(k=>unlocked.has(k));
-  for(const k of ['reduced','pet','island','achievementSound','onboarded'])
+  for(const k of ['reduced','pet','petActions','island','achievementSound','onboarded','mixedAllOpen'])
     if(st[k]!==undefined)st[k]=asBool(st[k],d[k]);
   for(const k of ['accent','petSkin','universeBg','nav','activeSpace','view','memory','petColor','quickHotkey','lastBackupAt','backupSnoozeUntil','theme','islandTheme'])
     if(st[k]!==undefined&&typeof st[k]!=='string')st[k]=d[k]??'';
@@ -390,7 +392,17 @@ function normalizeSettings(settings,achievements){
   if(st.mcp&&st.mcp.servers!==undefined&&!Array.isArray(st.mcp.servers))st.mcp.servers=[];
   return st;
 }
-const ITEM_STRING_FIELDS=['title','body','projectId','tags','date','priority','subtasks','repeat','memoryDate','path','created','updated','deleted','sourceIdeaId','convertedTodoId','convertedAt','reviewDate','sourceRunId','sourceItemId','memberId','repeatParentId','completedAt'];
+// 重新设计 17：日历事件类型（待办/专注/纪念日/日程），色点+标签区分。
+export const CALENDAR_EVENT_TYPES=[
+ {id:'todo',label:'待办',color:'#17181b'},
+ {id:'focus',label:'专注',color:'#1f6ae1'},
+ {id:'anniversary',label:'纪念日',color:'#d97706'},
+ {id:'schedule',label:'日程',color:'#7c8a00'},
+];
+export const normalizeEventType=value=>CALENDAR_EVENT_TYPES.some(x=>x.id===value)?value:'todo';
+export const eventTypeOf=item=>normalizeEventType(item?.eventType||(item?.kind==='todo'?'todo':'schedule'));
+export const eventTypeMeta=value=>CALENDAR_EVENT_TYPES.find(x=>x.id===normalizeEventType(value));
+const ITEM_STRING_FIELDS=['title','body','projectId','tags','date','priority','subtasks','repeat','memoryDate','path','created','updated','deleted','sourceIdeaId','convertedTodoId','convertedAt','reviewDate','sourceRunId','sourceItemId','memberId','repeatParentId','completedAt','eventType','eventTime'];
 export function validateState(value) {
   if(!value||typeof value!=='object'||value.schema!==1) throw new Error('备份版本不受支持');
   for(const k of ['items','projects','runs','reviews','events','relations','achievements','focus','favorites','members']) {
@@ -400,6 +412,8 @@ export function validateState(value) {
   if(!Array.isArray(value.toolLog))value.toolLog=[];
   for(const i of value.items){
     if(!['todo','idea','note','file'].includes(i.kind))i.kind='idea';
+    if(i.eventType!==undefined&&!CALENDAR_EVENT_TYPES.some(x=>x.id===i.eventType))delete i.eventType;
+    if(i.eventTime!==undefined&&!/^([01]\d|2[0-3]):[0-5]\d$/.test(i.eventTime))delete i.eventTime;
     for(const f of ITEM_STRING_FIELDS)if(i[f]!==undefined&&typeof i[f]!=='string')i[f]='';
     if(typeof i.title!=='string')i.title='';
     for(const f of ['done','memory','everCompleted','pinned'])if(i[f]!==undefined)i[f]=asBool(i[f]);
@@ -597,8 +611,11 @@ export function memberGrowth(state,memberId){
   for(const r of runs){
     const rv=reviewByRun.get(r.id);
     if(r.status==='accepted')accepted++;
-    if(rv?.decision==='rework')rework++;
-    if((r.attempt||1)===1&&rv){firstReviewed++;if(rv.decision==='accepted')firstAccepted++;}
+    if(rv?.decision==='rework'||(!rv&&r.status==='rework'))rework++;
+    // 无审核记录但已终态（旧数据/种子）也算审过，避免「暂无审核记录 · 通过 1」自相矛盾
+    if((r.attempt||1)===1&&(rv||r.status==='accepted'||r.status==='rework')){
+      firstReviewed++;if(rv?rv.decision==='accepted':r.status==='accepted')firstAccepted++;
+    }
     if(r.status==='accepted'){
       const src=(state.items||[]).find(i=>i.id===r.sourceId);
       for(const tag of String(src?.tags||'').split(/[\s,，]+/).filter(Boolean))strengthCount.set(tag,(strengthCount.get(tag)||0)+1);
@@ -728,10 +745,12 @@ export function classifyApiError(raw){
 // ---- 左栏导航整改阶段3：AI 工作区合并 / 动效台入口 / 自动更新诚实化（纯逻辑） ----
 // 旧 page id 'workspace'（常用入口收藏、Ctrl+K、深链、spacePages 持久化）兼容：落到 AI 团队「原生应用」页签。
 export const AI_TEAM_TABS=[{id:'tasks',label:'团队任务'},{id:'native',label:'原生应用'}];
+export const KNOWN_PAGES=['home','tasks','ideas','projects','files','console','calendar','memory','achievements','settings'];
 export function resolvePageRoute(page){
   if(page==='workspace')return {page:'console',aiTab:'native',legacy:true};
   if(page==='console')return {page:'console',aiTab:null,legacy:false};
-  return {page:String(page||'home'),aiTab:null,legacy:false};
+  // 未知页（坏深链/旧持久化 spacePages）回今日，不渲染空白页、不再持久化恢复
+  return {page:KNOWN_PAGES.includes(page)?page:'home',aiTab:null,legacy:false};
 }
 // 深链：#workspace / #console/native / #console/tasks / #<page> 解析为路由；无法识别返回 null（不乱跳）。
 export function parseDeepLink(hash){
@@ -740,7 +759,7 @@ export function parseDeepLink(hash){
   const [page,tab]=raw.split('/');
   if(page==='workspace')return {page:'console',aiTab:'native',legacy:true};
   if(page==='console')return {page:'console',aiTab:tab==='native'?'native':tab==='tasks'?'tasks':null,legacy:false};
-  if(/^[a-z-]+$/.test(page))return {page,aiTab:null,legacy:false};
+  if(KNOWN_PAGES.includes(page))return {page,aiTab:null,legacy:false};
   return null;
 }
 // 更新源占位判定：example.com 等保留域名只是打包占位，不算已配置正式更新源。
@@ -820,10 +839,14 @@ export function moveRunStatus(state,runId,to,now=new Date().toISOString()){
   date:now,sourceId:r.sourceId});
  return n;
 }
-// #21 项目归属判定：主归属 projectId + 回流多归属 projectIds 都算属于该项目。
+// #21 项目归属判定（全站统一口径）：主归属 projectId + 回流多归属 projectIds 取并集去重，
+// 搜索/项目卡/聚合/成就/素材筛选都走 projectIdsOf，不再各算各的。
+export function projectIdsOf(item){
+ if(!item)return [];
+ return [...new Set([item.projectId,...(Array.isArray(item.projectIds)?item.projectIds:[])].filter(Boolean))];
+}
 export function itemInProject(item,projectId){
- return !!item&&!!projectId&&(item.projectId===projectId
-  ||(Array.isArray(item.projectIds)&&item.projectIds.includes(projectId)));
+ return !!item&&!!projectId&&projectIdsOf(item).includes(projectId);
 }
 export function projectItemCount(items,projectId){
  return (items||[]).filter(i=>i&&!i.deleted&&itemInProject(i,projectId)).length;
@@ -955,4 +978,45 @@ export function batchDeleteTodos(state,ids,now=new Date()){
  const n=structuredClone(state),targets=batchTargets(n,ids),iso=now.toISOString();
  for(const i of targets)i.deleted=iso;
  return {state:n,count:targets.length};
+}
+
+// 重新设计 12：成员改名 / 关联删除 / AI 任务取消删除（统一确认+5 秒撤销的纯逻辑）。
+export function renameMember(state,memberId,name){
+ const next=String(name||'').trim();
+ if(!next)throw new Error('AI 名称不能为空');
+ const n=structuredClone(state),m=n.members.find(x=>x.id===memberId);
+ if(!m)throw new Error('找不到这个 AI 成员');
+ const prev=m.name;m.name=next;
+ n.events.push({id:uid(),type:'member',title:'AI 成员改名：'+prev+' → '+next,date:new Date().toISOString()});
+ return {state:n,prev,next};
+}
+export function deleteRelation(state,relationId){
+ const n=structuredClone(state),index=(n.relations||[]).findIndex(r=>r.id===relationId);
+ if(index<0)throw new Error('找不到这条关联');
+ const [relation]=n.relations.splice(index,1);
+ return {state:n,relation,index};
+}
+export function restoreRelation(state,relation,index){
+ const n=structuredClone(state);
+ if(!relation||(n.relations||[]).some(r=>r.id===relation.id))return n;
+ const at=Math.max(0,Math.min(index??n.relations.length,n.relations.length));
+ n.relations.splice(at,0,structuredClone(relation));
+ return n;
+}
+export function deleteRun(state,runId){
+ const n=structuredClone(state),index=(n.runs||[]).findIndex(r=>r.id===runId);
+ if(index<0)throw new Error('找不到这个 AI 任务');
+ const [run]=n.runs.splice(index,1);
+ const reviews=(n.reviews||[]).filter(r=>r.runId===runId);
+ n.reviews=(n.reviews||[]).filter(r=>r.runId!==runId);
+ n.events.push({id:uid(),type:'run',title:'取消/删除 AI 任务：'+run.title,date:new Date().toISOString(),sourceId:run.sourceId});
+ return {state:n,run,index,reviews};
+}
+export function restoreRun(state,run,index,reviews=[]){
+ const n=structuredClone(state);
+ if(!run||(n.runs||[]).some(r=>r.id===run.id))return n;
+ const at=Math.max(0,Math.min(index??n.runs.length,n.runs.length));
+ n.runs.splice(at,0,structuredClone(run));
+ for(const rv of reviews||[])if(!(n.reviews||[]).some(r=>r.id===rv.id))n.reviews.push(structuredClone(rv));
+ return n;
 }

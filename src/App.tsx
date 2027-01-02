@@ -1,12 +1,14 @@
 import SlideCapsules from './components/SlideCapsules';
 import Skeleton from './components/Skeleton';
 import {m07ProductionParameters} from './motion/m07Production';
-import {lazy,Suspense,useEffect,useRef,useState,useMemo} from 'react';
-import {Home,CheckCheck,Lightbulb,NotebookText,Folder,Paperclip,CalendarDays,Orbit,Bot,Trophy,Settings,Plus,Search,PanelLeft,ArrowUpRight,X,Trash2,Check,Play,Pause,RotateCcw,Copy,Send,Grip,ChevronRight,ChevronDown,Flag,Tag,Repeat,ListChecks,Download,Upload,Lock,Info,AlertTriangle,Keyboard,Image as ImageIcon,Film,Music,FileText,FileSpreadsheet,Presentation,FileArchive,FileCode,Unlink,FolderInput,Sparkles,HelpCircle,Pencil,Pin,PinOff,Archive,ArchiveRestore,Bell,Moon,Sun,GripVertical} from 'lucide-react';
-import {createState,dispatchTask,reviewRun,toggleTodo,uid,today,localDate,addDays,msUntilMidnight,validateState,flowbackRun,undoFlowback,writebackPreview,FLOWBACK_MODES,memberGrowth,memberUsageTotals,formatTokens,estimateTokens,AI_LIMITS,setRunError,purgeTrash,hardDeleteItem,emptyTrash,backupDue,migrateHomeWidgets,validateExternalUrl,partitionProjects,groupTodos,subtaskProgress,ideaNoteCounts,filterIdeasNotes,ideaTagCounts,toggleItemPinned,setProjectArchived,runActionGate,timelineEventTarget,itemExcerpt,parseTags,isPendingFile,fileInboxCounts,filterFiles,fileMeta,formatFileSize,SETTINGS_SECTIONS,resolvePageRoute,parseDeepLink,AI_TEAM_TABS,motionLabTarget,upsertDailyReview,findDailyReview,convertIdeaToTodo,convertedTodoOf,applyRunDraft,aiStatusOfItem,duplicateDispatches,runStatusTransition,moveRunStatus,itemInProject,searchScope,recentItems,focusMinutes,focusMinutesLabel,focusSecondsOn,deleteMember,deleteProject,deleteFavorite,pruneSelectedFiles,resolveFileFilter,pushToast,subtaskLines,RUN_STATUS_ORDER,runPriority,sortRuns,runWaitLabel,reorderTodos,batchCompleteTodos,batchRescheduleTodos,batchAssignTodos,batchDeleteTodos,insertWidgetOrder,widgetWidth} from './domain.mjs';
+import {lazy,Suspense,useEffect,useLayoutEffect,useRef,useState,useMemo} from 'react';
+import {Home,CheckCheck,Lightbulb,NotebookText,Folder,Paperclip,CalendarDays,Orbit,Bot,Trophy,Settings,Plus,Search,PanelLeft,ArrowUpRight,X,Trash2,Check,Play,Pause,RotateCcw,Copy,Send,Grip,ChevronRight,ChevronDown,Flag,Tag,Repeat,ListChecks,Download,Upload,Lock,Info,AlertTriangle,Keyboard,Image as ImageIcon,Film,Music,FileText,FileSpreadsheet,Presentation,FileArchive,FileCode,Unlink,FolderInput,Sparkles,HelpCircle,Pencil,Pin,PinOff,Archive,ArchiveRestore,Bell,Moon,Sun,GripVertical,Cake,CalendarClock,Link2Off,Timer} from 'lucide-react';
+import {createState,dispatchTask,reviewRun,toggleTodo,uid,today,localDate,addDays,msUntilMidnight,validateState,flowbackRun,undoFlowback,writebackPreview,FLOWBACK_MODES,memberGrowth,memberUsageTotals,formatTokens,estimateTokens,AI_LIMITS,setRunError,purgeTrash,hardDeleteItem,emptyTrash,backupDue,migrateHomeWidgets,validateExternalUrl,partitionProjects,groupTodos,subtaskProgress,ideaNoteCounts,filterIdeasNotes,ideaTagCounts,toggleItemPinned,setProjectArchived,runActionGate,timelineEventTarget,itemExcerpt,parseTags,isPendingFile,fileInboxCounts,filterFiles,fileMeta,formatFileSize,SETTINGS_SECTIONS,resolvePageRoute,parseDeepLink,AI_TEAM_TABS,motionLabTarget,upsertDailyReview,findDailyReview,convertIdeaToTodo,convertedTodoOf,applyRunDraft,aiStatusOfItem,duplicateDispatches,runStatusTransition,moveRunStatus,itemInProject,projectIdsOf,searchScope,recentItems,focusMinutes,focusMinutesLabel,focusSecondsOn,deleteMember,deleteProject,deleteFavorite,pruneSelectedFiles,resolveFileFilter,pushToast,subtaskLines,RUN_STATUS_ORDER,runPriority,sortRuns,runWaitLabel,reorderTodos,batchCompleteTodos,batchRescheduleTodos,batchAssignTodos,batchDeleteTodos,insertWidgetOrder,widgetWidth,renameMember,deleteRelation,restoreRelation,deleteRun,restoreRun,CALENDAR_EVENT_TYPES,eventTypeOf,eventTypeMeta} from './domain.mjs';
 import {SpaceBar,SpaceSidebar,type Space} from './components/SpaceNavigation';
 import AIWorkspace from './modules/AIWorkspace';
-import {isApiReady,runViaApi,runChat,hasApiKey,setApiKey,clearApiKey,initApiKeys,keyStorageMode} from './aiClient';
+import {isApiReady,runViaApi,runChat,hasApiKey,setApiKey,clearApiKey,initApiKeys,keyStorageMode,listStoredKeyIds} from './aiClient';
+// @ts-ignore 纯逻辑 .mjs（孤儿密钥判定）
+import {orphanSecretIds,orphanSecretLabel} from './secret-orphans.mjs';
 import {baseUrlChangeRisk,sanitizeRestoredState,backupWarnings} from './security.mjs';
 // @ts-ignore 纯逻辑 .mjs（审计第三批性能大库）
 import {PAGE_SIZES,pageSlice,layoutSpringEnabled,createSaveScheduler,pruneEvents} from './perf.mjs';
@@ -17,12 +19,16 @@ import {ensureBlocks,isValidBlocks} from './blocks/blocks.mjs';
 import {singleItemFile} from './export/exporters.mjs';
 import {dueReminders,inQuietHours,filterNewReminders,pruneNotifiedKeys} from './notify/reminders.mjs';
 // @ts-ignore 纯逻辑 .mjs（通知中心 C 组合）
-import {makeNotification,addNotification,unreadCount,markNotificationRead,markAllNotificationsRead,filterNotifications,NOTIFICATION_CATEGORIES,notificationTimeLabel} from './notifications.mjs';
+import {makeNotification,addNotification,unreadCount,markNotificationRead,markAllNotificationsRead,filterNotifications,NOTIFICATION_CATEGORIES,notificationTimeLabel,shouldPersistNotification} from './notifications.mjs';
+// @ts-ignore 纯逻辑 .mjs（陪伴球动作系统）
+import {petState,petFocusFraction,isPetIdle,PET_IDLE_MS} from './pet.mjs';
 import {BUILTIN_TOOLS,runToolLoop} from './mcp/mcpCore.mjs';
 import {executeBuiltinTool} from './mcp/builtinTools.mjs';
 const BlockEditor=lazy(()=>import('./phase2/BlockEditor'));
 import {MemberBadge} from './modules/MembersModule';
-import {createFocusSession,pauseFocus,resumeFocus,remainingMs,settleFocus,loadFocusSession,saveFocusSession} from './focus/focusSession.mjs';
+import {createFocusSession,pauseFocus,resumeFocus,resetFocus,formatFocusClock,remainingMs,settleFocus,loadFocusSession,saveFocusSession,FOCUS_DURATION_PRESETS,normalizeFocusMinutes,isFocusPreset,focusDurationSec} from './focus/focusSession.mjs';
+// @ts-ignore 纯逻辑 .mjs（同步冲突审查 重新设计6）
+import {syncStateSummary,syncDiffExamples,mergeSyncStates,syncPendingOf} from './sync/syncCore.mjs';
 import {matchScore,highlightRanges} from './search.mjs';
 import {AnimatePresence,motion,MotionConfig} from 'framer-motion';
 import {AnimatedNumber,CheckMark,useFeelReduced,ReducedMotionProvider} from './components/motionFeel';
@@ -36,6 +42,8 @@ import {useMotionPreference} from './motion/useMotionPreference';
 import {rememberItem} from './memory/model.mjs';
 import {paletteKeyAction,readyMembers,pickAskMember,answerItemPayload,breadcrumbLabels} from './palette.mjs';
 import {islandSummary} from './island.mjs';
+// @ts-ignore 纯逻辑 .mjs（25 供应商预设 + 本机 AI 通用检测）
+import {AI_PROVIDER_PRESETS,matchProviderPreset,applyProviderPreset,validateManualAi} from './ai-providers.mjs';
 import {AchievementWall,evaluateAchievements,playAchievementSound,achievementByKey,ACHIEVEMENTS,badgeStyle,rarityNames,achievementMetrics,progressLabel,type AchievementDef} from './achievements';
 // @ts-ignore 纯逻辑 .mjs（挂件选择：稀有度排序/挤掉计算）
 import {selectCharms,displacedCharms} from './achievement-icons.mjs';
@@ -59,6 +67,8 @@ function PagedList({list,pageSize=PAGE_SIZES.cards,query='',reduced=false,resetK
 export default function App(){
  const [s,setS]=useState<any>(null),[error,setError]=useState(''),[page,rawSetPage]=useState('home'),[query,setQuery]=useState(''),[toasts,setToasts]=useState<any[]>([]),[todayStr,setTodayStr]=useState(today()),[online,setOnline]=useState(()=>typeof navigator==='undefined'||navigator.onLine!==false),[onboardStep,setOnboardStep]=useState(0),[onboardPaused,setOnboardPaused]=useState(false),[runDraftState,setRunDraftState]=useState('idle'),[trashConfirm,setTrashConfirm]=useState(''),[saving,setSaving]=useState(false),[modal,setModal]=useState<any>(null),[draft,setDraft]=useState<Row>({}),[detail,setDetail]=useState<any>(null),[editLayout,setEditLayout]=useState(false),[drag,setDrag]=useState(''),[targets,setTargets]=useState<string[]>([]),[instruction,setInstruction]=useState(''),[dispatchId,setDispatchId]=useState(''),[selectedDate,setSelectedDate]=useState(today()),[month,setMonth]=useState(today().slice(0,7)),[focusSession,setFocusSession]=useState<any>(null),[activeAI,setActiveAI]=useState('codex'),[split,setSplit]=useState(false),[side,setSide]=useState(true),[hover,setHover]=useState('');
  const [memoryFocus,setMemoryFocus]=useState<{date?:string,sourceId?:string}|null>(null);
+ const [memoryReturn,setMemoryReturn]=useState(false); // 19 从时间线跳记忆空间时显示「返回时间线」
+ const [detectResults,setDetectResults]=useState<any[]|null>(null),[detecting,setDetecting]=useState(false),[manualAi,setManualAi]=useState<Row>({name:'',path:''});
  const [paletteOpen,setPaletteOpen]=useState(false),[paletteQuery,setPaletteQuery]=useState(''),[paletteIndex,setPaletteIndex]=useState(0),[paletteStack,setPaletteStack]=useState<any[]>([]),[ask,setAsk]=useState<any>(null),[recentSearches,setRecentSearches]=useState<string[]>(()=>{try{return JSON.parse(localStorage.getItem('ideadrop-recent-searches')||'[]');}catch{return[];}});
  const [memorySuggest,setMemorySuggest]=useState<any>(null),[focusPrompt,setFocusPrompt]=useState<any>(null),[celebrate,setCelebrate]=useState<any>(null);
  const [quickOpen,setQuickOpen]=useState(false),[toolConfirm,setToolConfirm]=useState<any>(null),[plainBody,setPlainBody]=useState(false);
@@ -66,7 +76,7 @@ export default function App(){
  // 解锁飞行：新成就先弹出（徽章+名字）→ 飞入右上角挂件串落位，被挤掉的淡出；reduced-motion 直接出现。
  const [charmFlight,setCharmFlight]=useState<any>(null),[landedCharm,setLandedCharm]=useState('');
  const charmFlightRef=useRef<any>(null),charmFlightQueue=useRef<any[]>([]),charmEls=useRef(new Map<string,HTMLElement>()),prevCharmKeys=useRef<string[]>([]);
- const [keyTick,setKeyTick]=useState(0),[pendingBaseUrl,setPendingBaseUrl]=useState<any>(null),[pendingClearKey,setPendingClearKey]=useState(''),[restoreReview,setRestoreReview]=useState<any>(null);
+ const [keyTick,setKeyTick]=useState(0),[orphanKeys,setOrphanKeys]=useState<string[]>([]),[pendingBaseUrl,setPendingBaseUrl]=useState<any>(null),[pendingClearKey,setPendingClearKey]=useState(''),[restoreReview,setRestoreReview]=useState<any>(null);
  const restoreResolve=useRef<any>(null);
  const [formError,setFormError]=useState(''),[showAdvanced,setShowAdvanced]=useState(false),[executing,setExecuting]=useState<string[]>([]),[flowProject,setFlowProject]=useState(''),[relTarget,setRelTarget]=useState(''),[relQuery,setRelQuery]=useState(''),[relLabel,setRelLabel]=useState('参考'),[diffMode,setDiffMode]=useState(''),[storageInfo,setStorageInfo]=useState<any>(null);
  const [creationOrigin,setCreationOrigin]=useState<MorphOrigin|null>(null),[navigationIntent,setNavigationIntent]=useState<{space:Space,page:string}|null>(null);
@@ -75,8 +85,13 @@ export default function App(){
  const [aiTab,setAiTab]=useState<'tasks'|'native'>('tasks');
  const [selectKind,setSelectKind]=useState('idea'),[confirmDelete,setConfirmDelete]=useState<any>(null),[focusChoice,setFocusChoice]=useState('');
  const [uploadOver,setUploadOver]=useState(false),[onboardClosing,setOnboardClosing]=useState(false),[themeSwitching,setThemeSwitching]=useState(false);
- const [petOpen,setPetOpen]=useState(false),[widgetDrop,setWidgetDrop]=useState<any>(null),[notifView,setNotifView]=useState(''),[notifFilter,setNotifFilter]=useState('all'),[todoSelect,setTodoSelect]=useState(false),[selectedTodos,setSelectedTodos]=useState<string[]>([]),[batchPanel,setBatchPanel]=useState(''),[batchDate,setBatchDate]=useState(today()),[sortDrag,setSortDrag]=useState<any>(null);
+ const [syncReview,setSyncReview]=useState<any>(null),[syncBusy,setSyncBusy]=useState(''),[syncApproved,setSyncApproved]=useState<string[]>([]),[focusCustom,setFocusCustom]=useState('');
+ const [focusResetting,setFocusResetting]=useState(false),[focusCelebrating,setFocusCelebrating]=useState(false);
+ const [petOpen,setPetOpen]=useState(false),[petFocusOpen,setPetFocusOpen]=useState(false),[widgetDrop,setWidgetDrop]=useState<any>(null),[notifView,setNotifView]=useState(''),[notifFilter,setNotifFilter]=useState('all'),[todoSelect,setTodoSelect]=useState(false),[selectedTodos,setSelectedTodos]=useState<string[]>([]),[batchPanel,setBatchPanel]=useState(''),[batchDate,setBatchDate]=useState(today()),[sortDrag,setSortDrag]=useState<any>(null);
  const notifTimer=useRef<any>(null);
+ // 陪伴球动作：开心跳/轻跳为瞬时态（时间戳 key），打盹由闲置检测驱动。
+ const [petCelebrate,setPetCelebrate]=useState(0),[petAlert,setPetAlert]=useState(0),[petIdle,setPetIdle]=useState(false);
+ const petPrevUnread=useRef<any>(null),petLastActivity=useRef(Date.now());
  const [ideaFilter,setIdeaFilter]=useState('all'),[ideaTag,setIdeaTag]=useState(''),[fileFilter,setFileFilter]=useState('all'),[selectedFiles,setSelectedFiles]=useState<string[]>([]),[bulkProject,setBulkProject]=useState(''),[fileStatus,setFileStatus]=useState<Row>({}),[settingsSection,setSettingsSection]=useState('appearance'),[settingsTarget,setSettingsTarget]=useState('');
  // 一次打开固定形变来源，失败重试补充记录ID时不重建面板。
  const modalOrigin=useMemo(()=>{const creating=(modal==='item'||modal==='project')&&!draft.id||modal==='favorite'||modal==='member';return modal&&creating?creationOrigin:null;},[modal,creationOrigin]);
@@ -86,12 +101,38 @@ export default function App(){
  const navigationPending=useRef<Promise<unknown>>(Promise.resolve());
  const navigationVersion=useRef(0);
  const reduceMotion=useMotionPreference(!!s?.settings.reduced);
- useEffect(()=>{if(s)prevCharmKeys.current=selectCharms(s.achievements||[],ACHIEVEMENTS,4).map((e:any)=>e.key);},[s?.achievements]);
+ const reduceMotionRef=useRef(false);reduceMotionRef.current=reduceMotion;
+ // 删成员后 activeAI/派活目标不留 stale（默认 codex 被删、恢复备份换成员都覆盖）
+ useEffect(()=>{if(!s)return;const ids=s.members.map((m:Row)=>m.id);
+  if(ids.length&&!ids.includes(activeAI))setActiveAI(ids[0]);
+  setTargets(v=>{const next=v.filter(id=>ids.includes(id));return next.length===v.length?v:next;});
+ },[s?.members,activeAI]);
+ useEffect(()=>{if(s)prevCharmKeys.current=selectCharms(s.achievements||[],ACHIEVEMENTS,4,s.settings?.featuredAchievements||[]).map((e:any)=>e.key);},[s?.achievements]);
  const feelReduced=useFeelReduced(reduceMotion); // 本组动效同时尊重系统 prefers-reduced-motion
  const contentSurface=useRef<HTMLDivElement>(null);
  // #40 主题切换：切换瞬间全区域同步过渡（theme-switching 类持续一个 base 时长）
  const themeRef=useRef<string|undefined>(undefined);
  useEffect(()=>{const theme=s?.settings.theme||'light';if(themeRef.current===undefined||themeRef.current===theme){themeRef.current=theme;return;}themeRef.current=theme;if(reduceMotion)return;setThemeSwitching(true);const t=setTimeout(()=>setThemeSwitching(false),mt.dur.base*1000);return ()=>clearTimeout(t);},[s?.settings.theme,reduceMotion]);
+ // 陪伴球通知联动：未读数增加时轻跳两下后安静（首次加载已有未读不跳）；感叹号由未读数常驻驱动，读完消失。
+ const petUnread=unreadCount(s?.notifications||[]);
+ useEffect(()=>{
+  const prev=petPrevUnread.current;petPrevUnread.current=petUnread;
+  if(prev===null||petUnread<=prev||reduceMotion||s?.settings.petActions===false)return;
+  const key=Date.now();setPetAlert(key);
+  const id=setTimeout(()=>setPetAlert(v=>v===key?0:v),1200);return ()=>clearTimeout(id);
+ },[petUnread,reduceMotion,s?.settings.petActions]);
+ // 陪伴球打盹：久无操作闭眼变暗 zZ，任意操作立刻醒。
+ useEffect(()=>{
+  const wake=()=>{petLastActivity.current=Date.now();setPetIdle(false);};
+  const move=()=>{if(Date.now()-petLastActivity.current>1000)wake();};
+  const check=setInterval(()=>{if(isPetIdle(petLastActivity.current,Date.now(),PET_IDLE_MS))setPetIdle(true);},10000);
+  window.addEventListener('pointerdown',wake);window.addEventListener('keydown',wake);
+  window.addEventListener('wheel',wake,{passive:true});window.addEventListener('pointermove',move,{passive:true});
+  return ()=>{clearInterval(check);window.removeEventListener('pointerdown',wake);
+   window.removeEventListener('keydown',wake);window.removeEventListener('wheel',wake);
+   window.removeEventListener('pointermove',move);};
+ },[]);
+ useEffect(()=>{const id=setTimeout(()=>{void import('./phase2/BlockEditor').catch(()=>{});},1200);return ()=>clearTimeout(id);},[]); // 空闲预加载块编辑器，随手记打开即写
  useEffect(()=>{window.scrollTo(0,0);},[page]); // 切页回顶，避免上一页滚动位置把面包屑/标题滚出首屏
  // 设置子导航定位：从 AI 团队页等入口跳入时，等切页动效后滚动到目标区并高亮。
  useEffect(()=>{
@@ -133,7 +174,7 @@ export default function App(){
  useEffect(()=>{setFormError('');if(modal==='item')setSaveFeedback('idle');return()=>clearTimeout(saveTimer.current);},[modal]);
  const executingRef=useRef(new Set<string>());
  const stateRef=useRef<any>(null),pending=useRef(Promise.resolve()),saveScheduler=useRef<any>(null),hoverTimer=useRef<any>(null),busyActions=useRef(new Set<string>()),islandSig=useRef(''),focusRestored=useRef(false);
- const toastSeq=useRef(0),draftWarned=useRef(new Set<string>()),runDraftTimer=useRef<any>(null);
+ const toastSeq=useRef(0),draftWarned=useRef(new Set<string>()),runDraftTimer=useRef<any>(null),focusFxTimer=useRef<any>(null);
  // Toast 队列：新消息不顶掉旧的，最多同屏 3 条，其余排队；类型色 + 可撤销动作。
  // toast 同时落进通知中心持久化（C 组合）：延迟一拍写入，避免与同批 update 互相覆盖；skipCenter 的内部提示不落。
  const persistNotification=(notif:any)=>{setTimeout(()=>{const cur=stateRef.current;if(!cur)return;
@@ -142,7 +183,7 @@ export default function App(){
   const type=opts.type||(/失败|错误|不能为空|请先|未配置|无法|拒绝|过长|离线|连不上|超时/.test(text)?'error':/已|成功|完成|通过/.test(text)?'success':'info');
   const id=++toastSeq.current;
   setToasts(q=>pushToast(q,{id,text,type,actionLabel:opts.actionLabel,onAction:opts.onAction,duration:opts.duration||(opts.actionLabel?8000:4500)})); // 带撤销的 toast 不被挤掉
-  if(!opts.skipCenter)persistNotification(makeNotification({id:'n-'+Date.now()+'-'+id,text,type,category:opts.category,kind:opts.kind,page:opts.page,itemId:opts.itemId,key:opts.key}));
+  if(!opts.skipCenter&&shouldPersistNotification({text,type,category:opts.category,kind:opts.kind,key:opts.key}))persistNotification(makeNotification({id:'n-'+Date.now()+'-'+id,text,type,category:opts.category,kind:opts.kind,page:opts.page,itemId:opts.itemId,key:opts.key}));
  };
  const dismissToast=(id:number)=>setToasts(q=>q.filter(t=>t.id!==id));
  // 重复点击守卫：同一动作进行中直接忽略（转待办/存复盘/交给 AI 等）。
@@ -150,7 +191,9 @@ export default function App(){
   function processCharmFlight(){
   if(charmFlightRef.current||!charmFlightQueue.current.length)return;
   const item=charmFlightQueue.current.shift();
-  const flight={...item,phase:'pop'};charmFlightRef.current=flight;setCharmFlight(flight);if(item.sound)playAchievementSound(); // Steam 式：右下胶囊滑入时同步小音效，排队逐个响
+  const flight={...item,phase:'pop'};charmFlightRef.current=flight;setCharmFlight(flight);
+  const celebrateKey=Date.now();setPetCelebrate(celebrateKey);
+  setTimeout(()=>setPetCelebrate(v=>v===celebrateKey?0:v),1350); // 陪伴球开心跳与胶囊同步if(item.sound)playAchievementSound(); // Steam 式：右下胶囊滑入时同步小音效，排队逐个响
   setTimeout(()=>{
    const popBadge=document.querySelector('.ach-unlock-pop-badge')?.getBoundingClientRect();
    const target=charmEls.current.get(item.def.key)?.querySelector('.ach-charm-badge')?.getBoundingClientRect()
@@ -170,7 +213,7 @@ export default function App(){
   if(!fresh.length)return;
   fresh.forEach(def=>persistNotification(makeNotification({id:'n-ach-'+def.key+'-'+Date.now(),text:'成就解锁：'+def.title,type:'success',category:'achievement',page:'achievements',key:'achievement:'+def.key})));
   if(reduceMotion){if(sound)playAchievementSound();return;} // reduced-motion：挂件直接出现，无弹出/飞行
-  const afterKeys=selectCharms(next?.achievements||[],ACHIEVEMENTS,4).map((e:any)=>e.key);
+  const afterKeys=selectCharms(next?.achievements||[],ACHIEVEMENTS,4,next?.settings?.featuredAchievements||[]).map((e:any)=>e.key);
   fresh.forEach((def,i)=>charmFlightQueue.current.push({def,sound,landed:afterKeys.includes(def.key),
    leaving:i===0?displacedCharms(prevCharmKeys.current,afterKeys,def.key):[]}));
   processCharmFlight();
@@ -189,13 +232,22 @@ export default function App(){
  // 灵动岛：主窗口状态（专注/AI/今日待办）同步给岛窗口；岛的快速记录回传到这里落盘。
  useEffect(()=>{if(!s||!window.desktop.island)return;
   const focusTitle=(s.items||[]).find((i:Row)=>i.id===focusSession?.taskId)?.title||'';
-  const summary=islandSummary(s,{timer:Math.ceil(remainingMs(focusSession)/1000)||25*60,running:!!focusSession?.running,focusTitle,executing:executing.length,focusTotal:focusSession?.durationSec||25*60,focusEndsAt:focusSession?.running?focusSession.endsAt:0});
+  const summary=islandSummary(s,{timer:Math.ceil(remainingMs(focusSession)/1000)||25*60,running:!!focusSession?.running,paused:!!focusSession&&!focusSession.running,focusTitle,executing:executing.length,focusTotal:focusSession?.durationSec||25*60,focusEndsAt:focusSession?.running?focusSession.endsAt:0});
   const sig=JSON.stringify({...summary,focus:{...summary.focus,seconds:0,label:''}});
   if(sig===islandSig.current)return; // 仅变化时 publish，不每秒刷 IPC
   islandSig.current=sig;
   window.desktop.island.publish(summary).catch(()=>{});
  },[s,focusSession,executing]);
  useEffect(()=>{if(!window.desktop.island?.onTheme)return;return window.desktop.island.onTheme((theme:string)=>{if(stateRef.current)update(n=>{n.settings.islandTheme=theme;}).catch(()=>{});});},[]);
+ // 23b 灵动岛磁贴深链：落到对应页，条目开详情，专注/待审核滚到对应卡片。
+ useEffect(()=>{if(!window.desktop.island?.onOpenTarget)return;return window.desktop.island.onOpenTarget((target:Row)=>{
+  if(!target?.page)return;
+  if(target.page==='console')setAiTab('tasks');
+  setPage(target.page);
+  const item=target.itemId?stateRef.current?.items.find((i:Row)=>i.id===target.itemId&&!i.deleted):null;
+  if(item)setTimeout(()=>setDetail(item),380);
+  else if(target.anchor)setTimeout(()=>{document.querySelector(target.anchor==='focus'?'.focus-a-card':'.board-review,.run-group.st-review')?.scrollIntoView({behavior:reduceMotionRef.current?'auto':'smooth',block:'center'});},450);
+ });},[]);
  useEffect(()=>{if(!window.desktop.island?.onCapture)return;return window.desktop.island.onCapture(({kind,title}:Row)=>{if(!stateRef.current||!title)return;const now=new Date().toISOString();update(n=>{n.items.push({id:uid(),kind:kind==='todo'?'todo':'idea',title,body:'',projectId:'',tags:'灵动岛',date:kind==='todo'?today():'',priority:'普通',subtasks:'',repeat:'无',memory:false,created:now,updated:now});}).then(()=>message(kind==='todo'?'灵动岛已存为今日待办：'+title:'灵动岛已存为想法：'+title)).catch(()=>{});});},[]);
  // 专注：目标时间戳驱动。App 只在开始/暂停/切换/结束时变状态，每秒重渲染下沉到 FocusTimer 子组件。
  useEffect(()=>{if(focusRestored.current)saveFocusSession(localStorage,focusSession);},[focusSession]); // 恢复完成前不写，避免挂载时 null 删掉已保存会话
@@ -234,8 +286,9 @@ export default function App(){
    if(inQuietHours(new Date(),{start:cfg.quietStart,end:cfg.quietEnd}))return;
    const fresh=filterNewReminders(dueReminders(st,new Date(),{notifyTodos:cfg.todos,notifyReview:cfg.review}),st.settings.notifiedKeys||[]);
    if(!fresh.length)return;
-   fresh.slice(0,3).forEach(notifyReminder);
-   update(n=>{n.settings.notifiedKeys=pruneNotifiedKeys([...(n.settings.notifiedKeys||[]),...fresh.map((r:Row)=>r.key)],200);}).catch(()=>{});
+   const sent=fresh.slice(0,3); // 只标记真正发出的，其余下轮补发，不被吞
+   sent.forEach(notifyReminder);
+   update(n=>{n.settings.notifiedKeys=pruneNotifiedKeys([...(n.settings.notifiedKeys||[]),...sent.map((r:Row)=>r.key)],200);}).catch(()=>{});
   };
   const first=setTimeout(check,4000);
   const id=setInterval(check,60000);
@@ -275,7 +328,7 @@ export default function App(){
   };
   window.addEventListener('keydown',fn);return ()=>window.removeEventListener('keydown',fn);
  },[]);
- useEffect(()=>{const fn=(e:KeyboardEvent)=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();if(!paletteOpen)update(n=>{n.settings.paletteOpens=(n.settings.paletteOpens||0)+1;}).catch(()=>{});setPaletteOpen(v=>!v);setPaletteQuery('');setPaletteIndex(0);setPaletteStack([]);setAsk(null);return;}if(e.key==='Escape'){if(petOpen){setPetOpen(false);return;}if(notifView){setNotifView('');return;}if(todoSelect){setTodoSelect(false);setSelectedTodos([]);setBatchPanel('');return;}if(paletteOpen){if(paletteKeyAction({key:'Escape',depth:paletteStack.length,mode:ask?'ask':paletteStack.length?'submenu':'search'})==='pop')popPalette();else closePalette();return;}if(editLayout&&!modal&&!detail){setEditLayout(false);return;}closeModal();setDetail(null);setDispatchId('');setDrag('');setTargets([]);}};window.addEventListener('keydown',fn);return()=>window.removeEventListener('keydown',fn);},[paletteOpen,paletteStack,ask,modal,runDraftState,editLayout,detail,notifView,todoSelect,petOpen]);
+ useEffect(()=>{const fn=(e:KeyboardEvent)=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();if(!paletteOpen)update(n=>{n.settings.paletteOpens=(n.settings.paletteOpens||0)+1;}).catch(()=>{});setPaletteOpen(v=>!v);setPaletteQuery('');setPaletteIndex(0);setPaletteStack([]);setAsk(null);return;}if(e.key==='Escape'){if(confirmDelete){setConfirmDelete(null);return;}if(s?.settings?.onboarded!==true&&!onboardPaused&&!modal&&!paletteOpen&&!detail&&!quickOpen){setOnboardPaused(true);return;}if(petOpen){setPetOpen(false);setPetFocusOpen(false);return;}if(notifView){setNotifView('');return;}if(todoSelect){setTodoSelect(false);setSelectedTodos([]);setBatchPanel('');return;}if(paletteOpen){if(paletteKeyAction({key:'Escape',depth:paletteStack.length,mode:ask?'ask':paletteStack.length?'submenu':'search'})==='pop')popPalette();else closePalette();return;}if(editLayout&&!modal&&!detail){setEditLayout(false);return;}closeModal();setDetail(null);setDispatchId('');setDrag('');setTargets([]);}};window.addEventListener('keydown',fn);return()=>window.removeEventListener('keydown',fn);},[paletteOpen,paletteStack,ask,modal,runDraftState,editLayout,detail,notifView,todoSelect,petOpen,confirmDelete,onboardPaused,quickOpen,s?.settings?.onboarded]);
  // 深链兼容：#workspace 等旧链接落到 AI 团队对应页签。
  useEffect(()=>{const fn=()=>{const deep=parseDeepLink(location.hash);if(deep)setPage(deep.legacy?'workspace':deep.aiTab?('console/'+deep.aiTab):deep.page);};window.addEventListener('hashchange',fn);return()=>window.removeEventListener('hashchange',fn);},[page,space]);
  // 审计第三批：落盘合并防抖。连续更新只保留最新状态，150ms 窗口合并为一次全量序列化落盘；
@@ -317,6 +370,13 @@ export default function App(){
   navigationPending.current=new Promise<void>(resolve=>setTimeout(()=>{ghost?.remove();contentSurface.current?.classList.remove('page-enter');resolve();},mt.dur.base*1000));
  }
  function cancelPendingNavigation(){setNavigationIntent(null);navigationVersion.current++;navigationPending.current=Promise.resolve();}
+ // 真人走查：切页（深链/后退/侧栏）时关掉所有浮层，不让弹窗盖在新页面上挡操作。
+ function closeOverlaysForNavigation(){
+  setModal(null);setDetail(null);setPaletteOpen(false);setAsk(null);setQuickOpen(false);
+  setConfirmDelete(null);setPetOpen(false);setPetFocusOpen(false);setNotifView('');
+  setDispatchId('');setDrag('');setTargets([]);setHover('');setMemorySuggest(null);
+  setCelebrate(null);setSyncReview(null);setToolConfirm(null);setFocusPrompt(null);
+ }
  function setPage(rawNext:string){
   // 阶段3合并：旧 'workspace' 与 'console/native|tasks' 统一落到 AI 团队对应页签（收藏/Ctrl+K/快捷键/深链兼容）。
   const deep=rawNext.includes('/')?parseDeepLink(rawNext):null;
@@ -324,6 +384,8 @@ export default function App(){
   if(route.aiTab)setAiTab(route.aiTab as 'tasks'|'native');
   const target:Space=next==='console'?'ai':['home','tasks','ideas','calendar','memory','achievements'].includes(next)?'personal':space;
   if(next===page&&target===space){pageMemory.current[target]=page;cancelPendingNavigation();return;}
+  if(next!=='memory'){setMemoryFocus(null);setMemoryReturn(false);} // 单日回顾只作用于本次进入，再进记忆空间不残留筛选
+  closeOverlaysForNavigation();
   pageMemory.current[target]=next;setNavigationIntent({space:target,page:next});
   navigateWithMotion(()=>{if(target!==space){queries.current[space]=query;setQuery(queries.current[target]||'');}
    rawSetPage(next);setNavigationIntent(null);setHover('');setEditLayout(false);
@@ -332,6 +394,7 @@ export default function App(){
  }
  function switchSpace(next:Space){
   if(next===space){pageMemory.current[space]=page;cancelPendingNavigation();return;}
+  closeOverlaysForNavigation();
   setNavigationIntent({space:next,page:pageMemory.current[next]||(next==='ai'?'console':'home')});
   navigateWithMotion(()=>{setNavigationIntent(null);queries.current[space]=query;setQuery(queries.current[next]||'');setHover('');setEditLayout(false);
    const saved={...stateRef.current.settings.spacePages,...pageMemory.current};const restored=resolvePageRoute(saved[next]||(next==='ai'?'console':'home'));if(restored.aiTab)setAiTab(restored.aiTab as 'tasks'|'native');rawSetPage(restored.page);pageMemory.current[next]=restored.page;
@@ -348,13 +411,13 @@ export default function App(){
  const filteredIds=useMemo(()=>new Set(filtered.map(i=>i.id)),[filtered]);
  // 审计第三批：一次遍历建索引，卡片/项目卡不再逐个全量 filter（3000 条时旧实现每卡 O(N)）。
  const convertedBySource=useMemo(()=>{const m=new Map<string,Row>();for(const i of items)if(i.kind==='todo'&&i.sourceIdeaId)m.set(i.sourceIdeaId,i);return m;},[items]);
- const itemsByProject=useMemo(()=>{const m=new Map<string,Row[]>();for(const i of items){const pids=i.projectIds?.length?i.projectIds:(i.projectId?[i.projectId]:[]);for(const pid of pids){if(!m.has(pid))m.set(pid,[]);m.get(pid)!.push(i);}}return m;},[items]);
+ const itemsByProject=useMemo(()=>{const m=new Map<string,Row[]>();for(const i of items){for(const pid of projectIdsOf(i)){if(!m.has(pid))m.set(pid,[]);m.get(pid)!.push(i);}}return m;},[items]);
  const projectAgg=useMemo(()=>{
   const itemById=new Map(items.map(i=>[i.id,i])),agg=new Map<string,Row>();
   const of=(pid:string):Row=>{if(!agg.has(pid))agg.set(pid,{content:0,todos:0,done:0,focusSec:0,runs:0});return agg.get(pid)!;};
   for(const [pid,list] of itemsByProject){const a=of(pid);a.content=list.length;for(const i of list)if(i.kind==='todo'){a.todos++;if(i.done)a.done++;}}
-  for(const f of (s?.focus||[])){const it=itemById.get(f.taskId);if(!it)continue;for(const pid of (it.projectIds?.length?it.projectIds:(it.projectId?[it.projectId]:[])))of(pid).focusSec+=f.seconds||0;}
-  for(const r of (s?.runs||[])){const it=itemById.get(r.sourceId);if(!it)continue;for(const pid of (it.projectIds?.length?it.projectIds:(it.projectId?[it.projectId]:[])))of(pid).runs++;}
+  for(const f of (s?.focus||[])){const it=itemById.get(f.taskId);if(!it)continue;for(const pid of projectIdsOf(it))of(pid).focusSec+=f.seconds||0;}
+  for(const r of (s?.runs||[])){const it=itemById.get(r.sourceId);if(!it)continue;for(const pid of projectIdsOf(it))of(pid).runs++;}
   return agg;
  },[items,itemsByProject,s?.focus,s?.runs]); // 记忆空间有自己的搜索，不受顶部全局搜索偷偷过滤
  const projectName=(id:string)=>s?.projects.find((p:Row)=>p.id===id)?.title||'未归项目';
@@ -363,11 +426,11 @@ export default function App(){
  const openNew=(kind:string)=>{if(kind==='file'){void importFiles();return;}let restored=null;try{restored=JSON.parse(localStorage.getItem('ideadrop-draft-'+kind)||'null');}catch{}const value=(restored&&restored.kind===kind?restored:null)||{kind,title:'',body:'',projectId:'',tags:'',date:kind==='todo'?today():'',priority:'普通',subtasks:'',repeat:'无',memory:false};setDraft(value);setShowAdvanced(!!(value.subtasks||value.tags||value.memoryDate||value.projectId||value.memory||(value.repeat&&value.repeat!=='无')));setModal('item');};
  useEffect(()=>{if(modal!=='item'||draft.id||!draft.kind)return;try{localStorage.setItem('ideadrop-draft-'+draft.kind,JSON.stringify(draft));draftWarned.current.delete(draft.kind);}catch{/* 超配额降级：内容留在弹窗里，不白屏、不丢正在写的内容 */
   if(!draftWarned.current.has(draft.kind)){draftWarned.current.add(draft.kind);message('草稿过大，未能自动保存到本机；内容仍在弹窗里，请尽快保存或精简正文',{type:'error'});}}},[draft,modal]);
- function openEdit(item:Row){setDraft({...item});setShowAdvanced(!!(item.subtasks||item.tags||item.memoryDate||item.projectId||item.memory||(item.repeat&&item.repeat!=='无')));setDetail(null);setModal('item');}
+ function openEdit(item:Row,opts:any=null){setDraft({...item,...(opts?.calendar?{calendarEvent:true,eventType:eventTypeOf(item)}:{})});setShowAdvanced(!!(item.subtasks||item.tags||item.memoryDate||item.projectId||item.memory||(item.repeat&&item.repeat!=='无')));setDetail(null);setModal('item');}
  async function saveItem(e:React.FormEvent){
   e.preventDefault();if(saveFeedback==='saving'||saveFeedback==='success')return;if(draft.kind==='file'&&!draft.path){setFormError('素材需要先选择本机文件才能保存，请点下方「选择文件」导入。');return;}if(!requireField(draft.title,'标题'))return;
   setSaveFeedback('saving');
-  const value={...draft,title:draft.title.trim(),id:draft.id||uid(),created:draft.created||new Date().toISOString(),updated:new Date().toISOString()};
+  const {calendarEvent:_cal,...restDraft}=draft;const value:Row={...restDraft,title:draft.title.trim(),id:draft.id||uid(),created:draft.created||new Date().toISOString(),updated:new Date().toISOString()};if(_cal){value.eventType=value.eventType||'todo';value.kind=value.eventType==='todo'?'todo':'note';if(value.eventType!=='todo'){delete value.done;delete value.completedAt;}}
   try{await update(n=>{const index=n.items.findIndex((i:Row)=>i.id===value.id);if(index>=0)n.items[index]=value;else n.items.push(value);},{immediate:true});
     try{localStorage.removeItem('ideadrop-draft-'+draft.kind);}catch{}setSaveFeedback('success');message('已保存');
     saveTimer.current=setTimeout(()=>setModal(null),550);
@@ -381,7 +444,7 @@ export default function App(){
  function startFocusFor(item:Row){
   if(focusSession?.taskId===item.id){setPage('home');message('已在专注：'+item.title);return;}
   if(focusSession)settleAndRecord(focusSession); // 切换任务先结算上一段，不串账
-  setFocusSession(createFocusSession(item.id));
+  setFocusSession(createFocusSession(item.id,focusDurationSec(stateRef.current?.settings?.focusMinutes)));
   setPage('home');message('开始专注：'+item.title);
  }
  function settleAndRecord(session:any){
@@ -489,6 +552,8 @@ export default function App(){
   });
  }
  async function executeRun(run:Row){
+  const current=stateRef.current.runs.find((r:Row)=>r.id===run.id);
+  if(current&&!runActionGate(current.status).canExecute){message(runActionGate(current.status).executeReason||'这条已审核结束，不能再执行');return null;}
   const member=stateRef.current.members.find((m:Row)=>m.id===run.memberId);
   if(!member||!isApiReady(member)){message('该 AI 尚未配置 API：请在设置「AI 成员与接入」填写接口，或复制任务手动发送');return null;}
   if(executingRef.current.has(run.id))return null; // ref 守卫：同 tick 连点也不会双发 API/工具调用
@@ -519,20 +584,26 @@ export default function App(){
   await pending.current.catch(()=>{});
   const base=stateRef.current.settings.sync?.base||null;
   const result=await window.desktop.sync.now(syncConfig(),base);
+  const pendingKind=syncPendingOf(result.action);
   await update(n=>{n.settings.sync={...n.settings.sync,lastAt:result.at,lastStatus:result.action,
+    pending:pendingKind,
     lastMessage:result.action==='conflict'?'冲突副本：'+result.conflictCopy:'',
     ...(result.nextBase?{base:result.nextBase}:{})};});
+  if(pendingKind){
+    setSyncReview(result);
+    // 通知+顶栏感叹号双入口（重新设计 6）：处理完 pending 清除、标记消失。
+    message(result.action==='conflict'?'同步冲突待处理：本机与云端都改过，点顶栏感叹号审查':'云端有新版本待下载：点顶栏感叹号一键处理',
+      {type:'error',category:'system',key:'sync-pending',actionLabel:'审查',onAction:()=>setSyncReview(result)});
+  }
   if(!auto&&['up-to-date','uploaded','upload-first'].includes(result.action))
     message(result.action==='up-to-date'?'同步完成：已是最新':'同步完成：已上传（版本文件已保留）');
-  if(auto&&(result.action==='conflict'||result.action==='download-pending'))
-    message('自动同步发现远端更新/冲突，请到设置里确认应用（不会静默覆盖）',{type:'error'});
   return result;
  }
  async function doKeepLocal(){
   await pending.current.catch(()=>{});
   const result=await window.desktop.sync.keepLocal(syncConfig());
   await update(n=>{n.settings.sync={...n.settings.sync,base:result.nextBase,lastAt:result.at,
-    lastStatus:'uploaded',lastMessage:result.conflictCopy?'远端版已存冲突副本：'+result.conflictCopy:''};});
+    lastStatus:'uploaded',pending:'',lastMessage:result.conflictCopy?'远端版已存冲突副本：'+result.conflictCopy:''};});
   message('已保留本地版并上传，远端版已存为冲突副本');
   return result;
  }
@@ -546,10 +617,31 @@ export default function App(){
   try{await window.desktop.snapshot?.('pre-sync');}catch{}
   const localHash=await window.desktop.sync.hash(next).catch(()=>null);
   next.settings.sync={...next.settings.sync,base:{localHash,remoteHash:result.remoteHash},
-    lastAt:new Date().toISOString(),lastStatus:'downloaded',lastMessage:''};
+    lastAt:new Date().toISOString(),lastStatus:'downloaded',pending:'',lastMessage:''};
   stateRef.current=next;await commit(next);
   const removedCount=Object.values(removed).reduce((a:number,b:any)=>a+Number(b||0),0);
   message('已应用远端数据（授权 '+approved.size+' 项，未授权移除 '+removedCount+' 项路径/域名/本机配置；应用前已留快照）');
+ }
+ async function applyMergedSync(result:any,approved:Set<string>){
+  // 智能合并：本机与云端按 id 并集、同 id 取较新；合并结果走同一授权清洗后落盘并上传。
+  const merged=mergeSyncStates(stateRef.current,result.remoteState);
+  const local=stateRef.current;
+  const {state:cleaned,removed}=sanitizeRestoredState(merged,approved);
+  const next={...cleaned,toolLog:local.toolLog||[],
+    settings:{...cleaned.settings,sync:local.settings.sync,mcp:local.settings.mcp,
+      quickHotkey:local.settings.quickHotkey,notify:local.settings.notify,notifiedKeys:local.settings.notifiedKeys}};
+  try{await window.desktop.snapshot?.('pre-sync-merge');}catch{}
+  stateRef.current=next;await commit(next);
+  const up=await window.desktop.sync.keepLocal(syncConfig());
+  await update(n=>{n.settings.sync={...n.settings.sync,base:up.nextBase,lastAt:up.at,lastStatus:'uploaded',pending:'',
+    lastMessage:up.conflictCopy?'合并完成，云端原版已存冲突副本：'+up.conflictCopy:'合并完成并已上传'};});
+  const removedCount=Object.values(removed).reduce((a:number,b:any)=>a+Number(b||0),0);
+  message('智能合并完成并已上传（未授权移除 '+removedCount+' 项路径/域名/本机配置）');
+ }
+ async function openSyncReview(){
+  if(syncReview)return;
+  try{const r=await doSyncNow(false);if(!syncPendingOf(r?.action))message('同步已是最新，无待处理冲突');}
+  catch(e:any){message(e.message||'同步检查失败',{type:'error'});}
  }
  function resolveBoundTools(member:Row){
   const bound:string[]=member?.tools||[];
@@ -610,15 +702,16 @@ export default function App(){
  function finishFocus(session:any=focusSession){
   if(!session)return;
   const seconds=settleAndRecord(session);
+  setFocusCelebrating(true);clearTimeout(focusFxTimer.current);
+  focusFxTimer.current=setTimeout(()=>setFocusCelebrating(false),900);
   setFocusSession(null);setFocusChoice('');
   const task=items.find(i=>i.id===session.taskId&&i.kind==='todo'&&!i.done);
-  // #14 结束反馈：自由专注也有结算提示；绑任务时仍弹完成确认并带时长。
+  // 自由专注结束只结算记录+庆祝动效，不再弹结算 toast（用户 2027-01-02 取消该提示）；
+  // 绑任务时仍弹完成确认并带时长，自动跑满另有「本轮专注完成」提示。
   if(task)setFocusPrompt({...task,focusSeconds:seconds});
-  else if(seconds>=1)message('专注结束，本轮'+focusMinutesLabel(seconds)+'，已记录');
-  else message('专注已结束（不足 1 秒，未记录）');
  }
  function preview(i:Row){clearTimeout(hoverTimer.current);if(!drag&&!editLayout)hoverTimer.current=setTimeout(()=>setHover(i.id),mt.timing.tooltipDelay);}
- const empty=(text:string,action?:()=>void,label='添加一条')=><div className="empty">{action?<button type="button" className="empty-mark" onClick={action} aria-label={label} title={label}>＋</button>:<span className="empty-mark">＋</span>}<p>{text}</p>{action&&<button className="subtle" onClick={action}>{label}<ArrowUpRight size={14}/></button>}</div>;
+ const empty=(text:string,action?:()=>void,label='添加一条')=><div className="empty">{action?<button type="button" className="empty-mark" onClick={action} aria-label={label} title={label}>＋</button>:null}<p>{text}</p>{action&&<button className="subtle" onClick={action}>{label}<ArrowUpRight size={14}/></button>}</div>;
  function highlightText(text:string,q:string){
   const ranges=highlightRanges(text,q);
   if(!ranges.length)return text;
@@ -670,8 +763,9 @@ export default function App(){
       onClick={e=>e.preventDefault()}><GripVertical size={15}/></button>}
     {page==='files'&&i.kind==='file'&&<input type="checkbox" className="file-select" aria-label={'选择素材：'+i.title} checked={selectedFiles.includes(i.id)} onChange={e=>setSelectedFiles(prev=>e.target.checked?[...prev,i.id]:prev.filter(id=>id!==i.id))}/>}
     {i.kind==='todo'?<button aria-label={i.done?'取消完成':'完成待办'} aria-pressed={!!i.done} className={'check '+(i.done?'checked':'')} onClick={()=>complete(i)}><CheckMark checked={!!i.done} reduced={reduceMotion}/></button>
-     :<span className={'type-dot kind-'+i.kind} title={kindNames[i.kind]}>{i.kind==='file'&&FileIcon?<FileIcon size={15}/>:i.kind==='note'?<NotebookText size={15}/>:<Lightbulb size={15}/>}</span>}
+     :<span className={'type-dot kind-'+i.kind+' event-'+eventTypeOf(i)} title={i.eventType?eventTypeMeta(i.eventType)?.label:kindNames[i.kind]}>{i.kind==='file'&&FileIcon?<FileIcon size={15}/>:i.eventType==='anniversary'?<Cake size={15}/>:i.eventType==='focus'?<Timer size={15}/>:i.eventType==='schedule'?<CalendarClock size={15}/>:i.kind==='note'?<NotebookText size={15}/>:<Lightbulb size={15}/>}</span>}
     <button className="item-title" title={i.title} onClick={()=>setDetail(i)}><span className="item-title-text">{query.trim()?highlightText(i.title,query):i.title}</span></button>
+    {opts?.calendar&&<button type="button" className="icon muted calendar-edit-btn" title={'编辑安排：'+i.title} aria-label={'编辑安排：'+i.title} onClick={()=>openEdit(i,{calendar:true})}><Pencil size={14}/></button>}
     {['idea','note'].includes(i.kind)&&<button className={'icon muted'+(i.pinned?' is-pinned':'')} title={i.pinned?'取消置顶':'置顶'} aria-label={(i.pinned?'取消置顶：':'置顶：')+i.title} aria-pressed={!!i.pinned} onClick={()=>{commit(toggleItemPinned(stateRef.current,i.id));message(i.pinned?'已取消置顶':'已置顶');}}>{i.pinned?<PinOff size={14}/>:<Pin size={14}/>}</button>}
     {['idea','note'].includes(i.kind)&&(()=>{const converted=convertedBySource.get(i.id);return <button className={'icon muted'+(converted?' is-converted':'')} title={converted?'已转待办，点击查看':'转成待办'} aria-label={converted?'已转待办，点击查看':'转成待办'} onClick={()=>ideaToTodo(i)}><CheckCheck size={14}/></button>;})()}
     {i.kind==='todo'&&!i.done&&<button className="icon muted" title="开始专注" aria-label="开始专注" onClick={()=>startFocusFor(i)}><Play size={14}/></button>}
@@ -684,8 +778,8 @@ export default function App(){
    <div className="item-meta">
     <span>{pending?'待整理':projectName(i.projectId)}</span>
     {i.date&&<span className={i.kind==='todo'&&!i.done&&i.date<todayStr?'overdue-date':''}>{i.date}</span>}
-    {i.kind!=='todo'&&<span>{kindNames[i.kind]}</span>}{['idea','note'].includes(i.kind)&&convertedBySource.has(i.id)&&<button type="button" className="meta-chip converted-chip" title="已转成待办，点击跳到待办查看" onClick={()=>{const t=convertedBySource.get(i.id);setPage('tasks');if(t)setDetail(t);}}>已转待办 · 查看</button>}
-    {i.kind==='todo'&&i.priority&&<span className={'meta-chip priority-'+i.priority}><Flag size={11}/>{i.priority}</span>}
+    {i.kind!=='todo'&&!i.eventType&&<span>{kindNames[i.kind]}</span>}{['idea','note'].includes(i.kind)&&convertedBySource.has(i.id)&&<button type="button" className="meta-chip converted-chip" title="已转成待办，点击跳到待办查看" onClick={()=>{const t=convertedBySource.get(i.id);setPage('tasks');if(t)setDetail(t);}}>已转待办 · 查看</button>}
+    {i.eventType&&<span className={'meta-chip event-chip event-'+i.eventType}><i aria-hidden="true"/>{eventTypeMeta(i.eventType)?.label}{i.eventTime?' '+i.eventTime:''}</span>}{i.kind==='todo'&&i.priority&&<span className={'meta-chip priority-'+i.priority}><Flag size={11}/>{i.priority}</span>}
     {sub&&<span className="meta-chip"><ListChecks size={11}/>子任务 {sub.done}/{sub.total}</span>}
     {i.kind==='todo'&&i.repeat&&i.repeat!=='无'&&<span className="meta-chip"><Repeat size={11}/>{i.repeat}重复</span>}
     {meta&&<span className="meta-chip">{meta.ext?meta.ext.toUpperCase()+' · ':''}{meta.categoryLabel}</span>}
@@ -766,30 +860,35 @@ export default function App(){
   summary={`${+month.slice(5)}月 · ${monthItems.length} 项安排`}
   marks={date=>{const dots:string[]=[],notes:string[]=[];if(items.some(x=>x.date===date)){dots.push('');notes.push('有安排');}const fsec=focusSecondsOn(s.focus,date);const fm=focusMinutes(fsec);if(fsec){dots.push('focus-dot');notes.push(focusMinutesLabel(fsec));}if((s.achievements||[]).some((a:Row)=>localDate(a.date)===date)){dots.push('ach-dot');notes.push('解锁成就');}return dots.length?{dots,title:notes.join(' · ')}:undefined;}}
   onSelect={d=>{setSelectedDate(d);setMonth(d.slice(0,7));}} onMonthChange={setMonth}
-  onDropDate={(date,e)=>drop(e,id=>update(n=>{const it=n.items.find((x:Row)=>x.id===id);it.date=date;it.kind='todo';}))}
+  onDropDate={(date,e)=>drop(e,id=>update(n=>{const it=n.items.find((x:Row)=>x.id===id);if(it)it.date=date;}))}
   footerLeft={<><AnimatedNumber value={items.filter(i=>i.date===selectedDate).length}/> 项安排</>} footerRight={selectedDate}/>;}
  function focusCard(){
   const running=!!focusSession?.running;
   const todayMin=focusMinutes(focusSecondsOn(s.focus,todayStr));
   // #14 选任务防误触：无会话时只选不自动开始，点「开始专注」才启动；进行中切换才结算并续开。
+  const plannedMin=normalizeFocusMinutes(s.settings.focusMinutes);
   const switchTask=(taskId:string)=>{
    if(!focusSession){setFocusChoice(taskId);return;}
-   if(focusSession.taskId!==taskId){settleAndRecord(focusSession);setFocusSession(createFocusSession(taskId));setFocusChoice(taskId);}
+   if(focusSession.taskId!==taskId){settleAndRecord(focusSession);setFocusSession(createFocusSession(taskId,focusDurationSec(plannedMin)));setFocusChoice(taskId);}
   };
-  return <div className={'focus-card focus-ring-card'+(focusSession?' is-active':'')+(running?' is-running':'')}><div className="card-heading focus-hide"><h2>专注</h2><span className="pill">今日 {todayMin} 分钟</span></div>
-  <FocusRing session={focusSession} todayMin={todayMin}/>
-  {(()=>{const open=items.filter(i=>i.kind==='todo'&&!i.done);const shown=open.slice(0,PAGE_SIZES.options);const cur=focusSession?.taskId??focusChoice;if(cur&&!shown.some(i=>i.id===cur)){const c=open.find(i=>i.id===cur);if(c)shown.unshift(c);}return <><span className="focus-select-wrap focus-hide"><select aria-label="专注任务" value={cur} onChange={e=>switchTask(e.target.value)}><option value="">自由专注 · 25 分钟</option>{shown.map(i=><option value={i.id} key={i.id}>{i.title}</option>)}</select><ChevronDown size={15}/></span>{open.length>shown.length&&<small className="muted">未完成待办共 {open.length} 条，下拉显示前 {shown.length} 条，其余可在待办页点「开始专注」。</small>}</>;})()}
-  <div className="row focus-actions">
-   <button className="btn-outline-focus focus-toggle" onClick={()=>{
-     if(!focusSession)setFocusSession(createFocusSession(focusChoice));
+  return <div className={'focus-card focus-ring-card focus-a-card'+(focusSession?' is-active':'')+(running?' is-running':'')+(focusResetting?' is-resetting':'')+(focusCelebrating?' is-celebrating':'')}><div className="card-heading focus-a-heading"><h2>专注</h2><span className="focus-today-text">今日 <strong>{todayMin}</strong> 分钟</span></div>
+  <FocusDurationPicker plannedMin={plannedMin} disabled={!!focusSession} focusCustom={focusCustom}
+   setFocusCustom={setFocusCustom} onPick={(m:number)=>{setFocusCustom('');setting('focusMinutes',m);}}
+   onCustom={(v:string)=>setting('focusMinutes',normalizeFocusMinutes(v))}/>
+  <FocusRing session={focusSession} todayMin={todayMin} plannedMin={plannedMin}/>
+  {(()=>{const open=items.filter(i=>i.kind==='todo'&&!i.done);const shown=open.slice(0,PAGE_SIZES.options);const cur=focusSession?.taskId??focusChoice;if(cur&&!shown.some(i=>i.id===cur)){const c=open.find(i=>i.id===cur);if(c)shown.unshift(c);}return <><span className="focus-select-wrap"><select aria-label="专注任务" value={cur} onChange={e=>switchTask(e.target.value)}><option value="">自由专注</option>{shown.map(i=><option value={i.id} key={i.id}>{i.title}</option>)}</select><ChevronDown size={15}/></span>{open.length>shown.length&&<small className="muted">未完成待办共 {open.length} 条，下拉显示前 {shown.length} 条，其余可在待办页点「开始专注」。</small>}</>;})()}
+  <div className="focus-controls">
+   <button type="button" className="focus-reset-btn" title="重置本轮计时（不记录已专注时间）" aria-label="重置专注计时" disabled={!focusSession} onClick={()=>{setFocusSession(resetFocus(focusSession));setFocusResetting(true);clearTimeout(focusFxTimer.current);focusFxTimer.current=setTimeout(()=>setFocusResetting(false),650);}}><RotateCcw size={24}/></button>
+   <button type="button" className="focus-play-btn focus-toggle" title={running?'暂停专注':focusSession?'继续专注':'开始专注'} aria-label={running?'暂停专注':focusSession?'继续专注':'开始专注'} onClick={()=>{
+     if(!focusSession)setFocusSession(createFocusSession(focusChoice,focusDurationSec(plannedMin)));
      else if(running)setFocusSession(pauseFocus(focusSession));
      else setFocusSession(resumeFocus(focusSession));
-   }}>{running?<Pause size={16}/>:<Play size={16}/>} {running?'暂停':focusSession?'继续专注':'开始专注'}</button>
-   <button className="btn-outline-soft focus-end" title="结束并记录本轮专注" aria-label="结束专注并记录" disabled={!focusSession} onClick={()=>finishFocus()}><RotateCcw size={15}/>结束并记录</button>
-   {focusSession&&<button className="btn-outline-soft focus-abandon" title="放弃本轮，不记入专注统计" onClick={abandonFocus}>放弃</button>}
+   }}><span className={'focus-play-icon is-play'+(!running?' is-shown':'')} aria-hidden="true"><Play size={30} fill="currentColor"/></span><span className={'focus-play-icon is-pause'+(running?' is-shown':'')} aria-hidden="true"><Pause size={30} fill="currentColor"/></span></button>
   </div>
-  {!focusSession&&<p className="muted focus-note focus-hide">{focusChoice?'已选任务，点「开始专注」启动':'自由专注或先选任务，点「开始专注」启动'}</p>}
-  {focusSession&&<p className="muted focus-note focus-hide">{running?'进行中，刷新或休眠后按真实时间继续':'已暂停，进度已保存，可稍后继续'}</p>}
+  <div className="focus-end-row">
+   {focusSession&&<button type="button" className="focus-end-link" title="结束并记录本轮专注" aria-label="结束专注并记录" onClick={()=>finishFocus()}>结束并记录</button>}
+   {focusSession&&<><span aria-hidden="true">·</span><button type="button" className="focus-abandon-link" title="放弃本轮，不记入专注统计" onClick={abandonFocus}>放弃</button></>}
+  </div>
   </div>;
  }
  function dailyReview(){const d=todayStr;const doneToday=items.filter(i=>i.kind==='todo'&&i.done&&localDate(i.completedAt)===d);const focusMin=focusMinutes(focusSecondsOn(s.focus,d));const aiOk=(s.reviews||[]).filter((r:Row)=>r.decision==='accepted'&&localDate(r.date)===d).length;const unlocked=(s.achievements||[]).filter((a:Row)=>localDate(a.date)===d);return{doneToday,focusMin,aiOk,unlocked};}
@@ -801,7 +900,7 @@ export default function App(){
  // 2027-01-02 升级：最多 4 个已解锁按稀有度排序（同级最近优先），不足补 1 个隐藏问号；
  // 新解锁先弹出再飞入落位（entering 期间占位隐藏），被挤掉的以 leaving 淡出。
  function achievementCharms(){const records=new Map<string,Row>((s.achievements||[]).map((a:Row)=>[a.key,a]));
-  const entries=selectCharms(s.achievements||[],ACHIEVEMENTS,4) as any[];
+  const entries=selectCharms(s.achievements||[],ACHIEVEMENTS,4,s.settings?.featuredAchievements||[]) as any[];
   const metrics=achievementMetrics(s);
   const enter=(key:string)=>{clearTimeout(charmTimer.current);if(reduceMotion){setCharmFocus(key);return;}charmTimer.current=setTimeout(()=>setCharmFocus(key),400);};
   const leave=()=>{clearTimeout(charmTimer.current);charmTimer.current=setTimeout(()=>setCharmFocus(''),140);};
@@ -811,7 +910,7 @@ export default function App(){
    const entering=charmFlight&&charmFlight.def.key===def.key;
    return <button key={def.key+extra} ref={el=>{if(el&&!extra)charmEls.current.set(def.key,el);}}
     className={'ach-charm'+(secret?' secret':'')+(charmFocus===def.key?' is-active':'')+(entering?' is-entering':'')+(landedCharm===def.key?' is-landed':'')+extra}
-    style={badgeStyle(def,got)} aria-label={def.title+'，'+def.desc+'，'+(got?'已解锁':'未解锁')}
+    style={badgeStyle(def,got)} aria-label={def.title+'，'+def.desc+'，'+(got?'已解锁':'未解锁')} title={'成就挂件 · '+def.title+'（悬停看详情，点击去成就页）'}
     onMouseEnter={()=>enter(def.key)} onMouseLeave={leave} onFocus={()=>focusNow(def.key)} onBlur={leave}
     onClick={()=>{clearTimeout(charmTimer.current);setCharmFocus('');setPage('achievements');}}>
     <span className="ach-charm-badge"><Icon size={12}/></span>{detail(def,secret)}</button>;};
@@ -825,6 +924,7 @@ export default function App(){
  function openNotification(n:Row){
   commit({...stateRef.current,notifications:markNotificationRead(stateRef.current.notifications||[],n.id)},{skipAchievements:true}).catch(()=>{});
   setNotifView('');
+  if(n.key==='sync-pending'){void openSyncReview();return;}
   const item=n.itemId?stateRef.current.items.find((i:Row)=>i.id===n.itemId&&!i.deleted):null;
   if(n.page)setPage(n.page);else if(item)setPage(item.kind==='todo'?'tasks':['idea','note'].includes(item.kind)?'ideas':item.kind==='file'?'files':'home');
   if(item)setTimeout(()=>setDetail(item),350);
@@ -881,10 +981,10 @@ export default function App(){
   if(!check.ok){message('这个常用入口的网址无效：'+check.error);return;}
   try{
    if(window.desktop.openExternal)await window.desktop.openExternal(check.url);
-   else if(!window.open(check.url,'_blank','noopener,noreferrer'))message('浏览器拦截了新窗口，请允许弹窗后重试');
+   else{const win=window.open(check.url,'_blank');if(!win)message('浏览器拦截了新窗口，请允许弹窗后重试');else try{win.opener=null;}catch{}}
   }catch(e:any){message('打开网址失败：'+(e?.message||e));}
  }
- function home(){const tasks=filtered.filter(i=>i.kind==='todo'&&!i.done&&i.date&&i.date<=todayStr);const widgets:Row={tasks:<><div className="card-heading"><div><span className="eyebrow">今天，从这里开始</span><h2>今日安排 <span className="count"><AnimatedNumber value={tasks.length}/></span></h2></div><button className="subtle" onClick={()=>openNew('todo')}><Plus size={15}/> 添加待办</button></div><div className="chips"><span className="chip chip-strong">今日 <AnimatedNumber value={tasks.length}/></span>{tasks.some(i=>i.date<todayStr)&&<span className="chip chip-overdue">含逾期 <AnimatedNumber value={tasks.filter(i=>i.date<todayStr).length}/></span>}<button className="chip" onClick={()=>setPage('tasks')}>待安排 <AnimatedNumber value={filtered.filter(i=>i.kind==='todo'&&!i.date&&!i.done).length}/></button><span className="home-done-label">已完成 {dailyReview().doneToday.length}/{dailyReview().doneToday.length+tasks.length}</span></div><div className="home-progress" role="progressbar" aria-label="今日安排完成进度" aria-valuenow={dailyReview().doneToday.length} aria-valuemax={dailyReview().doneToday.length+tasks.length}><span style={{transform:`scaleX(${(dailyReview().doneToday.length+tasks.length)?dailyReview().doneToday.length/(dailyReview().doneToday.length+tasks.length):0})`}}/></div>{tasks.length?<AnimatePresence initial={false} mode="popLayout">{cardList(tasks,'home-tasks')}</AnimatePresence>:empty('把今天想做的事，放在这里。',()=>openNew('todo'),'记下第一件事')}</>,calendar:<><div className="card-heading"><h2>日历</h2><button className="icon" aria-label="打开日历与时间线" onClick={()=>setPage('calendar')}><ArrowUpRight size={18}/></button></div>{calendar()}</>,recent:<><div className="card-heading"><h2>最近留下的</h2><button className="subtle" onClick={()=>setPage('ideas')}>全部记录 <ChevronRight size={14}/></button></div>{recentItems(filtered,query).length?<AnimatePresence initial={false} mode="popLayout">{recentItems(filtered,query).map((i:Row)=>itemCard(i))}</AnimatePresence>:empty('一个念头、一段文字，都可以先记下来。',()=>openNew('idea'),'随手记')}</>,focus:focusCard(),favorites:<><div className="card-heading"><h2>常用入口</h2><button data-create className="icon" aria-label="添加常用入口" onClick={()=>{setDraft({title:'',url:'',kind:'page'});setModal('favorite');}}><Plus size={17}/></button></div><div className="favorite-list">{s.favorites.map((f:Row)=><span className="favorite-entry" key={f.id}><button title={f.page?'打开内部页面':'在浏览器打开 '+f.url} onClick={()=>void openFavorite(f)}><span className="favorite-title">{f.title}{!f.page&&f.url&&<small>{validateExternalUrl(f.url).host||f.url}</small>}</span><ArrowUpRight size={15}/></button><button type="button" className="icon muted favorite-delete" title={'删除常用入口：'+f.title} aria-label={'删除常用入口：'+f.title} onClick={()=>setConfirmDelete({kind:'favorite',id:f.id,title:f.title})}><Trash2 size={13}/></button></span>)}</div></>};const showBackupRemind=backupDue(s.settings.lastBackupAt)&&(!s.settings.backupSnoozeUntil||s.settings.backupSnoozeUntil<todayStr)&&(items.length>0||s.runs.length>0);
+ function home(){const tasks=filtered.filter(i=>i.kind==='todo'&&!i.done&&i.date&&i.date<=todayStr);const doneShown=filtered.filter(i=>i.kind==='todo'&&i.done&&localDate(i.completedAt)===todayStr).length;const widgets:Row={tasks:<><div className="card-heading"><div><span className="eyebrow">今天，从这里开始</span><h2>今日安排 <span className="count"><AnimatedNumber value={tasks.length}/></span></h2></div><button className="subtle" onClick={()=>openNew('todo')}><Plus size={15}/> 添加待办</button></div><div className="chips"><span className="chip chip-strong">今日 <AnimatedNumber value={tasks.length}/></span>{tasks.some(i=>i.date<todayStr)&&<span className="chip chip-overdue">含逾期 <AnimatedNumber value={tasks.filter(i=>i.date<todayStr).length}/></span>}<button className="chip" onClick={()=>setPage('tasks')}>待安排 <AnimatedNumber value={filtered.filter(i=>i.kind==='todo'&&!i.date&&!i.done).length}/></button><span className="home-done-label">已完成 {doneShown}/{doneShown+tasks.length}</span></div><div className="home-progress" role="progressbar" aria-label="今日安排完成进度" aria-valuenow={doneShown} aria-valuemax={doneShown+tasks.length}><span style={{transform:`scaleX(${(doneShown+tasks.length)?doneShown/(doneShown+tasks.length):0})`}}/></div>{tasks.length?<AnimatePresence initial={false} mode="popLayout">{cardList(tasks,'home-tasks')}</AnimatePresence>:empty('把今天想做的事，放在这里。',()=>openNew('todo'),'记下第一件事')}</>,calendar:<><div className="card-heading"><h2>日历</h2><button className="icon" aria-label="打开日历与时间线" onClick={()=>setPage('calendar')}><ArrowUpRight size={18}/></button></div>{calendar()}</>,recent:<><div className="card-heading"><h2>最近留下的</h2><button className="subtle" onClick={()=>setPage('ideas')}>全部记录 <ChevronRight size={14}/></button></div>{recentItems(filtered,query).length?<AnimatePresence initial={false} mode="popLayout">{recentItems(filtered,query).map((i:Row)=>itemCard(i))}</AnimatePresence>:empty('一个念头、一段文字，都可以先记下来。',()=>openNew('idea'),'随手记')}</>,focus:focusCard(),favorites:<><div className="card-heading"><h2>常用入口</h2><button data-create className="icon" aria-label="添加常用入口" onClick={()=>{setDraft({title:'',url:'',kind:'page'});setModal('favorite');}}><Plus size={17}/></button></div><div className="favorite-list">{s.favorites.map((f:Row)=><span className="favorite-entry" key={f.id}><button title={f.page?'打开内部页面':'在浏览器打开 '+f.url} onClick={()=>void openFavorite(f)}><span className="favorite-title">{f.title}{!f.page&&f.url&&<small>{validateExternalUrl(f.url).host||f.url}</small>}</span><ArrowUpRight size={15}/></button><button type="button" className="icon muted favorite-delete" title={'删除常用入口：'+f.title} aria-label={'删除常用入口：'+f.title} onClick={()=>setConfirmDelete({kind:'favorite',id:f.id,title:f.title})}><Trash2 size={13}/></button></span>)}</div></>};const showBackupRemind=backupDue(s.settings.lastBackupAt)&&(!s.settings.backupSnoozeUntil||s.settings.backupSnoozeUntil<todayStr)&&(items.length>0||s.runs.length>0);
  const restWidgets=s.settings.widgets.filter((w:string)=>!['tasks','focus'].includes(w)&&!s.settings.hidden.includes(w));
  const widgetNames:Row={calendar:'日历',recent:'最近留下的',favorites:'常用入口',review:'今日复盘',memory:'记忆回响'};
  const hiddenWidgets=[...s.settings.widgets.filter((w:string)=>!['tasks','focus'].includes(w)),'review','memory'].filter((w:string,i:number,a:string[])=>a.indexOf(w)===i&&s.settings.hidden.includes(w));
@@ -922,11 +1022,11 @@ export default function App(){
     {widgets[key]}</motion.section>)}</div>
   :editLayout&&<div className="layout-all-hidden" role="status"><strong>底部卡片已全部隐藏</strong><span>点上方「已隐藏」胶囊即可逐张恢复，或按 Esc 退出编辑。</span></div>}
  </>;}
- function runCard(r:Row,variant='card'){const flowed=(r.flowbacks||[]).some((f:Row)=>!f.undone);const prio=runPriority(r,items);const wait=runWaitLabel(r,items);return <div className={'run-card st-'+r.status+' prio-'+prio+' run-'+variant} key={r.id} role="button" tabIndex={0} draggable onDragStart={e=>e.dataTransfer.setData('run',r.id)} onClick={()=>openRun(r)} onKeyDown={e=>{if(e.key==='Enter')openRun(r);}}><span className="run-top"><span className="run-ai">{memberName(r.memberId,r.memberName)} <small>第 {r.attempt} 次</small></span><span className={'prio-dot prio-'+prio}><i/>{prio}</span></span><strong title={r.title}>{r.title}</strong><span className="muted run-meta"><i className={'status-dot st-'+r.status}/>{statusNames[r.status]}{wait?' · ':''}{wait&&<em className={prio==='紧急'?'wait-urgent':''}>{wait}</em>}{flowed?' · 已回流':''}{r.usage?' · '+formatTokens(r.usage.totalTokens)+' token':''}</span>{r.status==='rework'&&<span className="rework-tag">↩ 退回重做{r.attempt>1?' · 第 '+r.attempt+' 次':''}</span>}{r.status==='review'&&<button type="button" className="review-cta" onClick={e=>{e.stopPropagation();openRun(r);}}>等你审核 →</button>}{r.status==='blocked'&&r.error&&<span className="run-error">失败原因：{r.error}</span>}{r.status==='blocked'&&<button className="run-retry" disabled={executing.includes(r.id)} onClick={e=>{e.stopPropagation();void executeRun(r);}}>{executing.includes(r.id)?'重试中…':'重试执行'}</button>}<small>{dateLabel(r.created)}</small></div>;}
+ function runCard(r:Row,variant='card'){const flowed=(r.flowbacks||[]).some((f:Row)=>!f.undone);const prio=runPriority(r,items);const wait=runWaitLabel(r,items);return <div className={'run-card st-'+r.status+' prio-'+prio+' run-'+variant} key={r.id} role="button" tabIndex={0} draggable onDragStart={e=>e.dataTransfer.setData('run',r.id)} onClick={()=>openRun(r)} onKeyDown={e=>{if(e.key==='Enter')openRun(r);}}><span className="run-top"><span className="run-ai">{memberName(r.memberId,r.memberName)} <small>第 {r.attempt} 次</small></span><span className={'prio-dot prio-'+prio}><i/>{prio}</span><button type="button" className="icon muted run-delete-btn" title={'取消/删除 AI 任务：'+r.title} aria-label={'取消/删除 AI 任务：'+r.title} onClick={e=>{e.stopPropagation();setConfirmDelete({kind:'run',id:r.id,title:r.title});}}><Trash2 size={13}/></button></span><strong title={r.title}>{r.title}</strong><span className="muted run-meta"><i className={'status-dot st-'+r.status}/>{statusNames[r.status]}{wait?' · ':''}{wait&&<em className={prio==='紧急'?'wait-urgent':''}>{wait}</em>}{flowed?' · 已回流':''}{r.usage?' · '+formatTokens(r.usage.totalTokens)+' token':''}</span>{r.status==='rework'&&<span className="rework-tag">↩ 退回重做{r.attempt>1?' · 第 '+r.attempt+' 次':''}</span>}{r.status==='review'&&<button type="button" className="review-cta" onClick={e=>{e.stopPropagation();openRun(r);}}>等你审核 →</button>}{r.status==='blocked'&&r.error&&<span className="run-error">失败原因：{r.error}</span>}{r.status==='blocked'&&<button className="run-retry" disabled={executing.includes(r.id)} onClick={e=>{e.stopPropagation();void executeRun(r);}}>{executing.includes(r.id)?'重试中…':'重试执行'}</button>}<small>{dateLabel(r.created)}</small></div>;}
  function boardColumn(status:string,runs:Row[]){const list=sortRuns(runs.filter(r=>r.status===status),items);return <section key={status} className={'board-column board-'+status+' st-'+status} onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();const id=e.dataTransfer.getData('run');const run=(s.runs as Row[]).find((r:Row)=>r.id===id);if(!run)return;const check=runStatusTransition(run,status);if(!check.ok){message(check.reason||'不能这样移动',{type:'error'});return;}if(check.noop)return;if(check.needsConfirm&&!window.confirm(check.reason+'，确定吗？'))return;try{commit(moveRunStatus(stateRef.current,id,status));message('已移到「'+statusNames[status]+'」，状态变更已记录');}catch(err:any){message(err.message,{type:'error'});}}}><h3><i className={'status-dot st-'+status}/>{statusNames[status]}<span className={'count-badge st-'+status}>{list.length}</span></h3>{<PagedList key={'board-'+status} list={list} pageSize={PAGE_SIZES.runs} reduced={feelReduced} resetKey={'board-'+status} render={(r:Row)=>runCard(r)}/>}</section>;}
  function taskView(){const runs=s.runs as Row[];const groups=[...new Set(runs.map(r=>r.group))];const view=s.settings.view;return <><div className="section-toolbar"><SlideCapsules className="segmented" activeKey={view}>{[['mixed','混合'],['list','列表'],['board','看板'],['bento','便当盒']].map(([id,name])=><button className={view===id?'active':''} onClick={()=>setting('view',id)} key={id}>{name}</button>)}</SlideCapsules><button className="primary" onClick={()=>{openNew('idea');}}>新建交给 AI 的内容 <Plus size={16}/></button></div><div className="dispatch-banner"><div><Bot size={24}/><div><strong>把内容交给你的 AI 团队</strong><p>拖动一张卡片到球体，或从内容详情中选择「交给 AI」。</p></div></div><button onClick={()=>setAiTab('native')}>打开原生应用 <ArrowUpRight size={16}/></button></div>{!runs.length?empty('还没有交给 AI 的任务。选择一条想法、待办或素材开始。',()=>{setSelectKind('idea');setModal('select-content');},'选择内容'):<><div key={view} className={'run-layout content-swap '+view} style={{'--board-ratio':s.settings.ratio+'%'} as React.CSSProperties}>
  {view==='board'&&<div className="board">{RUN_STATUS_ORDER.map(status=>boardColumn(status,runs))}</div>}
- {view==='mixed'&&<><div className="board">{RUN_STATUS_ORDER.map(status=>boardColumn(status,runs))}</div><section className="panel run-all"><h2>全部 AI 任务</h2>{<PagedList key="run-groups" list={groups} pageSize={15} reduced={feelReduced} resetKey="run-groups" render={(group:string)=><details key={group} open><summary>{runs.find(r=>r.group===group)?.title}<span>{runs.filter(r=>r.group===group).length} 次交接</span></summary>{sortRuns(runs.filter(r=>r.group===group),items).map((r:Row)=>runCard(r,'row'))}</details>}/>}</section></>}
+ {view==='mixed'&&<><div className="board">{RUN_STATUS_ORDER.map(status=>boardColumn(status,runs))}</div>{(()=>{const allOpen=s.settings.mixedAllOpen===true;return <section className={'panel run-all'+(allOpen?' is-open':' is-collapsed')}><button type="button" className="run-all-toggle" aria-expanded={allOpen} aria-controls="mixed-run-all-body" onClick={()=>setting('mixedAllOpen',!allOpen)}><span className="run-all-toggle-text"><strong>全部 AI 任务</strong><small>共 {runs.length} 条 · {allOpen?'点开收起':'点开查看'}</small></span><span className="run-all-chev" aria-hidden="true"><ChevronDown size={15}/></span></button>{allOpen&&<div id="mixed-run-all-body" className="run-all-body">{<PagedList key="run-groups" list={groups} pageSize={15} reduced={feelReduced} resetKey="run-groups" render={(group:string)=><details key={group} open><summary>{runs.find(r=>r.group===group)?.title}<span>{runs.filter(r=>r.group===group).length} 次交接</span></summary>{sortRuns(runs.filter(r=>r.group===group),items).map((r:Row)=>runCard(r,'row'))}</details>}/>}</div>}</section>;})()}</>}
  {view==='list'&&<section className="panel run-list">{RUN_STATUS_ORDER.map(status=>{const list=sortRuns(runs.filter(r=>r.status===status),items);if(!list.length)return null;const body=<>{list.map((r:Row)=>runCard(r,'row'))}</>;return status==='accepted'?<details key={status} className={'run-group st-'+status}><summary><i className={'status-dot st-'+status}/>{statusNames[status]}<span className={'count-badge st-'+status}>{list.length}</span></summary>{body}</details>:<section key={status} className={'run-group st-'+status}><h3><i className={'status-dot st-'+status}/>{statusNames[status]}<span className={'count-badge st-'+status}>{list.length}</span></h3>{body}</section>;})}</section>}
  {view==='bento'&&<div className="run-bento">{RUN_STATUS_ORDER.flatMap(status=>sortRuns(runs.filter(r=>r.status===status),items)).map((r:Row)=>runCard(r,'cell'))}</div>}
  </div></>}</>;}
@@ -934,31 +1034,47 @@ export default function App(){
   <div className="dispatch-banner native-banner"><div><Bot size={24}/><div><strong>在各 AI 的原生应用里手动交接</strong><p>复制说明 → 应用内发送 → 回传结果。不会替你发送。</p></div></div></div>
   <div className="section-toolbar"><SlideCapsules className="segmented" activeKey={activeAI} role="group" ariaLabel="选择成员">{s.members.map((m:Row)=><button key={m.id} onClick={()=>setActiveAI(m.id)} className={activeAI===m.id?'active':''}>{m.name}</button>)}</SlideCapsules><div className="row"><button onClick={()=>setSplit(!split)}>{split?'单成员':'多成员并列'}</button><button onClick={()=>setSide(!side)}>{side?'收起任务区':'展开任务区'}</button></div></div>
   <div className={'workspace '+(side?'with-side':'')}><div className={'ai-windows '+(split?'split':'')}>{s.members.filter((m:Row)=>split||m.id===activeAI).map((m:Row)=><section className="panel ai-window" key={m.id}><div className="card-heading"><h2>{m.name}</h2><span className="pill">{isApiReady(m)?'API 已接通':'手动交接'}</span></div><Pet color={m.color}/><h3>打开 {m.name} 原生应用</h3><p>{m.path?'打开后在它的窗口里粘贴任务说明、检查并发送；结果复制回任务详情回传。':'尚未配置启动文件，先到设置里选择应用，或直接手动打开它。'}</p><button className="primary" onClick={()=>launch(m.id)}>打开应用 <ArrowUpRight size={16}/></button></section>)}</div>{side&&<aside className="panel"><h2>待交接任务</h2>{pendingRuns.map(runCard)}{!pendingRuns.length&&empty('没有待交接任务。先从内容交给 AI 一项任务。',()=>{setSelectKind('idea');setModal('select-content');},'选择内容')}</aside>}</div></section>;}
- function jumpToMemory(date:string,sourceId?:string){setMemoryFocus({date,sourceId});setting('memory','universe').catch(()=>{});setPage('memory');}
+ // 19 跳记忆空间保留用户视图偏好（不再强制时间宇宙），并给返回时间线入口。
+ function jumpToMemory(date:string,sourceId?:string){setMemoryFocus({date,sourceId});setMemoryReturn(true);setPage('memory');}
+ function openPastYear(e:Row,t:Row){
+  if(!t)return;
+  if(t.action==='memory'){jumpToMemory(t.date||localDate(e.date)||today(),t.sourceId||e.sourceId);return;}
+  if(t.action==='item'){const i=items.find(i=>i.id===t.id);if(i)setDetail(i);return;}
+  if(t.page==='calendar'&&t.date){setSelectedDate(t.date);setMonth(t.date.slice(0,7));}
+  if(t.page)setPage(t.page);
+ }
  function timeline(){
   const events=[...s.events,...items.filter(i=>i.memory).map(i=>({id:'memory:'+i.id,title:i.title,type:'memory',date:i.memoryDate||i.created,sourceId:i.id}))].sort((a,b)=>b.date.localeCompare(a.date));
-  return <div className="calendar-page"><section className="panel">{calendar()}<h3>{selectedDate} 的安排</h3><AnimatePresence initial={false} mode="popLayout">{cardList(items.filter(i=>i.date===selectedDate),'calendar-day')}</AnimatePresence><button className="subtle" onClick={()=>{openNew('todo');setDraft(v=>({...v,date:selectedDate}));}}>添加安排 <Plus size={14}/></button><button className="subtle memory-jump" onClick={()=>jumpToMemory(selectedDate)}>在记忆空间回顾此日 <Orbit size={14}/></button>{(()=>{const overdue=items.filter(i=>i.kind==='todo'&&!i.done&&i.date&&i.date<todayStr);return overdue.length?<div className="overdue-box"><h3>逾期 <AnimatedNumber value={overdue.length}/> 条</h3>{overdue.slice(0,PAGE_SIZES.overdue).map((i:Row)=><div key={i.id} className="overdue-row"><span>{i.title}<small> {i.date}</small></span><button onClick={()=>update(n=>{n.items.find((x:Row)=>x.id===i.id).date=todayStr;})}>顺延到今天</button><button onClick={()=>update(n=>{n.items.find((x:Row)=>x.id===i.id).date=addDays(todayStr,1);})}>顺延明天</button></div>)}{overdue.length>PAGE_SIZES.overdue&&<p className="muted">逾期共 {overdue.length} 条，已显示前 {PAGE_SIZES.overdue} 条，其余在待办页处理。</p>}</div>:null;})()}{(()=>{const fsec=focusSecondsOn(s.focus,selectedDate);const fm=focusMinutes(fsec);const ach=(s.achievements||[]).filter((a:Row)=>localDate(a.date)===selectedDate);return (fsec||ach.length)?<p className="muted day-marks">{fsec?focusMinutesLabel(fsec)+' ':''}{ach.length?'解锁成就：'+ach.map((a:Row)=>achievementByKey(a.key)?.title||a.title).join('、'):''}</p>:null;})()}</section><TimelinePanel events={events} selectedDate={selectedDate} todayStr={todayStr} reduced={reduceMotion}
+  return <div className="calendar-page"><section className="panel">{calendar()}<h3>{selectedDate} 的安排</h3><AnimatePresence initial={false} mode="popLayout">{cardList(items.filter(i=>i.date===selectedDate).sort((a:Row,b:Row)=>String(a.eventTime||'99:99').localeCompare(String(b.eventTime||'99:99'))),'calendar-day',PAGE_SIZES.cards,{calendar:true})}</AnimatePresence><button className="subtle" onClick={()=>{openNew('todo');setDraft(v=>({...v,date:selectedDate,calendarEvent:true,eventType:'todo',eventTime:''}));}}>添加安排 <Plus size={14}/></button><button className="subtle memory-jump" onClick={()=>jumpToMemory(selectedDate)}>在记忆空间回顾此日 <Orbit size={14}/></button>{(()=>{const overdue=items.filter(i=>i.kind==='todo'&&!i.done&&i.date&&i.date<todayStr);return overdue.length?<div className="overdue-box"><h3>逾期 <AnimatedNumber value={overdue.length}/> 条</h3>{overdue.slice(0,PAGE_SIZES.overdue).map((i:Row)=><div key={i.id} className="overdue-row"><span>{i.title}<small> {i.date}</small></span><button onClick={()=>update(n=>{n.items.find((x:Row)=>x.id===i.id).date=todayStr;})}>顺延到今天</button><button onClick={()=>update(n=>{n.items.find((x:Row)=>x.id===i.id).date=addDays(todayStr,1);})}>顺延明天</button></div>)}{overdue.length>PAGE_SIZES.overdue&&<p className="muted">逾期共 {overdue.length} 条，已显示前 {PAGE_SIZES.overdue} 条，其余在待办页处理。</p>}</div>:null;})()}{(()=>{const fsec=focusSecondsOn(s.focus,selectedDate);const fm=focusMinutes(fsec);const ach=(s.achievements||[]).filter((a:Row)=>localDate(a.date)===selectedDate);return (fsec||ach.length)?<p className="muted day-marks">{fsec?focusMinutesLabel(fsec)+' ':''}{ach.length?'解锁成就：'+ach.map((a:Row)=>achievementByKey(a.key)?.title||a.title).join('、'):''}</p>:null;})()}</section><TimelinePanel events={events} selectedDate={selectedDate} todayStr={todayStr} reduced={reduceMotion}
    doneCount={items.filter(i=>i.kind==='todo'&&i.done&&localDate(i.completedAt)===selectedDate).length}
    focusMin={focusMinutes(focusSecondsOn(s.focus,selectedDate))}
    openable={new Set(items.map(i=>i.id))}
    onSelectDate={d=>{setSelectedDate(d);setMonth(d.slice(0,7));}}
    targetOf={e=>timelineEventTarget(e,{items,projects:s.projects})}
    onOpenEvent={e=>{const t=timelineEventTarget(e,{items,projects:s.projects});if(!t)return;if(t.action==='item'){const i=items.find(i=>i.id===t.id);if(i)setDetail(i);}else if(t.page)setPage(t.page);}}
+   items={items}
    onJumpMemory={e=>jumpToMemory(localDate(e.date)||today(),e.sourceId)}
+   onPastYear={openPastYear}
    onAdd={()=>{openNew('todo');setDraft(v=>({...v,date:selectedDate}));}}/></div>;
  }
 
+ useEffect(()=>{if(page!=='settings'||!s)return;let alive=true;
+  listStoredKeyIds().then(ids=>{if(alive)setOrphanKeys(orphanSecretIds(ids,stateRef.current));}).catch(()=>{});
+  return ()=>{alive=false;};},[page,keyTick,s?.members,s?.settings?.mcp?.servers]);
  function settings(){return <div className="settings-layout">
   <SlideCapsules className="settings-subnav" activeKey={settingsSection} ariaLabel="设置子导航">{SETTINGS_SECTIONS.map(sec=><button key={sec.id} type="button" aria-current={settingsSection===sec.id?'true':undefined} className={settingsSection===sec.id?'active':''} onClick={()=>scrollSettings(sec.id)}>{sec.label}</button>)}</SlideCapsules>
-  <div className="settings-grid settings-panels"><section className="panel" id="settings-appearance" data-settings-section="appearance"><h2>外观与操作</h2><label>界面主题<select aria-label="界面主题" value={s.settings.theme||'light'} onChange={e=>setting('theme',e.target.value)}><option value="light">浅色</option><option value="dark">深色</option></select></label><button onClick={()=>window.dispatchEvent(new Event('ideadrop:layout-reset'))}>恢复 AI 模块布局</button><div className="motion-lab-entry"><button onClick={()=>void openMotionLab()}><Sparkles size={15}/> 打开动效台</button><small>动效设计台是独立开发入口，未打进正式安装包；开发服务下新窗口/新标签打开，打包版请在源码目录运行 npm run motion-lab。</small></div><label>记忆空间视图<select aria-label="记忆空间视图" value={s.settings.memory} onChange={e=>{setting('memory',e.target.value).catch(()=>{});}}><option value="universe">时间宇宙</option><option value="tree">记忆树</option><option value="sphere">记忆球</option></select></label><label>导航方式<select value={s.settings.nav} onChange={e=>setting('nav',e.target.value)}><option value="side">左侧导航</option><option value="top">顶部胶囊</option></select></label><label>AI 团队默认视图<select value={s.settings.view} onChange={e=>setting('view',e.target.value)}>{['mixed','list','board','bento'].map((v,i)=><option value={v} key={v}>{['混合','列表','看板','便当盒'][i]}</option>)}</select></label><label>灵动岛主题<select aria-label="灵动岛主题" value={s.settings.islandTheme||'hybrid'} onChange={e=>setting('islandTheme',e.target.value)}><option value="hybrid">9 混合版（胶囊收起·分栏展开）</option><option value="bento">1 Bento 便当盒</option><option value="capsule">2 胶囊展开卡</option><option value="dashboard">4 仪表盘圆环</option><option value="timeline">5 时间线日程流</option><option value="split">6 左右分栏</option><option value="dock">7 Dock 横条</option></select></label><label><input type="checkbox" checked={s.settings.island!==false} onChange={e=>setting('island',e.target.checked)}/> 桌面灵动岛</label>{!window.desktop.island&&<p className="muted"><a href="?island=1" target="_blank" rel="noreferrer">灵动岛演示</a>（常驻需桌面版）</p>}<label><input type="checkbox" checked={s.settings.pet} onChange={e=>setting('pet',e.target.checked)}/> 显示陪伴球体</label><label><input type="checkbox" checked={s.settings.reduced} onChange={e=>setting('reduced',e.target.checked)}/> 减少动态效果</label><label><input type="checkbox" checked={s.settings.achievementSound!==false} onChange={e=>{setting('achievementSound',e.target.checked);if(e.target.checked)playAchievementSound();}}/> 成就解锁音效</label><label>混合视图中看板所占比例 {s.settings.ratio}%<input type="range" min="25" max="75" value={s.settings.ratio} onChange={e=>setting('ratio',Number(e.target.value))}/></label><label>球体颜色<input type="color" value={s.settings.petColor} onChange={e=>setting('petColor',e.target.value)}/></label><button onClick={()=>update(n=>{const d=createState().settings;n.settings.widgets=d.widgets;n.settings.hidden=[];n.settings.sizes={};n.settings.widths={};n.settings.homeLayoutVersion=d.homeLayoutVersion;})}>恢复首页布局</button></section><section className="panel wide" id="settings-ai" data-settings-section="ai"><div className="card-heading"><h2>AI 成员与接入</h2><button onClick={async()=>{try{const found=await window.desktop.detect();if(!found.length)message('常用位置未找到，请手动选择启动文件');else{await update(n=>{for(const f of found){const m=n.members.find((m:Row)=>m.id===f.id);if(m)m.path=f.path;}});message('已找到 '+found.length+' 个应用，请检查路径');}}catch(e:any){message(e.message||'检测本机应用失败',{type:'error'});}}}>检测本机应用</button></div>{s.members.map((m:Row)=><details className="member-config" key={m.id}><summary><MemberBadge member={m} growth={memberGrowth(s,m.id)} usage={memberUsageTotals(s,m.id)}/><span className="muted">{isApiReady(m)?'API 已接通，可自动执行':'未配置 API，走手动复制'}</span></summary>
+  <div className="settings-grid settings-panels"><section className="panel" id="settings-appearance" data-settings-section="appearance"><h2>外观与操作</h2><label>界面主题<select aria-label="界面主题" value={s.settings.theme||'light'} onChange={e=>setting('theme',e.target.value)}><option value="light">浅色</option><option value="dark">深色</option></select></label><button onClick={()=>window.dispatchEvent(new Event('ideadrop:layout-reset'))}>恢复 AI 模块布局</button><div className="motion-lab-entry"><button onClick={()=>void openMotionLab()}><Sparkles size={15}/> 打开动效台</button><small>动效设计台是独立开发入口，未打进正式安装包；开发服务下新窗口/新标签打开，打包版请在源码目录运行 npm run motion-lab。</small></div><label>记忆空间视图<select aria-label="记忆空间视图" value={s.settings.memory} onChange={e=>{setting('memory',e.target.value).catch(()=>{});}}><option value="universe">时间宇宙</option><option value="tree">记忆树</option><option value="sphere">记忆球</option></select></label><label>导航方式<select value={s.settings.nav} onChange={e=>setting('nav',e.target.value)}><option value="side">左侧导航</option><option value="top">顶部胶囊</option></select></label><label>AI 团队默认视图<select value={s.settings.view} onChange={e=>setting('view',e.target.value)}>{['mixed','list','board','bento'].map((v,i)=><option value={v} key={v}>{['混合','列表','看板','便当盒'][i]}</option>)}</select></label><label>灵动岛主题<select aria-label="灵动岛主题" value={s.settings.islandTheme||'hybrid'} onChange={e=>setting('islandTheme',e.target.value)}><option value="hybrid">9 混合版（胶囊收起·分栏展开）</option><option value="bento">1 Bento 便当盒</option><option value="capsule">2 胶囊展开卡</option><option value="dashboard">4 仪表盘圆环</option><option value="timeline">5 时间线日程流</option><option value="split">6 左右分栏</option><option value="dock">7 Dock 横条</option></select></label><label><input type="checkbox" checked={s.settings.island!==false} onChange={e=>setting('island',e.target.checked)}/> 桌面灵动岛</label>{!window.desktop.island&&<p className="muted"><a href="?island=1" target="_blank" rel="noreferrer">灵动岛演示</a>（常驻需桌面版）</p>}<label><input type="checkbox" checked={s.settings.pet} onChange={e=>setting('pet',e.target.checked)}/> 显示陪伴球体</label><label><input type="checkbox" checked={s.settings.petActions!==false} onChange={e=>setting('petActions',e.target.checked)}/> 陪伴球动作</label><label><input type="checkbox" checked={s.settings.reduced} onChange={e=>setting('reduced',e.target.checked)}/> 减少动态效果</label><label><input type="checkbox" checked={s.settings.achievementSound!==false} onChange={e=>{setting('achievementSound',e.target.checked);if(e.target.checked)playAchievementSound();}}/> 成就解锁音效</label><label>混合视图中看板所占比例 {s.settings.ratio}%<input type="range" min="25" max="75" value={s.settings.ratio} onChange={e=>setting('ratio',Number(e.target.value))}/></label><label>球体颜色<input type="color" value={s.settings.petColor} onChange={e=>setting('petColor',e.target.value)}/></label><button onClick={()=>update(n=>{const d=createState().settings;n.settings.widgets=d.widgets;n.settings.hidden=[];n.settings.sizes={};n.settings.widths={};n.settings.homeLayoutVersion=d.homeLayoutVersion;})}>恢复首页布局</button></section><section className="panel wide" id="settings-ai" data-settings-section="ai"><div className="card-heading"><h2>AI 成员与接入</h2><button disabled={detecting} onClick={async()=>{setDetecting(true);try{const results=await window.desktop.detect();setDetectResults(results);const found=results.filter((r:Row)=>r.found).length;message(found?'检测完成：找到 '+found+' 个，逐个确认后添加':'检测完成：常用位置都没找到，可在下方手动添加');}catch(e:any){setDetectResults(null);message(e.message||'检测本机应用失败',{type:'error'});}finally{setDetecting(false);}}}>{detecting?'检测中…':'检测本机 AI'}</button></div>
+{!window.desktop.sync&&<p className="muted detect-browser-note">浏览器版不能读取本机应用，检测需桌面版；这里可先手动添加名称。</p>}
+{detectResults&&<div className="detect-results" aria-label="本机 AI 检测结果">{detectResults.map((r:Row)=>{const exists=s.members.some((m:Row)=>m.id===r.id);return <div className={'detect-row'+(r.found?' is-found':'')} key={r.id}><span className="detect-name">{r.name}<small>{r.kind}</small></span>{r.found?<><span className="detect-path" title={r.path}>{r.path}<small>{r.via==='command'?'命令探测':'安装路径'}</small></span><button type="button" onClick={async()=>{await update(n=>{const m=n.members.find((x:Row)=>x.id===r.id);if(m)m.path=r.path;else n.members.push({id:r.id,name:r.name,path:r.path,color:'#b9c5de',capabilities:{launch:'unverified',input:'unverified',attachment:'unverified',result:'manual'}});});message((exists?'已更新路径：':'已添加成员：')+r.name);}}>{exists?'更新路径':'添加为成员'}</button></>:<><span className="detect-miss">未找到</span><button type="button" className="subtle" onClick={()=>setManualAi({name:r.name,path:''})}>手动添加</button></>}</div>;})}</div>}
+<div className="manual-ai-add"><strong>手动添加</strong><input aria-label="手动添加 AI 名称" placeholder="名称，如 我的 AI" value={manualAi.name||''} onChange={e=>setManualAi({...manualAi,name:e.target.value})}/><input aria-label="手动添加 AI 路径" placeholder="启动文件完整路径（可留空）" value={manualAi.path||''} onChange={e=>setManualAi({...manualAi,path:e.target.value})}/><button type="button" onClick={async()=>{try{const p=await window.desktop.pickApp();if(p)setManualAi((v:Row)=>({...v,path:p,name:v.name||String(p).split(/[\\/]/).pop()?.replace(/\.(exe|lnk|app|bat|cmd)$/i,'')||''}));}catch(e:any){message(e.message||'选择应用失败',{type:'error'});}}}>选启动文件</button><button type="button" className="primary" onClick={async()=>{const check=validateManualAi(manualAi);if(!check.ok){message(check.error||'手动添加无效',{type:'error'});return;}await update(n=>{const m=n.members.find((x:Row)=>x.name===check.name);if(m){if(check.path)m.path=check.path;}else n.members.push({id:uid(),name:check.name,path:check.path,color:'#b9c5de',capabilities:{launch:'unverified',input:'unverified',attachment:'unverified',result:'manual'}});});setManualAi({name:'',path:''});message('已添加：'+check.name);}}>添加</button></div>{s.members.map((m:Row)=><details className="member-config" key={m.id}><summary><MemberBadge member={m} growth={memberGrowth(s,m.id)} usage={memberUsageTotals(s,m.id)}/><span className="muted">{isApiReady(m)?'API 已接通，可自动执行':'未配置 API，走手动复制'}</span></summary>
 <div className="member-config-grid">
-<label>① 供应商<input placeholder="如 DeepSeek / OpenAI / 本地 Ollama" defaultValue={m.api?.provider||''} onBlur={e=>update(n=>{const x=n.members.find((x:Row)=>x.id===m.id);x.api={...x.api,provider:e.target.value};})}/></label>
+<label>① 供应商<select aria-label={'供应商：'+m.name} value={matchProviderPreset(m)} onChange={e=>{const presetId=e.target.value;const applied=applyProviderPreset(m,presetId);if(!applied)return;const preset=AI_PROVIDER_PRESETS.find((x:Row)=>x.id===presetId);if(presetId==='custom'){update(n=>{const x=n.members.find((x:Row)=>x.id===m.id);x.api={...x.api,provider:'custom'};});return;}const risk=baseUrlChangeRisk(m.api?.baseUrl||'',applied.baseUrl||'');update(n=>{const x=n.members.find((x:Row)=>x.id===m.id);x.api={...x.api,provider:applied.provider,model:applied.model,...(risk?{}:{baseUrl:applied.baseUrl})};});if(risk)setPendingBaseUrl({memberId:m.id,memberName:m.name,old:m.api?.baseUrl||'',next:applied.baseUrl,message:risk.message});message('已填入 '+(preset?.label||presetId)+' 预设，地址和模型都可改');}}>{AI_PROVIDER_PRESETS.map((preset:Row)=><option key={preset.id} value={preset.id}>{preset.label}</option>)}</select></label>
 <label>接口地址 Base URL<input key={'base-'+m.id+'-'+(m.api?.baseUrl||'')+'-'+keyTick} placeholder="https://api.example.com/v1" defaultValue={m.api?.baseUrl||''} onBlur={e=>{const next=e.target.value.trim(),risk=baseUrlChangeRisk(m.api?.baseUrl||'',next);
  if(risk?.invalid){message(risk.message);e.target.value=m.api?.baseUrl||'';return;}
  if(risk){setPendingBaseUrl({memberId:m.id,memberName:m.name,old:m.api?.baseUrl||'',next,message:risk.message});return;}
  if(next!==(m.api?.baseUrl||''))update(n=>{const x=n.members.find((x:Row)=>x.id===m.id);x.api={...x.api,baseUrl:next};});}}/></label>
 {pendingBaseUrl?.memberId===m.id&&<div className="security-confirm" role="alert"><p>{pendingBaseUrl.message}</p><div className="row"><button className="danger" onClick={()=>{update(n=>{const x=n.members.find((x:Row)=>x.id===m.id);x.api={...x.api,baseUrl:pendingBaseUrl.next};});setPendingBaseUrl(null);message('接口域名已更换');}}>确认更换域名</button><button onClick={()=>{setPendingBaseUrl(null);setKeyTick(t=>t+1);}}>取消，保留原域名</button></div></div>}
-<label>② 模型<input placeholder="模型名" defaultValue={m.api?.model||''} onBlur={e=>update(n=>{const x=n.members.find((x:Row)=>x.id===m.id);x.api={...x.api,model:e.target.value.trim()};})}/></label>
+<label>② 模型<input key={'model-'+m.id+'-'+(m.api?.model||'')} placeholder="模型名" defaultValue={m.api?.model||''} onBlur={e=>update(n=>{const x=n.members.find((x:Row)=>x.id===m.id);x.api={...x.api,model:e.target.value.trim()};})}/></label>
 <div className="api-key-field" key={'key-'+keyTick}><label>API Key（只存本机，不进备份）<input type="password" autoComplete="off" placeholder={hasApiKey(m.id)?'已保存，输入可更换':'粘贴你的 Key'} onBlur={async e=>{const v=e.target.value.trim();if(!v)return;try{await setApiKey(m.id,v);setKeyTick(t=>t+1);message(keyStorageMode()==='electron-encrypted'?m.name+' 的 Key 已加密保存在本机':m.name+' 的 Key 已混淆保存（浏览器版非加密）');}catch(err:any){message(err.message);}e.target.value='';}}/></label>
 <p className={keyStorageMode()==='electron-encrypted'?'muted security-note':'security-warning'}>{keyStorageMode()==='electron-encrypted'?'桌面版：系统加密存储，不存明文。':keyStorageMode()==='electron-unavailable'?'系统加密存储不可用，Key 不会以明文保存；请检查系统密钥环后重试。':'浏览器版：仅混淆存储，非加密，建议桌面版或低权限 Key。'}</p>
 {hasApiKey(m.id)&&pendingClearKey!==m.id&&<button className="subtle danger" onClick={()=>setPendingClearKey(m.id)}>清除已保存的 Key</button>}
@@ -967,14 +1083,14 @@ export default function App(){
 <label>③ 系统提示词<textarea rows={2} placeholder="这个员工的工作方式…" defaultValue={m.api?.systemPrompt||''} onBlur={e=>update(n=>{const x=n.members.find((x:Row)=>x.id===m.id);x.api={...x.api,systemPrompt:e.target.value};})}/></label>
 <label>角色<input placeholder="如 代码与工程" defaultValue={m.role||''} onBlur={e=>update(n=>{n.members.find((x:Row)=>x.id===m.id).role=e.target.value;})}/></label>
 <label>技能标签（逗号分隔）<input placeholder="写代码,改项目" defaultValue={(m.skills||[]).join(',')} onBlur={e=>update(n=>{n.members.find((x:Row)=>x.id===m.id).skills=e.target.value.split(/[,，]/).map((x:string)=>x.trim()).filter(Boolean);})}/></label>
-<div className="member-tools"><span>④ 工具 / 桌面应用</span><span className="path">{m.path||'尚未选择启动文件'}</span><button onClick={async()=>{try{const p=await window.desktop.pickApp();if(p)update(n=>n.members.find((x:Row)=>x.id===m.id).path=p);}catch(e:any){message(e.message||'选择应用失败',{type:'error'});}}}>选择应用</button><button onClick={()=>launch(m.id)}>打开</button><button className="subtle danger" title={'删除 AI 成员：'+m.name} aria-label={'删除 AI 成员：'+m.name} onClick={()=>setConfirmDelete({kind:'member',id:m.id,title:m.name,count:(s.runs||[]).filter((r:Row)=>r.memberId===m.id).length})}>删除成员</button></div>
-</div></details>)}<button className="subtle" onClick={()=>{setDraft({name:''});setModal('member');}}>添加 AI 成员 <Plus size={14}/></button></section>
+<div className="member-tools"><span>④ 工具 / 桌面应用</span><span className="path">{m.path||'尚未选择启动文件'}</span><button onClick={async()=>{try{const p=await window.desktop.pickApp();if(p)update(n=>n.members.find((x:Row)=>x.id===m.id).path=p);}catch(e:any){message(e.message||'选择应用失败',{type:'error'});}}}>选择应用</button><button onClick={()=>launch(m.id)}>打开</button><button type="button" title={'改名：'+m.name} aria-label={'改名：'+m.name} onClick={()=>setConfirmDelete({kind:'rename-member',id:m.id,title:m.name,value:m.name})}><Pencil size={13}/>改名</button><button className="subtle danger" title={'删除 AI 成员：'+m.name} aria-label={'删除 AI 成员：'+m.name} onClick={()=>setConfirmDelete({kind:'member',id:m.id,title:m.name,count:(s.runs||[]).filter((r:Row)=>r.memberId===m.id).length})}>删除成员</button></div>
+</div></details>)}<button className="subtle" onClick={()=>{setDraft({name:''});setModal('member');}}>添加 AI 成员 <Plus size={14}/></button>{orphanKeys.length>0&&<div className="orphan-keys" role="group" aria-label="孤儿密钥清理"><h3>孤儿密钥（{orphanKeys.length}）</h3><p className="muted">这些密钥已不对应现存成员或 MCP server，删除不影响当前配置。</p>{orphanKeys.map(id=><div className="row orphan-key-row" key={id}><span>{orphanSecretLabel(id)}<small className="muted"> {id}</small></span><button type="button" className="subtle danger" aria-label={'删除孤儿密钥 '+id} onClick={async()=>{try{await clearApiKey(id);setOrphanKeys(list=>list.filter(x=>x!==id));setKeyTick(tick=>tick+1);message('已删除孤儿密钥');}catch(e:any){message(e.message,{type:'error'});}}}>删除</button></div>)}</div>}</section>
  <section className="panel" id="settings-data" data-settings-section="data"><h2>本地数据与回收站</h2><p className="muted">备份不含 API Key；恢复时路径 / 程序 / 域名需逐项授权。</p><div className="row"><button className="primary" onClick={exportBackup}><Download size={15}/>导出备份</button><button onClick={doRestore}><Upload size={15}/>恢复备份</button></div><button className="subtle" onClick={async()=>message(await window.desktop.dataPath())}>查看数据保存位置</button><button className="subtle" onClick={async()=>setStorageInfo(window.desktop.storageInfo?await window.desktop.storageInfo():{engine:'桌面文件存储',usage:'见数据目录',autoBackupAt:'—'})}>查看存储与自动备份状态</button>{storageInfo&&<p className="muted">存储：{storageInfo.engine}；占用约 {storageInfo.usage}；最近自动备份：{storageInfo.autoBackupAt}；自动快照 {storageInfo.autoSnapshots??'—'} 份（轮转保留最近 5 份），恢复前快照 {storageInfo.preRestoreSnapshots??0} 份。{s.settings.lastBackupAt?'上次导出备份：'+dateLabel(s.settings.lastBackupAt)+'。':'尚未导出过备份。'}</p>}<h3>回收站（{s.items.filter((i:Row)=>i.deleted).length}）</h3>
 <label>自动清理保留天数<input type="number" min="0" max="3650" aria-label="回收站保留天数" defaultValue={s.settings.retention??30} key={'retention-'+(s.settings.retention??30)} onBlur={e=>{const v=Math.max(0,Math.min(3650,Math.round(Number(e.target.value)||0)));if(v!==(s.settings.retention??30)){setting('retention',v);message(v>0?'回收站将保留 '+v+' 天，启动时自动清理过期记录':'已关闭回收站自动清理');}}}/></label>
 {<PagedList key="trash" list={s.items.filter((i:Row)=>i.deleted).sort((a:Row,b:Row)=>String(b.deleted).localeCompare(String(a.deleted)))} pageSize={PAGE_SIZES.trash} reduced={feelReduced} resetKey="trash" render={(i:Row)=><div className="row trash-row" key={i.id}><span className="trash-title">{i.title}<small>删除于 {dateLabel(i.deleted)}</small></span><button onClick={()=>{update(n=>delete n.items.find((x:Row)=>x.id===i.id).deleted);message('已恢复：'+i.title);}}>恢复</button>{trashConfirm===i.id?<><button className="danger" onClick={()=>{commit(hardDeleteItem(stateRef.current,i.id),{immediate:true});setTrashConfirm('');message('已彻底删除：'+i.title);}}>确认彻底删除</button><button onClick={()=>setTrashConfirm('')}>取消</button></>:<button className="subtle danger" onClick={()=>setTrashConfirm(i.id)}>彻底删除</button>}</div>}/>}
 {!s.items.some((i:Row)=>i.deleted)&&<p className="muted">回收站是空的。</p>}
 {s.items.some((i:Row)=>i.deleted)&&(trashConfirm==='__all__'?<div className="row"><button className="danger" onClick={()=>{commit(emptyTrash(stateRef.current),{immediate:true});setTrashConfirm('');message('回收站已清空');}}>确认清空全部</button><button onClick={()=>setTrashConfirm('')}>取消</button></div>:<button className="subtle danger" onClick={()=>setTrashConfirm('__all__')}>清空回收站</button>)}
-</section><Phase2Panel state={s} update={update} message={message} onSyncNow={()=>doSyncNow(false)} onKeepLocal={doKeepLocal} onApplyDownload={applyDownload}/>
+</section><Phase2Panel state={s} update={update} message={message} onSyncNow={()=>doSyncNow(false)} onKeepLocal={doKeepLocal} onApplyDownload={applyDownload} onOpenSyncReview={()=>void openSyncReview()}/>
  <section className="panel" id="settings-shortcuts" data-settings-section="shortcuts"><div className="card-heading"><h2><Keyboard size={16}/> 快捷键</h2><button className="subtle" onClick={()=>{setOnboardStep(0);setOnboardPaused(false);update(n=>{n.settings.onboarded=false;});}}>重新查看新手引导</button></div>
 <table className="shortcut-table"><tbody>
 <tr><td><kbd>Ctrl/⌘ + K</kbd></td><td>打开命令面板（搜索 / 跳转 / 问 AI，支持拼音）</td></tr>
@@ -983,6 +1099,7 @@ export default function App(){
 <tr><td><kbd>Tab / →</kbd></td><td>展开动作菜单（转待办 / 专注 / 加入记忆 / 交给 AI）</td></tr>
 <tr><td><kbd>← / Esc</kbd></td><td>返回上一级；根级 Esc 关闭面板或弹窗</td></tr>
 <tr><td><kbd>Enter</kbd></td><td>随手记保存 / 命令面板打开选中项</td></tr>
+<tr><td><kbd>Ctrl/⌘ + B</kbd></td><td>折叠 / 展开左侧导航（输入框内不触发）</td></tr>
 <tr><td><kbd>Ctrl/⌘ + Shift + Space</kbd></td><td>全局速记（桌面版任意应用唤起；浏览器版页面内）</td></tr>
 </tbody></table></section></div></div>;}
 
@@ -1048,6 +1165,7 @@ export default function App(){
  function pushPalette(entry:Row,fromIndex=paletteIndex){if(!entry.children?.length)return;setPaletteStack([...paletteStack,{title:entry.title,entries:entry.children,parentIndex:fromIndex}]);setPaletteIndex(0);}
  function popPalette(){if(ask){setAsk(null);return;}const top=paletteStack[paletteStack.length-1];if(!top)return;setPaletteStack(paletteStack.slice(0,-1));setPaletteIndex(top.parentIndex||0);}
  function choosePalette(entry:Row){
+  if(!entry||entry.id==='more'||(!entry.action&&!entry.children?.length))return; // 「还有 N 条」只是提示行
   const q=paletteQuery.trim();
   if(entry.group==='最近搜索'){entry.action();return;}
   if(entry.children?.length&&!entry.action){pushPalette(entry);return;}
@@ -1107,10 +1225,12 @@ export default function App(){
  return <MotionConfig reducedMotion={reduceMotion?'always':'user'}><ReducedMotionProvider reduced={reduceMotion}><div onClickCapture={captureCreation} className={'app nav-'+s.settings.nav+' theme-'+(s.settings.theme||'light')+' accent-'+(s.settings.accent||'default')+(reduceMotion?' reduced':'')+(themeSwitching?' theme-switching':'')+(charmFocus?' charm-focusing':'')}>
   <SpaceBar space={space} intentSpace={navigationIntent?.space} onSwitch={switchSpace} saving={saving} failed={!!error} onSettings={()=>setPage('settings')}/>
   <SpaceSidebar mode={s.settings.nav} reduced={reduceMotion} counts={{tasks:items.filter(i=>i.kind==='todo'&&!i.done).length,console:s.runs.filter((r:Row)=>r.status==='review').length}} space={space} page={navigationIntent?.space===space?navigationIntent.page:page} pages={pages} onNavigate={setPage} onMotionLab={()=>void openMotionLab()} onToggle={()=>setting('nav',s.settings.nav==='side'?'top':'side')}/>
-  <main><header><div className="breadcrumb">{space==='ai'?'AI 空间':'个人空间'} <ChevronRight size={13}/> {title}</div><div className="header-actions"><span className="search-slot"><label className="search"><span className="search-icon"><Search size={15}/></span><input value={query} onChange={e=>setQuery(e.target.value)} onKeyDown={e=>{if(e.key==='Escape')setQuery('');}} placeholder="搜索你的内容" aria-label="搜索你的内容（原地过滤）"/>{query?<button type="button" className="search-clear" aria-label="清除搜索" title="清除搜索" onClick={()=>setQuery('')}><X size={13}/></button>:<button type="button" className="search-kbd" aria-label="打开命令面板" title="命令面板 Ctrl+K" onClick={()=>{update(n=>{n.settings.paletteOpens=(n.settings.paletteOpens||0)+1;}).catch(()=>{});setPaletteQuery(query);setPaletteOpen(true);}}>Ctrl K</button>}</label></span>{notificationBell()}<button type="button" className="icon theme-toggle" title={s.settings.theme==='dark'?'切换浅色':'切换深色'} aria-label={s.settings.theme==='dark'?'切换浅色主题':'切换深色主题'} onClick={()=>setting('theme',s.settings.theme==='dark'?'light':'dark')}>{s.settings.theme==='dark'?<Sun size={17}/>:<Moon size={17}/>}</button><button className="primary" onClick={()=>openNew('idea')}><Plus size={16}/> 随手记</button></div></header>
+  <main><header><div className="breadcrumb">{space==='ai'?'AI 空间':'个人空间'} <ChevronRight size={13}/> {title}</div><div className="header-actions"><span className="search-slot"><label className="search"><span className="search-icon"><Search size={15}/></span><input value={query} onChange={e=>setQuery(e.target.value)} onKeyDown={e=>{if(e.key==='Escape')setQuery('');}} placeholder="搜索你的内容" aria-label="搜索你的内容（原地过滤）"/>{query?<button type="button" className="search-clear" aria-label="清除搜索" title="清除搜索" onClick={()=>setQuery('')}><X size={13}/></button>:<button type="button" className="search-kbd" aria-label="打开命令面板" title="命令面板 Ctrl+K" onClick={()=>{update(n=>{n.settings.paletteOpens=(n.settings.paletteOpens||0)+1;}).catch(()=>{});setPaletteQuery(query);setPaletteOpen(true);}}>Ctrl K</button>}</label></span>{s.settings.sync?.pending&&<button type="button" className="icon sync-pending-btn" title="同步待处理，点开审查"
+   aria-label="同步待处理，打开冲突审查" onClick={()=>void openSyncReview()}><span aria-hidden="true">!</span></button>}
+  {notificationBell()}<button type="button" className="icon theme-toggle" title={s.settings.theme==='dark'?'切换浅色':'切换深色'} aria-label={s.settings.theme==='dark'?'切换浅色主题':'切换深色主题'} onClick={()=>setting('theme',s.settings.theme==='dark'?'light':'dark')}>{s.settings.theme==='dark'?<Sun size={17}/>:<Moon size={17}/>}</button><button className="primary" onClick={()=>openNew('idea')}><Plus size={16}/> 随手记</button></div></header>
   {query.trim()&&(()=>{const scope=searchScope(page);return <div className={'filter-banner '+(filtered.length?'':'no-result')} role="status"><Search size={14}/>{filtered.length?<span>正在过滤「<strong>{query.trim()}</strong>」· 命中 <AnimatedNumber value={filtered.length}/> 条内容（{scope.note}）</span>:<span>没有找到「<strong>{query.trim()}</strong>」相关内容{scope.filters?'，当前页已被过滤为空':'（本页不按搜索过滤）'}</span>}<button onClick={()=>{setPaletteQuery(query);setPaletteOpen(true);}}>在全部内容中搜索</button><button className="filter-clear" onClick={()=>setQuery('')}><X size={13}/>清除过滤</button></div>;})()}
   <div ref={contentSurface} className="page-content" data-page={page}>
-  <div className="page-heading"><div><p>{new Date().toLocaleDateString('zh-CN',{month:'long',day:'numeric',weekday:'long'})}</p><h1>{page==='home'?(()=>{const h=new Date().getHours();return h<5?'夜深了。':h<11?'早上好。':h<14?'中午好。':h<18?'下午好。':'晚上好。';})():title}</h1></div>{page==='home'&&<div className="page-heading-side">{achievementCharms()}<button onClick={()=>setEditLayout(!editLayout)}>{editLayout?<Check size={15}/>:<Grip size={15}/>} {editLayout?'完成布局':'编辑布局'}</button></div>}</div>
+  <div className="page-heading"><div><p>{new Date().toLocaleDateString('zh-CN',{month:'long',day:'numeric',weekday:'long'})}</p><h1>{page==='home'?(()=>{const h=new Date().getHours();return h<5?'夜深了。':h<11?'早上好。':h<14?'中午好。':h<18?'下午好。':'晚上好。';})():title}</h1></div>{page==='home'&&<div className="page-heading-side">{achievementCharms()}<button title={editLayout?'完成首页布局编辑':'编辑首页布局：拖动、隐藏或调整下方卡片'} onClick={()=>setEditLayout(!editLayout)}>{editLayout?<Check size={15}/>:<Grip size={15}/>} {editLayout?'完成布局':'编辑布局'}</button></div>}</div>
   {page==='console'&&<SlideCapsules className="ai-team-tabs segmented" activeKey={aiTab} role="tablist" ariaLabel="AI 团队页签">{AI_TEAM_TABS.map(tab=><button key={tab.id} role="tab" aria-selected={aiTab===tab.id} className={aiTab===tab.id?'active':''} onClick={()=>setAiTab(tab.id as 'tasks'|'native')}>{tab.label}</button>)}</SlideCapsules>}
   {page==='console'&&aiTab==='tasks'&&<section key="ai-tasks" className="ai-task-section content-swap"><div className="ai-task-heading"><h2>团队任务</h2><button className="subtle" onClick={()=>goSettings('ai')}><Bot size={15}/> AI 成员与接入设置 <ArrowUpRight size={14}/></button></div>{taskView()}</section>}
   {page==='console'&&aiTab==='native'&&nativeApps()}
@@ -1135,12 +1255,12 @@ export default function App(){
    {!counts.all&&empty('这里还是空的，写下第一条吧。',()=>openNew('idea'))}
    {!!counts.all&&!visible.length&&<div className="empty"><span className="empty-mark">＋</span><p>{ideaTag?'标签「'+ideaTag+'」下没有内容。':ideaFilter==='note'?'还没有笔记。':'还没有想法。'}</p><button className="subtle" onClick={()=>openNew(ideaFilter==='note'?'note':'idea')}>{ideaFilter==='note'?'记录笔记':'记录想法'}<ArrowUpRight size={14}/></button></div>}
   </>;})()}</>}
-  {page==='projects'&&<><div className="section-toolbar section-toolbar-end"><button className="primary" onClick={()=>{setDraft({title:'',body:'',date:''});setModal('project');}}><Plus size={16}/>创建项目</button></div>{(()=>{const visibleProjects=query.trim()?s.projects.filter((pr:Row)=>matchScore(query,[{text:pr.title,weight:3},{text:pr.body||'',weight:1}])>=0||items.some(i=>itemInProject(i,pr.id)&&matchScore(query,[{text:i.title,weight:3},{text:i.tags||'',weight:2},{text:i.body||'',weight:1}])>=0)):s.projects;const {active,archived}=partitionProjects(visibleProjects);const projectCard=(p:Row)=>{const agg=projectAgg.get(p.id)||{content:0,todos:0,done:0,focusSec:0,runs:0};const done=agg.done;const pct=agg.todos?Math.round(done/agg.todos*100):0;const focusMin=focusMinutes(agg.focusSec);const aiRuns=agg.runs;const contentCount=agg.content;const projectItems=itemsByProject.get(p.id)||[];return <section className={'panel '+(p.archived?'project-archived':'')} key={p.id} onDragOver={e=>e.preventDefault()} onDrop={e=>drop(e,id=>update(n=>n.items.find((i:Row)=>i.id===id).projectId=p.id))}><div className="card-heading"><Folder size={22}/><span className="pill">{p.archived?'已归档':<AnimatedNumber value={pct} suffix="%"/>}</span><span className="project-card-actions"><button className="icon muted" title={'编辑项目：'+p.title} aria-label={'编辑项目：'+p.title} onClick={()=>{setDraft({...p});setModal('project');}}><Pencil size={14}/></button><button className="icon muted" title={(p.archived?'取消归档：':'归档项目：')+p.title} aria-label={(p.archived?'取消归档：':'归档项目：')+p.title} onClick={()=>{commit(setProjectArchived(stateRef.current,p.id,!p.archived));message(p.archived?'已取消归档':'已归档，可在下方「已归档项目」找回');}}>{p.archived?<ArchiveRestore size={14}/>:<Archive size={14}/>}</button><button className="icon muted danger" title={'删除项目：'+p.title} aria-label={'删除项目：'+p.title} onClick={()=>setConfirmDelete({kind:'project',id:p.id,title:p.title,count:contentCount})}><Trash2 size={14}/></button></span></div><h2 title={p.title}>{p.title}</h2><p>{p.body}</p><small>{p.date&&'截止 '+p.date} · 内容 <AnimatedNumber value={contentCount}/> 条 · 待办 <AnimatedNumber value={done}/>/{agg.todos} · 专注 <AnimatedNumber value={focusMin}/> 分钟 · AI 任务 <AnimatedNumber value={aiRuns}/></small><div className="project-progress" role="progressbar" aria-valuenow={pct} aria-valuemax={100} aria-label={p.title+'完成进度'}><motion.span initial={{scaleX:0}} animate={{scaleX:pct/100}} transition={{duration:feelReduced?0:mt.dur.slow,ease:mt.ease.out}}/></div>{pct===100&&!p.archived&&<div className="project-complete"><strong>项目完成！</strong><div className="row"><button className="primary" onClick={()=>{update(n=>{const pr=n.projects.find((x:Row)=>x.id===p.id);pr.archived=true;pr.archivedAt=new Date().toISOString();for(const i of n.items)if(itemInProject(i,p.id))i.memory=true;n.events.push({id:uid(),title:'项目完成归档：'+p.title,type:'project',date:new Date().toISOString()});});setCelebrate(p);}}>归档并整项目加入记忆</button></div></div>}{p.archived&&<button className="subtle" onClick={()=>{commit(setProjectArchived(stateRef.current,p.id,false));message('已取消归档');}}>取消归档</button>}<AnimatePresence initial={false} mode="popLayout">{cardList(query.trim()?projectItems.filter(i=>filteredIds.has(i.id)):projectItems,'project-'+p.id,PAGE_SIZES.projectCards)}</AnimatePresence></section>;;};return <><div className="content-grid"><PagedList key="projects-active" list={active} pageSize={PAGE_SIZES.projects} query={query} reduced={feelReduced} resetKey={'projects:'+query} render={(p:Row)=>projectCard(p)}/></div>{!active.length&&archived.length>0&&<p className="muted archived-empty-note">没有进行中的项目，已归档的在下方。</p>}{archived.length>0&&<details className="archived-projects"><summary><span>已归档项目</span><span className="count">{archived.length}</span><small className="fold-hint"/></summary><div className="content-grid"><PagedList key="projects-archived" list={archived} pageSize={PAGE_SIZES.projects} query={query} reduced={feelReduced} resetKey={'projects-archived:'+query} render={(p:Row)=>projectCard(p)}/></div></details>}</>;})()}{!s.projects.length&&empty('还没有项目。可以从一个小目标开始。',()=>{setDraft({title:'',body:'',date:''});setModal('project');},'创建项目')}{!!s.projects.length&&query.trim()&&!s.projects.some((pr:Row)=>matchScore(query,[{text:pr.title,weight:3},{text:pr.body||'',weight:1}])>=0||items.some(i=>itemInProject(i,pr.id)&&matchScore(query,[{text:i.title,weight:3},{text:i.tags||'',weight:2},{text:i.body||'',weight:1}])>=0))&&<div className="empty"><span className="empty-mark">＋</span><p>没有匹配「{query.trim()}」的项目。</p><button className="subtle" onClick={()=>setQuery('')}>清除过滤</button></div>}</>}
+  {page==='projects'&&<><div className="section-toolbar section-toolbar-end"><button className="primary" onClick={()=>{setDraft({title:'',body:'',date:''});setModal('project');}}><Plus size={16}/>创建项目</button></div>{(()=>{const visibleProjects=query.trim()?s.projects.filter((pr:Row)=>matchScore(query,[{text:pr.title,weight:3},{text:pr.body||'',weight:1}])>=0||items.some(i=>itemInProject(i,pr.id)&&matchScore(query,[{text:i.title,weight:3},{text:i.tags||'',weight:2},{text:i.body||'',weight:1}])>=0)):s.projects;const {active,archived}=partitionProjects(visibleProjects);const projectCard=(p:Row)=>{const agg=projectAgg.get(p.id)||{content:0,todos:0,done:0,focusSec:0,runs:0};const done=agg.done;const pct=agg.todos?Math.round(done/agg.todos*100):0;const focusMin=focusMinutes(agg.focusSec);const aiRuns=agg.runs;const contentCount=agg.content;const projectItems=itemsByProject.get(p.id)||[];return <section className={'panel '+(p.archived?'project-archived':'')} key={p.id} onDragOver={e=>e.preventDefault()} onDrop={e=>drop(e,id=>update(n=>{const it=n.items.find((i:Row)=>i.id===id);if(it){it.projectId=p.id;it.projectIds=[...new Set([...(it.projectIds||[]),p.id])];}}))}><div className="card-heading"><Folder size={22}/><span className="pill">{p.archived?'已归档':<AnimatedNumber value={pct} suffix="%"/>}</span><span className="project-card-actions"><button className="icon muted" title={'编辑项目：'+p.title} aria-label={'编辑项目：'+p.title} onClick={()=>{setDraft({...p});setModal('project');}}><Pencil size={14}/></button><button className="icon muted" title={(p.archived?'取消归档：':'归档项目：')+p.title} aria-label={(p.archived?'取消归档：':'归档项目：')+p.title} onClick={()=>{commit(setProjectArchived(stateRef.current,p.id,!p.archived));message(p.archived?'已取消归档':'已归档，可在下方「已归档项目」找回');}}>{p.archived?<ArchiveRestore size={14}/>:<Archive size={14}/>}</button><button className="icon muted danger" title={'删除项目：'+p.title} aria-label={'删除项目：'+p.title} onClick={()=>setConfirmDelete({kind:'project',id:p.id,title:p.title,count:contentCount})}><Trash2 size={14}/></button></span></div><h2 title={p.title}>{p.title}</h2><p>{p.body}</p><small>{p.date&&'截止 '+p.date} · 内容 <AnimatedNumber value={contentCount}/> 条 · 待办 <AnimatedNumber value={done}/>/{agg.todos} · 专注 <AnimatedNumber value={focusMin}/> 分钟 · AI 任务 <AnimatedNumber value={aiRuns}/></small><div className="project-progress" role="progressbar" aria-valuenow={pct} aria-valuemax={100} aria-label={p.title+'完成进度'}><motion.span initial={{scaleX:0}} animate={{scaleX:pct/100}} transition={{duration:feelReduced?0:mt.dur.slow,ease:mt.ease.out}}/></div>{pct===100&&!p.archived&&<div className="project-complete"><strong>项目完成！</strong><div className="row"><button className="primary" onClick={()=>{update(n=>{const pr=n.projects.find((x:Row)=>x.id===p.id);pr.archived=true;pr.archivedAt=new Date().toISOString();for(const i of n.items)if(itemInProject(i,p.id))i.memory=true;n.events.push({id:uid(),title:'项目完成归档：'+p.title,type:'project',date:new Date().toISOString()});});setCelebrate(p);}}>归档并整项目加入记忆</button></div></div>}{p.archived&&<button className="subtle" onClick={()=>{commit(setProjectArchived(stateRef.current,p.id,false));message('已取消归档');}}>取消归档</button>}<AnimatePresence initial={false} mode="popLayout">{cardList(query.trim()?projectItems.filter(i=>filteredIds.has(i.id)):projectItems,'project-'+p.id,PAGE_SIZES.projectCards)}</AnimatePresence></section>;;};return <><div className="content-grid"><PagedList key="projects-active" list={active} pageSize={PAGE_SIZES.projects} query={query} reduced={feelReduced} resetKey={'projects:'+query} render={(p:Row)=>projectCard(p)}/></div>{!active.length&&archived.length>0&&<p className="muted archived-empty-note">没有进行中的项目，已归档的在下方。</p>}{archived.length>0&&<details className="archived-projects"><summary><span>已归档项目</span><span className="count">{archived.length}</span><small className="fold-hint"/></summary><div className="content-grid"><PagedList key="projects-archived" list={archived} pageSize={PAGE_SIZES.projects} query={query} reduced={feelReduced} resetKey={'projects-archived:'+query} render={(p:Row)=>projectCard(p)}/></div></details>}</>;})()}{!s.projects.length&&empty('还没有项目。可以从一个小目标开始。',()=>{setDraft({title:'',body:'',date:''});setModal('project');},'创建项目')}{!!s.projects.length&&query.trim()&&!s.projects.some((pr:Row)=>matchScore(query,[{text:pr.title,weight:3},{text:pr.body||'',weight:1}])>=0||items.some(i=>itemInProject(i,pr.id)&&matchScore(query,[{text:i.title,weight:3},{text:i.tags||'',weight:2},{text:i.body||'',weight:1}])>=0))&&<div className="empty"><span className="empty-mark">＋</span><p>没有匹配「{query.trim()}」的项目。</p><button className="subtle" onClick={()=>setQuery('')}>清除过滤</button></div>}</>}
   {page==='files'&&<>{window.desktop.fileStatus?<div className={'upload-zone'+(uploadOver?' is-dragover':'')} onDragOver={e=>{e.preventDefault();setUploadOver(true);}} onDragLeave={e=>{if(!e.currentTarget.contains(e.relatedTarget as Node))setUploadOver(false);}} onDrop={e=>{e.preventDefault();setUploadOver(false);importFiles(e.dataTransfer.files);}}><Upload size={34}/><h2>拖到这里导入</h2><button onClick={()=>importFiles()}>选择本机文件</button><small>只关联原文件，不复制</small></div>:<div className="upload-strip" role="note"><Upload size={15}/><span><strong>导入素材需桌面版</strong> · 浏览器版只能整理、归入已有素材</span></div>}
   {(()=>{const counts=fileInboxCounts(filtered,s.projects);const effFilter=resolveFileFilter(fileFilter,s.projects);const visible=filterFiles(filtered,effFilter,s.projects);const prunedSelected=pruneSelectedFiles(selectedFiles,items);return <>
    <SlideCapsules className="filter-capsules" activeKey={effFilter} role="tablist" ariaLabel="素材筛选">
     {([['all','全部',counts.all],['pending','待整理',counts.pending],['classified','已归类',counts.classified]] as const).map(([id,label,count])=><button key={id} type="button" role="tab" aria-selected={effFilter===id} className={effFilter===id?'active':''} onClick={()=>setFileFilter(id)}>{label}<span className="count">{count}</span></button>)}
-    {s.projects.filter((pr:Row)=>filtered.some(i=>i.kind==='file'&&i.projectId===pr.id)).map((pr:Row)=><button key={pr.id} type="button" role="tab" aria-selected={effFilter==='project:'+pr.id} className={effFilter==='project:'+pr.id?'active':''} onClick={()=>setFileFilter('project:'+pr.id)}><Folder size={14}/>{pr.title}<span className="count">{filtered.filter(i=>i.kind==='file'&&i.projectId===pr.id).length}</span></button>)}
+    {s.projects.filter((pr:Row)=>filtered.some(i=>i.kind==='file'&&itemInProject(i,pr.id))).map((pr:Row)=><button key={pr.id} type="button" role="tab" aria-selected={effFilter==='project:'+pr.id} className={effFilter==='project:'+pr.id?'active':''} onClick={()=>setFileFilter('project:'+pr.id)}><Folder size={14}/>{pr.title}<span className="count">{filtered.filter(i=>i.kind==='file'&&itemInProject(i,pr.id)).length}</span></button>)}
    </SlideCapsules>
    {counts.pending>0&&effFilter==='all'&&<p className="muted inbox-hint">有 {counts.pending} 个素材还没归入项目：勾选卡片后可批量归类。</p>}
    {!window.desktop.fileStatus&&counts.all>0&&<p className="muted inbox-hint">浏览器版无法检测原文件是否还在，断链标记与图片预览需桌面版。</p>}
@@ -1150,42 +1270,60 @@ export default function App(){
    {!!counts.all&&!visible.length&&<p className="muted">这个筛选下没有素材。</p>}
   </>;})()}</>}
   {page==='calendar'&&timeline()}
+  {page==='memory'&&memoryReturn&&<div className="memory-return-bar"><button type="button" onClick={()=>setPage('calendar')}><ChevronRight size={14} className="memory-return-icon"/>返回时间线</button><span>记忆空间视图保持你的偏好</span></div>}
   {page==='memory'&&<Suspense fallback={<Skeleton variant="scene" label="正在打开记忆空间"/>}><Memory bgTint={s.settings.universeBg==='violet'?'#8d7fb0':s.settings.universeBg==='crimson'?'#a87f7f':'#7d828c'} items={memoryItems} achievements={s.achievements} projects={s.projects} mode={s.settings.memory} relations={s.relations} onSelect={setDetail} reduced={reduceMotion} focus={memoryFocus} onMode={mode=>{setting('memory',mode).catch(()=>{});}} onCreate={()=>{openNew('note');setDraft(v=>({...v,memory:true}));}} onDispatch={id=>prepare(id)} onRemember={async id=>{await commit(rememberItem(stateRef.current,id));setDrag('');setTargets([]);}} onEdit={openEdit} onRemoveMemory={async id=>{await update(n=>{const i=n.items.find((x:Row)=>x.id===id);if(i)i.memory=false;});message('已移出记忆空间');}}/></Suspense>}
   {page==='achievements'&&<>{(()=>{const unlockedRarity=new Set((s.achievements||[]).map((a:Row)=>achievementByKey(a.key)?.rarity));const rewards:[string,string,string,string,string][]=[['accent','amethyst','紫晶主题色','epic','史诗'],['petSkin','nebula','星云陪伴球皮肤','epic','史诗'],['universeBg','violet','紫罗兰星云背景','epic','史诗'],['accent','crimson','红曜主题色','legendary','罕见'],['petSkin','crimson','红曜陪伴球皮肤','legendary','罕见'],['universeBg','crimson','红曜星云背景','legendary','罕见']];return <details className="panel wide reward-panel"><summary className="reward-summary"><h2>成就奖励</h2><span className="pill">史诗 / 罕见解锁外观</span><small className="fold-hint"/></summary><div className="reward-row"><button className={(!s.settings.accent||s.settings.accent==='default')?'active':''} onClick={()=>update(n=>{n.settings.accent='default';n.settings.petSkin='default';n.settings.universeBg='carina';})}>默认外观</button>{rewards.map(([key,value,label,need,needName])=>{const ok=unlockedRarity.has(need);const active=s.settings[key]===value;return <button key={key+value} disabled={!ok} className={active?'active':''} title={ok?'应用奖励':'解锁任意'+needName+'成就后可用'} onClick={()=>setting(key,value)}>{ok?label:<><Lock size={13}/> {label}（{needName}）</>}</button>;})}</div></details>;})()}<AchievementWall state={s} onJump={(pageId:string)=>setPage(pageId)} onToggleFeatured={key=>update(n=>{const list:string[]=n.settings.featuredAchievements||[];n.settings.featuredAchievements=list.includes(key)?list.filter(k=>k!==key):[...list,key].slice(-4);})}/></>}
   {page==='settings'&&settings()}
   </div>
   <footer>IdeaDrop <span>本地工作空间</span></footer></main>
-  {s.settings.pet&&petOpen&&!drag&&<><button type="button" className="pet-backdrop" aria-label="关闭快捷面板" onClick={()=>setPetOpen(false)}/>
-  <div className="pet-panel" role="dialog" aria-label="陪伴球快捷面板"><span className="pet-panel-arrow" aria-hidden="true"/>
-   <button type="button" onClick={()=>{setPetOpen(false);openNew('idea');}}><NotebookText size={17}/><span>随手记</span></button>
-   <button type="button" onClick={()=>{setPetOpen(false);setPage('home');}}><Play size={17}/><span>专注</span></button>
-   <button type="button" onClick={()=>{setPetOpen(false);setPage('home');}}><Home size={17}/><span>今日</span></button>
-   <button type="button" onClick={()=>{setPetOpen(false);setNotifView('dropdown');}}><Bell size={17}/><span>通知</span>{unreadCount(s.notifications||[])>0&&<em className="pet-panel-unread">{unreadCount(s.notifications||[])}</em>}</button>
+  {s.settings.pet&&petOpen&&!drag&&<><button type="button" className="pet-backdrop" aria-label="关闭快捷面板" onClick={()=>{setPetOpen(false);setPetFocusOpen(false);}}/>
+  <div className={'pet-dock'+(petFocusOpen?' has-focus':'')}>
+   {petFocusOpen&&<PetFocusCard session={focusSession} plannedMin={normalizeFocusMinutes(s.settings.focusMinutes)}
+     taskTitle={items.find(i=>i.id===focusSession?.taskId)?.title||'自由专注'}
+     onToggle={()=>{if(!focusSession)setFocusSession(createFocusSession(focusChoice,focusDurationSec(s.settings.focusMinutes)));else if(focusSession.running)setFocusSession(pauseFocus(focusSession));else setFocusSession(resumeFocus(focusSession));}}
+     onFinish={()=>{finishFocus();}}
+     onClose={()=>setPetFocusOpen(false)}/>}
+   <div className="pet-panel" role="dialog" aria-label="陪伴球快捷面板"><span className="pet-panel-arrow" aria-hidden="true"/>
+    <button type="button" onClick={()=>{setPetOpen(false);setPetFocusOpen(false);openNew('idea');}}><NotebookText size={17}/><span>随手记</span></button>
+    <button type="button" className={'pet-focus-entry'+(petFocusOpen?' is-active':'')} aria-expanded={petFocusOpen} onClick={()=>{setPetFocusOpen(true);if(!focusSession)setFocusSession(createFocusSession(focusChoice,focusDurationSec(s.settings.focusMinutes)));else if(!focusSession.running)setFocusSession(resumeFocus(focusSession));}}><Play size={17}/><span>开始专注<small>{focusSession?(focusSession.running?'专注中':'已暂停 · 继续'):normalizeFocusMinutes(s.settings.focusMinutes)+' 分钟'}</small></span></button>
+    <button type="button" onClick={()=>{setPetOpen(false);setPetFocusOpen(false);setPage('home');}}><Home size={17}/><span>今日</span></button>
+    <button type="button" onClick={()=>{setPetOpen(false);setPetFocusOpen(false);setNotifView('dropdown');}}><Bell size={17}/><span>通知</span>{petUnread>0&&<em className="pet-panel-unread"><i aria-hidden="true">!</i>{petUnread}</em>}</button>
+   </div>
   </div></>}
-  {s.settings.pet&&<button aria-hidden={!!drag} tabIndex={drag?-1:undefined} className={'floating-pet pet-skin-'+(s.settings.petSkin||'default')+(drag?' is-companion':'')+(petOpen?' is-open':'')} title="快捷面板" aria-label="打开陪伴球快捷面板" aria-expanded={petOpen} onClick={()=>setPetOpen(v=>!v)}><Pet color={s.settings.petSkin==='nebula'?'#b79ced':s.settings.petSkin==='crimson'?'#e88a8a':(s.settings.petColor==='#adcdff'?'#dfe89a':s.settings.petColor)}/>{unreadCount(s.notifications||[])>0&&<span className="pet-unread-dot" aria-label={unreadCount(s.notifications||[])+' 条未读通知'}/>}</button>}
+  {s.settings.pet&&(()=>{const pet=petState({unread:petUnread,focus:!!focusSession,celebrating:!!petCelebrate,alerting:!!petAlert,idle:petIdle&&!petOpen,actions:s.settings.petActions!==false,reduced:reduceMotion});
+  return <button aria-hidden={!!drag} tabIndex={drag?-1:undefined} data-pet-state={pet.state} className={'floating-pet pet-skin-'+(s.settings.petSkin||'default')+(drag?' is-companion':'')+(petOpen?' is-open':'')} title="快捷面板" aria-label={'打开陪伴球快捷面板'+(petUnread?'，'+petUnread+' 条未读通知':'')} aria-expanded={petOpen} onClick={()=>{setPetOpen(v=>!v);setPetFocusOpen(false);}}>
+   <span className="pet-wrap">{focusSession&&<PetRing session={focusSession}/>}
+    <Pet color={s.settings.petSkin==='nebula'?'#b79ced':s.settings.petSkin==='crimson'?'#e88a8a':(s.settings.petColor==='#adcdff'?'#dfe89a':s.settings.petColor)}/>
+    {pet.state==='celebrate'&&<><span className="pet-spark s1" aria-hidden="true">✦</span><span className="pet-spark s2" aria-hidden="true">✦</span></>}
+    {pet.state==='sleep'&&<span className="pet-zzz" aria-hidden="true">zZ</span>}
+    {pet.bang&&<span className="pet-bang" aria-hidden="true">!</span>}
+   </span></button>;})()}
   <AnimatePresence>{(drag||dispatchId)&&<motion.div key="drop-dock" className={'drop-dock '+(dispatchId?'selecting':'')} initial={feelReduced?{opacity:0,x:'-50%'}:{opacity:0,x:'-50%',y:16}} animate={{opacity:1,x:'-50%',y:0}} exit={feelReduced?{opacity:0,x:'-50%'}:{opacity:0,x:'-50%',y:12}} transition={{duration:feelReduced?0:mt.dur.base,ease:mt.ease.out}}><div className="dock-label">{drag?'拖到球体交给 AI · Ctrl / Shift 经过多个球体':'选择接收这份内容的 AI'}</div>{dispatchId&&(()=>{const dup=duplicateDispatches(s,dispatchId,targets);const st=aiStatusOfItem(s,dispatchId);return st?.active?<p className="dock-dup-warning" role="alert">这条内容{st.label}（进行中 {st.active} 个）{dup.length?'；所选成员已有进行中任务，再派会重复':''}</p>:null;})()}<div className="pet-row">{s.members.map((m:Row)=><button key={m.id} className={'pet-target '+(targets.includes(m.id)?'chosen':'')} onDragOver={e=>{e.preventDefault();if((e.ctrlKey||e.shiftKey)&&!targets.includes(m.id))setTargets(v=>[...v,m.id]);}} onDrop={e=>drop(e,id=>prepare(id,[...new Set([...targets,m.id])]))} onClick={()=>setTargets(v=>v.includes(m.id)?v.filter(id=>id!==m.id):[...v,m.id])}><Pet color={m.color}/><span>{m.name}</span>{targets.includes(m.id)&&<Check size={15}/>}</button>)}</div>{dispatchId&&<><textarea value={instruction} onChange={e=>setInstruction(e.target.value)} aria-label="共用处理要求"/><div className="row"><button onClick={()=>setDispatchId('')}>取消</button><span className="muted dock-estimate">粗估约 {formatTokens(estimateTokens(instruction+(items.find(i=>i.id===dispatchId)?.body||'')))} token{estimateTokens(instruction+(items.find(i=>i.id===dispatchId)?.body||''))>AI_LIMITS.estimateWarn?'，内容较长请确认':''}</span><button className="primary" disabled={!targets.length} onClick={doDispatch}>交给 {targets.length} 个 AI <Send size={14}/></button></div></>}</motion.div>}</AnimatePresence>
   {restoreModal}
-  <AnimatePresence initial={false}>{detail&&<DialogSurface key="detail" className="modal detail" m07={m07ProductionParameters} reduced={reduceMotion} onDismiss={()=>setDetail(null)}><button type="button" className="close icon btn-icon" aria-label="关闭详情" onClick={()=>setDetail(null)}><X/></button><div className="detail-head"><div className="detail-meta"><span className="detail-kind">{kindNames[detail.kind]}</span><span>{projectName(detail.projectId)}</span>{detail.date&&<span>{detail.date}</span>}{detail.priority&&detail.kind==='todo'&&<span className={'detail-priority p-'+detail.priority}>{detail.priority}</span>}{detail.done&&<span className="detail-done">已完成</span>}{detail.memory&&<span>记忆中</span>}{(()=>{const ai=aiStatusOfItem(s,detail.id);return ai?<button type="button" className={'meta-chip ai-status-chip ai-'+ai.status} title="去 AI 团队查看" onClick={()=>{setDetail(null);setPage('console');}}><Bot size={11}/>{ai.label} · 去查看</button>:null;})()}{(detail.projectIds||[]).length>1&&<span>已归 {(detail.projectIds||[]).length} 个项目</span>}</div><h1>{detail.title}</h1></div><div className="detail-body">{isValidBlocks(detail.blocks)?<BlockView blocks={detail.blocks}/>:<p className="body-text">{detail.body||'还没有详细说明。'}</p>}{detail.subtasks&&<div className="subtask-list">{subtaskLines(detail).map((text:string,index:number)=><label key={index}><input type="checkbox" checked={!!detail.subDone?.[index]} onChange={e=>{const subDone={...detail.subDone,[index]:e.target.checked};update(n=>n.items.find((i:Row)=>i.id===detail.id).subDone=subDone);setDetail({...detail,subDone});}}/>{text}</label>)}</div>}{detail.path&&<><code>{detail.path}</code><div className="row"><button onClick={()=>window.desktop.open(detail.path).catch((e:any)=>message('文件可能已移动，请重新关联：'+e.message))}>用默认应用打开</button><button onClick={async()=>{const f=await window.desktop.files();if(f[0]){await update(n=>{const it=n.items.find((i:Row)=>i.id===detail.id);it.path=f[0].path;it.size=f[0].size;it.mtime=f[0].mtime;});setDetail({...detail,path:f[0].path,size:f[0].size,mtime:f[0].mtime});}}}>重新关联</button></div></>}</div><div className="detail-relations"><h3>关联内容</h3><div className="relation-list">{s.relations.filter((r:Row)=>r.from===detail.id||r.to===detail.id).map((r:Row)=>{const other=items.find(i=>i.id===(r.from===detail.id?r.to:r.from));return other&&<button type="button" className="relation-chip" key={r.id} onClick={()=>setDetail(other)}><span>{r.label}</span>{other.title}</button>;})}</div><div className="relation-add"><input aria-label="搜索要关联的内容" placeholder="搜索要关联的内容…" value={relQuery} onChange={e=>setRelQuery(e.target.value)}/>{(()=>{const all=items.filter(i=>i.id!==detail.id);const q=relQuery.trim();const matched=q?all.filter(i=>matchScore(q,[{text:i.title,weight:3},{text:i.tags||'',weight:1}])>=0):all;const shown=matched.slice(0,PAGE_SIZES.options);return <><select aria-label="关联另一条内容" value={relTarget} onChange={e=>setRelTarget(e.target.value)}><option value="">选择要关联的内容…</option>{shown.map(i=><option key={i.id} value={i.id}>{kindNames[i.kind]} · {i.title}</option>)}</select>{matched.length>shown.length&&<small className="muted">共 {matched.length} 条候选，下拉显示前 {shown.length} 条，输入关键词缩小范围。</small>}</>;})()}<input aria-label="关系名称" value={relLabel} onChange={e=>setRelLabel(e.target.value)} placeholder="关系"/><button type="button" className="btn-secondary" disabled={!relTarget} onClick={()=>{const label=relLabel.trim()||'参考';update(n=>{if(!n.relations.some((r:Row)=>(r.from===detail.id&&r.to===relTarget)||(r.from===relTarget&&r.to===detail.id)))n.relations.push({id:uid(),from:detail.id,to:relTarget,label});});setRelTarget('');message('已建立关联');}}>建立关联</button></div></div><div className="detail-actions"><button className="btn-primary" onClick={()=>openEdit(detail)}>修改</button><button onClick={async()=>{
+  <AnimatePresence initial={false}>{detail&&<DialogSurface key="detail" className="modal detail" m07={m07ProductionParameters} reduced={reduceMotion} onDismiss={()=>setDetail(null)}><button type="button" className="close icon btn-icon" aria-label="关闭详情" onClick={()=>setDetail(null)}><X/></button><div className="detail-head"><div className="detail-meta"><span className="detail-kind">{kindNames[detail.kind]}</span><span>{projectName(detail.projectId)}</span>{detail.date&&<span>{detail.date}</span>}{detail.priority&&detail.kind==='todo'&&<span className={'detail-priority p-'+detail.priority}>{detail.priority}</span>}{detail.done&&<span className="detail-done">已完成</span>}{detail.memory&&<span>记忆中</span>}{(()=>{const ai=aiStatusOfItem(s,detail.id);return ai?<button type="button" className={'meta-chip ai-status-chip ai-'+ai.status} title="去 AI 团队查看" onClick={()=>{setDetail(null);setPage('console');}}><Bot size={11}/>{ai.label} · 去查看</button>:null;})()}{(detail.projectIds||[]).length>1&&<span>已归 {(detail.projectIds||[]).length} 个项目</span>}</div><h1>{detail.title}</h1></div><div className="detail-body">{isValidBlocks(detail.blocks)?<BlockView blocks={detail.blocks}/>:<p className="body-text">{detail.body||'还没有详细说明。'}</p>}{detail.subtasks&&<div className="subtask-list">{subtaskLines(detail).map((text:string,index:number)=><label key={index}><input type="checkbox" checked={!!detail.subDone?.[index]} onChange={e=>{const subDone={...detail.subDone,[index]:e.target.checked};update(n=>n.items.find((i:Row)=>i.id===detail.id).subDone=subDone);setDetail({...detail,subDone});}}/>{text}</label>)}</div>}{detail.path&&<><code>{detail.path}</code><div className="row"><button onClick={()=>window.desktop.open(detail.path).catch((e:any)=>message(/需要桌面版/.test(e?.message||'')?'用默认应用打开需桌面版，浏览器版打不开本机文件':'文件可能已移动，请重新关联：'+e.message))}>用默认应用打开</button><button onClick={async()=>{try{const f=await window.desktop.files();if(f[0]){await update(n=>{const it=n.items.find((i:Row)=>i.id===detail.id);it.path=f[0].path;it.size=f[0].size;it.mtime=f[0].mtime;});setDetail({...detail,path:f[0].path,size:f[0].size,mtime:f[0].mtime});message('已重新关联：'+detail.title);}}catch(e:any){message(e?.message||'重新关联失败');}}}>重新关联</button></div></>}</div><div className="detail-relations"><h3>关联内容</h3><div className="relation-list">{s.relations.filter((r:Row)=>r.from===detail.id||r.to===detail.id).map((r:Row)=>{const other=items.find(i=>i.id===(r.from===detail.id?r.to:r.from));return other&&<span className="relation-chip-wrap" key={r.id}><button type="button" className="relation-chip" onClick={()=>setDetail(other)}><span>{r.label}</span>{other.title}</button><button type="button" className="icon muted relation-delete-btn" title={'删除关联：'+other.title} aria-label={'删除关联：'+other.title} onClick={()=>setConfirmDelete({kind:'relation',id:r.id,title:other.title,label:r.label})}><Link2Off size={13}/></button></span>;})}</div><div className="relation-add"><input aria-label="搜索要关联的内容" placeholder="搜索要关联的内容…" value={relQuery} onChange={e=>setRelQuery(e.target.value)}/>{(()=>{const all=items.filter(i=>i.id!==detail.id);const q=relQuery.trim();const matched=q?all.filter(i=>matchScore(q,[{text:i.title,weight:3},{text:i.tags||'',weight:1}])>=0):all;const shown=matched.slice(0,PAGE_SIZES.options);return <><select aria-label="关联另一条内容" value={relTarget} onChange={e=>setRelTarget(e.target.value)}><option value="">选择要关联的内容…</option>{shown.map(i=><option key={i.id} value={i.id}>{kindNames[i.kind]} · {i.title}</option>)}</select>{matched.length>shown.length&&<small className="muted">共 {matched.length} 条候选，下拉显示前 {shown.length} 条，输入关键词缩小范围。</small>}</>;})()}<input aria-label="关系名称" value={relLabel} onChange={e=>setRelLabel(e.target.value)} placeholder="关系"/><button type="button" className="btn-secondary" disabled={!relTarget} onClick={()=>{const label=relLabel.trim()||'参考';update(n=>{if(!n.relations.some((r:Row)=>(r.from===detail.id&&r.to===relTarget)||(r.from===relTarget&&r.to===detail.id)))n.relations.push({id:uid(),from:detail.id,to:relTarget,label});});setRelTarget('');message('已建立关联');}}>建立关联</button></div></div><div className="detail-actions"><button className="btn-primary" onClick={()=>openEdit(detail,{calendar:!!detail.eventType})}>修改</button><button onClick={async()=>{
   const file=singleItemFile(detail,{projectName:projectName(detail.projectId)});
   if(window.desktop.exportFile){const r=await window.desktop.exportFile(file).catch((e:any)=>{message(e.message,{type:'error'});return null;});if(r)message('已导出 Markdown：'+r);}
   else{const url=URL.createObjectURL(new Blob([file.content],{type:'text/markdown;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);message('已下载 Markdown');}
 }}>导出 Markdown</button>{['idea','note'].includes(detail.kind)&&<button onClick={()=>{commit(toggleItemPinned(stateRef.current,detail.id));setDetail({...detail,pinned:!detail.pinned});message(detail.pinned?'已取消置顶':'已置顶');}}>{detail.pinned?'取消置顶':'置顶'}</button>}{['idea','note'].includes(detail.kind)&&<button onClick={()=>ideaToTodo(detail)}>{convertedTodoOf(items,detail.id)?'已转待办 · 查看':'转成待办'}</button>}{detail.kind==='todo'&&!detail.done&&<button onClick={()=>{startFocusFor(detail);setDetail(null);}}>开始专注</button>}<button onClick={()=>{prepare(detail.id);setDetail(null);}}>交给 AI</button><button onClick={()=>{update(n=>{const i=n.items.find((i:Row)=>i.id===detail.id);i.memory=!i.memory;});setDetail(null);}}>{detail.memory?'移出记忆':'加入记忆'}</button><button className="danger" onClick={()=>{const id=detail.id,title=detail.title;update(n=>n.items.find((i:Row)=>i.id===id).deleted=new Date().toISOString());setDetail(null);message('已移入回收站：'+title,{actionLabel:'撤销',onAction:()=>update(n=>{const it=n.items.find((i:Row)=>i.id===id);if(it)delete it.deleted;})});}}><Trash2 size={15}/>删除</button></div></DialogSurface>}</AnimatePresence>
   <AnimatePresence initial={false}>{modal&&<DialogSurface key={modal+':'+(modalOrigin?.id||'plain')} className={modal==='item'?'modal capture-modal':'modal'} reduced={reduceMotion} origin={modalOrigin} onDismiss={closeModal}><button type="button" className="close icon btn-icon" aria-label="关闭弹窗" onClick={closeModal}><X/></button>{error&&<p className="form-save-error" role="alert">{error}</p>}
    {modal==='item'&&<form className="capture-form" onSubmit={saveItem}><fieldset disabled={saveFeedback==='saving'||saveFeedback==='success'}>
-    <div className="capture-head"><SlideCapsules className="capture-kinds" activeKey={draft.kind} role="tablist" ariaLabel="类型">{Object.entries(kindNames).filter(([id])=>id!=='file'||draft.kind==='file').map(([id,name])=><button type="button" key={id} role="tab" aria-selected={draft.kind===id} className={draft.kind===id?'active':''} onClick={()=>setDraft({...draft,kind:id})}>{name as string}</button>)}</SlideCapsules>{draft.id&&<span className="capture-editing">编辑中</span>}</div>
+    <div className="capture-head">{draft.calendarEvent
+     ?<SlideCapsules className="capture-kinds calendar-type-capsules" activeKey={draft.eventType||'todo'} role="tablist" ariaLabel="事件类型">{CALENDAR_EVENT_TYPES.map((x:any)=><button type="button" key={x.id} role="tab" aria-selected={(draft.eventType||'todo')===x.id} className={((draft.eventType||'todo')===x.id?'active ':'')+'event-type-btn event-'+x.id} onClick={()=>setDraft({...draft,eventType:x.id,kind:x.id==='todo'?'todo':'note',repeat:x.id==='anniversary'?(draft.repeat==='每年'?'每年':'每年'):(draft.repeat==='每年'?'无':draft.repeat)})}><i aria-hidden="true"/>{x.label}</button>)}</SlideCapsules>
+     :<SlideCapsules className="capture-kinds" activeKey={draft.kind} role="tablist" ariaLabel="类型">{Object.entries(kindNames).filter(([id])=>id!=='file'||draft.kind==='file').map(([id,name])=><button type="button" key={id} role="tab" aria-selected={draft.kind===id} className={draft.kind===id?'active':''} onClick={()=>setDraft({...draft,kind:id})}>{name as string}</button>)}</SlideCapsules>}{draft.id&&<span className="capture-editing">编辑中</span>}</div>
     <input autoFocus aria-label="标题" aria-invalid={!!formError} className={'capture-title '+(formError?'field-invalid':'')} placeholder="标题…" value={draft.title||''} onChange={e=>{setDraft({...draft,title:e.target.value});if(e.target.value.trim())setFormError('');}}/>
     {formError&&<span className="field-error" role="alert">{formError}</span>}
     {draft.kind==='file'&&<div className="file-capture-note" role="note"><p className="muted">{draft.path?'已关联文件：'+draft.path:'素材必须关联本机文件，不能只存标题。请选择文件导入，导入后可在素材收件箱整理。'}</p>{!draft.path&&<button type="button" onClick={()=>{setModal(null);void importFiles();}}>选择文件导入素材</button>}</div>}
-    {['idea','note'].includes(draft.kind)&&!plainBody
+    {['idea','note'].includes(draft.kind)&&!draft.calendarEvent&&!plainBody
       ?<><Suspense fallback={<Skeleton variant="editor" label="正在加载块编辑器"/>}>
         <BlockEditor key={(draft.id||'new')+'-'+draft.kind} initialBlocks={ensureBlocks(draft)}
-          onChange={(blocks,markdown)=>setDraft((d:Row)=>({...d,blocks,body:markdown}))}/>
+          theme={s.settings.theme} onChange={(blocks,markdown)=>setDraft((d:Row)=>({...d,blocks,body:markdown}))}/>
        </Suspense>
        <button type="button" className="subtle" onClick={()=>setPlainBody(true)}>切换为纯文本编辑</button></>
       :<><textarea className="capture-body" aria-label="详细内容" rows={3} placeholder="写下这一刻的想法…" value={draft.body||''} onChange={e=>setDraft({...draft,body:e.target.value,blocks:undefined})}/>
-       {['idea','note'].includes(draft.kind)&&<button type="button" className="subtle" onClick={()=>setPlainBody(false)}>切换为块编辑器</button>}</>}
+       {['idea','note'].includes(draft.kind)&&!draft.calendarEvent&&<button type="button" className="subtle" onClick={()=>setPlainBody(false)}>切换为块编辑器</button>}</>}
     <div className="capture-quick">
      <GlassDatePicker className="capture-chip" ariaLabel="日期" reduced={reduceMotion} value={draft.date||''} onChange={v=>setDraft({...draft,date:v})}/>
+      {draft.calendarEvent&&<label className="capture-chip calendar-time-chip"><CalendarClock size={14}/><input type="time" aria-label="事件时间" value={draft.eventTime||''} onChange={e=>setDraft({...draft,eventTime:e.target.value})}/></label>}
      {draft.kind==='todo'&&<SlideCapsules className="capture-priority" activeKey={draft.priority||'普通'} ariaLabel="优先级">{['普通','重要','紧急'].map(x=><button type="button" key={x} aria-pressed={draft.priority===x} className={(draft.priority===x?'active ':'')+(x==='紧急'?'urgent':x==='重要'?'important':'')} onClick={()=>setDraft({...draft,priority:x})}><Flag size={12}/>{x}</button>)}</SlideCapsules>}
      <button type="button" className={'capture-chip toggle '+(draft.memory?'on':'')} aria-pressed={!!draft.memory} onClick={()=>setDraft({...draft,memory:!draft.memory})}><Orbit size={14}/>加入记忆</button>
     </div>
@@ -1196,10 +1334,11 @@ export default function App(){
       <label><span><Folder size={13}/>项目</span><ProjectSelect projects={s.projects} value={draft.projectId} onChange={v=>setDraft({...draft,projectId:v})}/></label>
       <label><span><CalendarDays size={13}/>回忆日期</span><GlassDatePicker ariaLabel="回忆日期" reduced={reduceMotion} value={draft.memoryDate||''} onChange={v=>setDraft({...draft,memoryDate:v})}/></label>
       <label><span><Tag size={13}/>标签</span><input placeholder="" value={draft.tags||''} onChange={e=>setDraft({...draft,tags:e.target.value})}/></label>
-      {draft.kind==='todo'&&<label><span><Repeat size={13}/>重复</span><select value={draft.repeat} onChange={e=>setDraft({...draft,repeat:e.target.value})}>{['无','每天','每周'].map(x=><option key={x}>{x}</option>)}</select></label>}
+      {(draft.kind==='todo'||draft.eventType==='anniversary')&&<label><span><Repeat size={13}/>重复</span><select value={draft.repeat||'无'} onChange={e=>setDraft({...draft,repeat:e.target.value})}>{(draft.eventType==='anniversary'?['无','每年']:['无','每天','每周']).map(x=><option key={x}>{x}</option>)}</select></label>}
      </div>
     </div></div>
-    <div className="capture-foot"><span/><button aria-label={saveFeedback==='saving'?'正在保存':saveFeedback==='success'?'保存成功':saveFeedback==='failed'?'重试保存':'保存内容'} className={'primary btn-primary save-button save-blue '+(saveFeedback==='saving'?'busy':saveFeedback)} type="submit" disabled={saveFeedback==='saving'||saveFeedback==='success'}>{saveFeedback==='saving'?<span className="save-spinner"/>:saveFeedback==='success'?<Check size={19}/>:<>{saveFeedback==='failed'?'重试保存':'保存'}<Check size={16}/></>}</button></div>
+    {draft.calendarEvent&&draft.id&&<div className="calendar-delete-row"><button type="button" className="subtle danger" onClick={()=>{const id=draft.id,title=draft.title;setModal(null);update(n=>{const it=n.items.find((i:Row)=>i.id===id);if(it)it.deleted=new Date().toISOString();});message('已删除安排：'+title,{actionLabel:'撤销',duration:5000,onAction:()=>update(n=>{const it=n.items.find((i:Row)=>i.id===id);if(it)delete it.deleted;})});}}><Trash2 size={14}/>删除这个安排</button></div>}
+     <div className="capture-foot"><span/><button aria-label={saveFeedback==='saving'?'正在保存':saveFeedback==='success'?'保存成功':saveFeedback==='failed'?'重试保存':'保存内容'} className={'primary btn-primary save-button save-blue '+(saveFeedback==='saving'?'busy':saveFeedback)} type="submit" disabled={saveFeedback==='saving'||saveFeedback==='success'}>{saveFeedback==='saving'?<span className="save-spinner"/>:saveFeedback==='success'?<Check size={19}/>:<>{saveFeedback==='failed'?'重试保存':'保存'}<Check size={16}/></>}</button></div>
    </fieldset>{saveFeedback==='failed'&&<p className="save-explanation">保存失败，内容已保留在此处，可以重试。</p>}</form>}
    {modal==='project'&&<form onSubmit={async e=>{e.preventDefault();if(!requireField(draft.title,'项目名称'))return;await saveDraftRecord('projects',draft);}}><h2>{draft.id?'编辑项目':'新建项目'}</h2><label>项目名称<input autoFocus aria-invalid={!!formError} className={formError?'field-invalid':''} value={draft.title} onChange={e=>{setDraft({...draft,title:e.target.value});if(e.target.value.trim())setFormError('');}}/>{formError&&<span className="field-error" role="alert">{formError}</span>}</label><label>目标、阶段与说明<textarea rows={6} value={draft.body} onChange={e=>setDraft({...draft,body:e.target.value})}/></label><label>截止日期<GlassDatePicker className="gdp-block" ariaLabel="截止日期" reduced={reduceMotion} value={draft.date||''} onChange={v=>setDraft({...draft,date:v})}/></label>{draft.id&&<label className="project-archive-toggle"><span className="project-archive-row"><input type="checkbox" checked={!!draft.archived} onChange={e=>setDraft({...draft,archived:e.target.checked,archivedAt:e.target.checked?new Date().toISOString():undefined})}/>归档这个项目</span><small>归档后收进项目页下方「已归档项目」，随时可取消；不必等进度 100%，也不会自动加入记忆。</small></label>}<button className="primary">保存项目</button></form>}
    {modal==='import'&&<><h2>关联 {draft.records.length} 个文件</h2><p>{draft.records.map((r:Row)=>r.title).join('、')}</p><label>项目<ProjectSelect projects={s.projects} value={draft.projectId} onChange={v=>setDraft({...draft,projectId:v})}/></label><label>标签<input value={draft.tags} onChange={e=>setDraft({...draft,tags:e.target.value})}/></label><label><input type="checkbox" checked={draft.memory} onChange={e=>setDraft({...draft,memory:e.target.checked})}/>加入记忆空间</label><button className="primary" onClick={async()=>{await update(n=>{for(const f of draft.records)if(!n.items.some((i:Row)=>!i.deleted&&i.path===f.path))n.items.push({...f,id:uid(),kind:'file',projectId:draft.projectId,tags:draft.tags,memory:draft.memory,created:new Date().toISOString()});});setModal(null);message('文件已关联');}}>确认关联</button></>}
@@ -1207,7 +1346,7 @@ export default function App(){
 <p className="muted">{draft.usage?`本次用量：输入 ${formatTokens(draft.usage.promptTokens)} · 输出 ${formatTokens(draft.usage.completionTokens)} · 合计 ${formatTokens(draft.usage.totalTokens)} token`:'用量：服务商未返回或尚未执行（执行前粗估约 '+formatTokens(estimateTokens((draft.instruction||'')+(draft.input||'')))+' token）'}</p>
 {draft.previousResult&&<details className="prev-result"><summary>上一版结果（返工上下文）</summary><p>{draft.previousResult}</p></details>}</div>
 {draft.status==='blocked'&&draft.error&&<div className="run-error-banner" role="alert"><strong>执行失败</strong><span>{draft.error}</span><button className="primary" disabled={executing.includes(draft.id)} onClick={()=>executeRun(draft)}>{executing.includes(draft.id)?'重试中…':'重试执行'}</button></div>}
-<div className="row"><button onClick={()=>copy(draft.instruction+'\n\n'+draft.input+'\n\n附件：'+(draft.attachments?.join('\n')||'无'))}><Copy size={15}/>复制任务</button><button onClick={()=>launch(draft.memberId)}>打开 AI</button><button className="primary" title={runActionGate(draft.status).executeReason||undefined} disabled={executing.includes(draft.id)||!runActionGate(draft.status).canExecute} onClick={()=>executeRun(draft)}>{executing.includes(draft.id)?'API 执行中…':'用 API 自动执行'}</button><button title={runActionGate(draft.status).sendReason||undefined} disabled={!runActionGate(draft.status).canSend} onClick={async()=>{await update(n=>n.runs.find((r:Row)=>r.id===draft.id).status='sent');setDraft((d:Row)=>({...d,status:'sent'}));}}>我已发送</button></div><label>回传结果<textarea rows={6} value={draft.result||''} onChange={e=>setDraft((d:Row)=>({...d,result:e.target.value}))} readOnly={['accepted','rework'].includes(draft.status)}/></label><label>审核意见<textarea value={draft.comment||''} readOnly={['accepted','rework'].includes(draft.status)} onChange={e=>setDraft((d:Row)=>({...d,comment:e.target.value}))}/></label>{!['accepted','rework'].includes(draft.status)&&<p className="muted" role="status">{runDraftState==='dirty'?'回传草稿未保存…':runDraftState==='saved'?'回传草稿已自动保存，关闭后下次打开可继续':'输入回传结果或审核意见后会自动保存草稿'}</p>}<div className="row"><button className="primary" title={!draft.result?.trim()?'先粘贴回传结果再保存':runActionGate(draft.status).saveReason||undefined} disabled={!draft.result?.trim()||!runActionGate(draft.status).canSaveResult} onClick={async()=>{await update(n=>{const r=n.runs.find((r:Row)=>r.id===draft.id);r.result=draft.result;r.status='review';delete r.resultDraft;r.reviewComment=draft.comment||'';});setRunDraftState('idle');setDraft((d:Row)=>({...d,status:'review'}));message('结果已保存，等待审核');}}>保存回传</button><button title={runActionGate(draft.status).reviewReason||undefined} disabled={!runActionGate(draft.status).canReview} onClick={async()=>{try{await commit(reviewRun(stateRef.current,draft.id,'accepted',draft.comment||''));setRunDraftState('idle');setDraft((d:Row)=>({...stateRef.current.runs.find((r:Row)=>r.id===draft.id),comment:d.comment||''}));message('审核通过，可在下方一键回流结果');}catch(e:any){message(e.message);}}}>审核通过</button><button title={runActionGate(draft.status).reviewReason||undefined} disabled={!runActionGate(draft.status).canReview} onClick={async()=>{try{const before=new Set(stateRef.current.runs.map((r:Row)=>r.id));await commit(reviewRun(stateRef.current,draft.id,'rework',draft.comment||''));const child=stateRef.current.runs.find((r:Row)=>!before.has(r.id));setModal(null);const member=stateRef.current.members.find((m:Row)=>m.id===child?.memberId);if(child&&member&&isApiReady(member)){message('已创建返工任务，正在自动续跑…');void executeRun(child);}else message('已创建返工任务（未配置 API，请复制说明手动发送）');}catch(e:any){message(e.message);}}}>要求返工</button></div>
+<div className="row">{(()=>{const apiReady=isApiReady(s.members.find((m:Row)=>m.id===draft.memberId));return <><button className={apiReady?'':'primary'} onClick={()=>copy(draft.instruction+'\n\n'+draft.input+'\n\n附件：'+(draft.attachments?.join('\n')||'无'))}><Copy size={15}/>复制任务</button><button onClick={()=>launch(draft.memberId)}>打开 AI</button><button className={apiReady?'primary':''} title={!apiReady?'该 AI 尚未配置 API，请复制任务手动发送，或在设置「AI 成员与接入」配置':runActionGate(draft.status).executeReason||undefined} disabled={!apiReady||executing.includes(draft.id)||!runActionGate(draft.status).canExecute} onClick={()=>executeRun(draft)}>{executing.includes(draft.id)?'API 执行中…':apiReady?'用 API 自动执行':'用 API 自动执行（未配置）'}</button></>;})()}<button type="button" className="subtle danger" onClick={()=>setConfirmDelete({kind:'run',id:draft.id,title:draft.title,fromModal:true})}><Trash2 size={14}/>取消/删除任务</button><button title={runActionGate(draft.status).sendReason||undefined} disabled={!runActionGate(draft.status).canSend} onClick={async()=>{await update(n=>n.runs.find((r:Row)=>r.id===draft.id).status='sent');setDraft((d:Row)=>({...d,status:'sent'}));}}>我已发送</button></div><label>回传结果<textarea rows={6} value={draft.result||''} onChange={e=>setDraft((d:Row)=>({...d,result:e.target.value}))} readOnly={['accepted','rework'].includes(draft.status)}/></label><label>审核意见<textarea value={draft.comment||''} readOnly={['accepted','rework'].includes(draft.status)} onChange={e=>setDraft((d:Row)=>({...d,comment:e.target.value}))}/></label>{!['accepted','rework'].includes(draft.status)&&<p className="muted" role="status">{runDraftState==='dirty'?'回传草稿未保存…':runDraftState==='saved'?'回传草稿已自动保存，关闭后下次打开可继续':'输入回传结果或审核意见后会自动保存草稿'}</p>}<div className="row"><button className="primary" title={!draft.result?.trim()?'先粘贴回传结果再保存':runActionGate(draft.status).saveReason||undefined} disabled={!draft.result?.trim()||!runActionGate(draft.status).canSaveResult} onClick={async()=>{await update(n=>{const r=n.runs.find((r:Row)=>r.id===draft.id);r.result=draft.result;r.status='review';delete r.resultDraft;r.reviewComment=draft.comment||'';});setRunDraftState('idle');setDraft((d:Row)=>({...d,status:'review'}));message('结果已保存，等待审核');}}>保存回传</button><button title={runActionGate(draft.status).reviewReason||undefined} disabled={!runActionGate(draft.status).canReview} onClick={async()=>{try{await commit(reviewRun(stateRef.current,draft.id,'accepted',draft.comment||''));setRunDraftState('idle');setDraft((d:Row)=>({...stateRef.current.runs.find((r:Row)=>r.id===draft.id),comment:d.comment||''}));message('审核通过，可在下方一键回流结果');}catch(e:any){message(e.message);}}}>审核通过</button><button title={runActionGate(draft.status).reviewReason||undefined} disabled={!runActionGate(draft.status).canReview} onClick={async()=>{try{const before=new Set(stateRef.current.runs.map((r:Row)=>r.id));await commit(reviewRun(stateRef.current,draft.id,'rework',draft.comment||''));const child=stateRef.current.runs.find((r:Row)=>!before.has(r.id));setModal(null);const member=stateRef.current.members.find((m:Row)=>m.id===child?.memberId);if(child&&member&&isApiReady(member)){message('已创建返工任务，正在自动续跑…');void executeRun(child);}else message('已创建返工任务（未配置 API，请复制说明手动发送）');}catch(e:any){message(e.message);}}}>要求返工</button></div>
 {draft.status==='accepted'&&(()=>{const live=stateRef.current?.runs.find((r:Row)=>r.id===draft.id)||draft;const records=(live.flowbacks||[]) as Row[];const done=(mode:string)=>records.some(f=>f.mode===mode&&!f.undone);const doFlow=async(mode:string)=>{try{await commit(flowbackRun(stateRef.current,draft.id,mode,{projectId:flowProject}));setDraft({...stateRef.current.runs.find((r:Row)=>r.id===draft.id)});setDiffMode('');message('已回流：'+(FLOWBACK_MODES as Row)[mode]+'（可撤销）');}catch(e:any){message(e.message);}};const preview=diffMode?writebackPreview(stateRef.current,draft.id,diffMode):null;return <section className="flowback-panel"><h3>结果回流</h3><p className="muted">审核已通过，一键把结果落回你的内容；存笔记/加入记忆/归入项目共用同一条回流笔记（可多归属），每次回流都可撤销。</p>
 <div className="row"><button disabled={done('note')} onClick={()=>doFlow('note')}>{done('note')?'已存笔记':'存为笔记'}</button><button disabled={done('memory')} onClick={()=>doFlow('memory')}>{done('memory')?'已加入记忆':'加入记忆'}</button><select aria-label="归入项目" value={flowProject} onChange={e=>setFlowProject(e.target.value)}><option value="">选择项目…</option>{s.projects.map((pr:Row)=><option key={pr.id} value={pr.id}>{pr.title}</option>)}</select><button disabled={done('project')||!flowProject} onClick={()=>doFlow('project')}>{done('project')?'已归项目':'归入项目'}</button></div>
 <div className="row"><span className="muted">回写原文：</span><button disabled={done('append')} className={diffMode==='append'?'primary':''} onClick={()=>setDiffMode(diffMode==='append'?'':'append')}>{done('append')?'已追加':'追加到原文…'}</button><button disabled={done('replace')} className={diffMode==='replace'?'primary':''} onClick={()=>setDiffMode(diffMode==='replace'?'':'replace')}>{done('replace')?'已替换':'替换原文…'}</button></div>
@@ -1273,8 +1412,8 @@ export default function App(){
      const Icon=entry.icon;const showGroup=!!entry.group&&(index===0||currentEntries[index-1].group!==entry.group);
      const hl=(text:string)=>paletteStack.length?text:highlight(text);
      return <div key={entry.id}>{showGroup&&<div className="palette-group">{entry.group}{entry.group==='最近搜索'&&<button className="palette-clear-recent" onClick={()=>{setRecentSearches([]);try{localStorage.removeItem('ideadrop-recent-searches');}catch{}}}>清除</button>}</div>}
-     <button type="button" role="option" aria-selected={index===paletteIndex} aria-haspopup={entry.children?.length?'menu':undefined} className={'palette-item '+(index===paletteIndex?'active':'')} onMouseEnter={()=>setPaletteIndex(index)} onClick={()=>choosePalette(entry)}>
-      <span className="palette-icon"><Icon size={16}/></span><span className="palette-text"><strong>{hl(entry.title)}</strong><small>{hl(entry.subtitle)}</small></span>{entry.actions?.length>0&&<span className="palette-actions">{entry.actions.map((a:any)=><span key={a.label} role="button" tabIndex={0} className="palette-action" onClick={e=>{e.stopPropagation();closePalette();a.fn();}} onKeyDown={e=>{if(e.key==='Enter'){e.stopPropagation();closePalette();a.fn();}}}>{a.label}</span>)}</span>}{entry.children?.length>0&&<span role="button" tabIndex={0} aria-label={'展开「'+entry.title+'」的动作菜单'} title="展开动作菜单（Tab）" className="palette-expand" onClick={e=>{e.stopPropagation();pushPalette(entry,index);}} onKeyDown={e=>{if(e.key==='Enter'){e.stopPropagation();pushPalette(entry,index);}}}><ChevronRight size={15}/></span>}{index===paletteIndex&&<span className="palette-enter">{entry.children?.length&&!entry.action?'↵ 展开':'↵ 打开'}</span>}
+     <button type="button" role="option" aria-selected={index===paletteIndex} aria-haspopup={entry.children?.length?'menu':undefined} className={'palette-item '+(index===paletteIndex?'active':'')+(entry.id==='more'?' palette-item-more':'')} aria-disabled={entry.id==='more'||undefined} onMouseEnter={()=>setPaletteIndex(index)} onClick={()=>choosePalette(entry)}>
+      <span className="palette-icon"><Icon size={16}/></span><span className="palette-text"><strong>{hl(entry.title)}</strong><small>{hl(entry.subtitle)}</small></span>{entry.actions?.length>0&&<span className="palette-actions">{entry.actions.map((a:any)=><span key={a.label} role="button" tabIndex={0} className="palette-action" onClick={e=>{e.stopPropagation();closePalette();a.fn();}} onKeyDown={e=>{if(e.key==='Enter'){e.stopPropagation();closePalette();a.fn();}}}>{a.label}</span>)}</span>}{entry.children?.length>0&&<span role="button" tabIndex={0} aria-label={'展开「'+entry.title+'」的动作菜单'} title="展开动作菜单（Tab）" className="palette-expand" onClick={e=>{e.stopPropagation();pushPalette(entry,index);}} onKeyDown={e=>{if(e.key==='Enter'){e.stopPropagation();pushPalette(entry,index);}}}><ChevronRight size={15}/></span>}{index===paletteIndex&&entry.id!=='more'&&<span className="palette-enter">{entry.children?.length&&!entry.action?'↵ 展开':'↵ 打开'}</span>}
      </button></div>;})
     :<div className="palette-empty"><Search size={26}/><p>没有找到「{paletteQuery.trim()}」</p><small>换个关键词，或在下方新建一条</small><button className="primary" onClick={()=>{closePalette();openNew('idea');}}><Plus size={15}/>新建想法</button></div>}
    </div>}
@@ -1282,6 +1421,45 @@ export default function App(){
   </motion.div></motion.div>}</AnimatePresence>
   <AnimatePresence>
   {memorySuggest&&<motion.div key="memory-suggest" className="linkage-prompt" role="dialog" aria-label="加入记忆建议" initial={feelReduced?{opacity:0,x:'-50%'}:{opacity:0,x:'-50%',y:16}} animate={{opacity:1,x:'-50%',y:0}} exit={feelReduced?{opacity:0,x:'-50%'}:{opacity:0,x:'-50%',y:12}} transition={{duration:feelReduced?0:mt.dur.base,ease:mt.ease.out}}><div><strong>完成「{memorySuggest.title}」</strong><p>要把这条完成记录加入记忆空间吗？星点会点亮。</p></div><button className="primary" onClick={()=>{addToMemory(memorySuggest.id);setMemorySuggest(null);}}>加入记忆</button><button onClick={()=>setMemorySuggest(null)}>不用</button></motion.div>}
+
+  {syncReview&&(()=>{const localSum=syncStateSummary(s),remoteSum=syncStateSummary(syncReview.remoteState);
+   const diffs=syncDiffExamples(s,syncReview.remoteState,3);
+   const fmtTime=(iso:string)=>iso?new Date(iso).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'—';
+   const runSync=async(key:string,fn:()=>Promise<any>)=>{if(syncBusy)return;setSyncBusy(key);
+     try{await fn();setSyncReview(null);setSyncApproved([]);}catch(e:any){message(e.message||'同步处理失败',{type:'error'});}finally{setSyncBusy('');}};
+   return <div className="overlay" role="dialog" aria-modal="true" aria-label="同步冲突审查">
+    <div className="modal sync-review-panel">
+     <button type="button" className="close icon btn-icon" aria-label="关闭审查" onClick={()=>setSyncReview(null)}><X/></button>
+     <h2>{syncReview.action==='conflict'?'冲突审查 · 保留哪一版？':'云端有新版本'}</h2>
+     <div className="sync-compare">
+      <section className="sync-side is-local"><strong>本机版</strong>
+       <small>{fmtTime(localSum.latest)} · {localSum.total} 条</small>
+       {diffs.filter((d:any)=>d.side!=='remote-only').slice(0,2).map((d:any)=><p key={d.id}>{d.title}{d.side==='changed'?(d.localDone?' 已完成':' 未完成'):''}</p>)}
+       {syncReview.action==='conflict'&&<button type="button" disabled={!!syncBusy}
+         onClick={()=>runSync('keep',doKeepLocal)}>保留本机</button>}
+      </section>
+      <section className="sync-side"><strong>云端版</strong>
+       <small>{fmtTime(remoteSum.latest)} · {remoteSum.total} 条</small>
+       {diffs.filter((d:any)=>d.side!=='local-only').slice(0,2).map((d:any)=><p key={d.id}>{d.title}{d.side==='changed'?(d.remoteDone?' 已完成':' 未完成'):''}</p>)}
+       <button type="button" disabled={!!syncBusy}
+         onClick={()=>runSync('apply',()=>applyDownload(syncReview,new Set(syncApproved)))}>
+         {syncReview.action==='conflict'?'保留云端':'一键下载'}</button>
+      </section>
+     </div>
+     {(syncReview.risks||[]).length>0&&<div className="risk-list">
+       <p>以下项目涉及本机路径/启动程序/接口域名，逐项勾选才授权：</p>
+       {syncReview.risks.map((risk:Row)=><label key={risk.id}>
+         <input type="checkbox" disabled={!risk.safe} checked={syncApproved.includes(risk.id)}
+           onChange={e=>setSyncApproved(e.target.checked?[...syncApproved,risk.id]:syncApproved.filter(id=>id!==risk.id))}/>
+         {risk.label}：<code>{risk.value}</code>{!risk.safe?'（不安全，不可授权）':''}</label>)}
+     </div>}
+     <div className="row sync-review-actions">
+      {syncReview.action==='conflict'&&<><button type="button" className="sync-merge-btn" disabled={!!syncBusy}
+        onClick={()=>runSync('merge',()=>applyMergedSync(syncReview,new Set(syncApproved)))}>智能合并（推荐）</button>
+       <span className="muted">差异 {diffs.length} 处示例，合并后逐条以较新为准</span></>}
+      <button type="button" disabled={!!syncBusy} onClick={()=>setSyncReview(null)}>稍后再说</button>
+     </div>
+    </div></div>;})()}
   {focusPrompt&&<motion.div key="focus-prompt" className="linkage-prompt" role="dialog" aria-label="专注完成确认" initial={feelReduced?{opacity:0,x:'-50%'}:{opacity:0,x:'-50%',y:16}} animate={{opacity:1,x:'-50%',y:0}} exit={feelReduced?{opacity:0,x:'-50%'}:{opacity:0,x:'-50%',y:12}} transition={{duration:feelReduced?0:mt.dur.base,ease:mt.ease.out}}><div><strong>专注结束{focusPrompt.focusSeconds?' · 本轮'+focusMinutesLabel(focusPrompt.focusSeconds):''}</strong><p>「{focusPrompt.title}」完成了吗？</p></div><button className="primary" onClick={()=>{complete(focusPrompt);setFocusPrompt(null);}}>完成了</button><button onClick={()=>setFocusPrompt(null)}>还没</button></motion.div>}
   {celebrate&&<motion.div key="celebrate" className="linkage-prompt celebrate" role="dialog" aria-label="项目完成庆祝" initial={feelReduced?{opacity:0,x:'-50%'}:{opacity:0,x:'-50%',y:16,scale:.97}} animate={{opacity:1,x:'-50%',y:0,scale:1}} exit={feelReduced?{opacity:0,x:'-50%'}:{opacity:0,x:'-50%',y:12,scale:.98}} transition={feelReduced?{duration:0}:mt.spring.settle}><div><strong>「{celebrate.title}」已归档</strong><p>整项目内容已加入记忆空间，成为一片星系。</p></div><button className="primary" onClick={()=>{setCelebrate(null);setPage('memory');}}>去记忆空间看</button><button onClick={()=>setCelebrate(null)}>知道了</button></motion.div>}</AnimatePresence>
   {quickOpen&&<div className="overlay" role="dialog" aria-modal="true" aria-label="速记"><QuickCapture
@@ -1301,6 +1479,7 @@ export default function App(){
   </div></div>}
   {s.settings.onboarded!==true&&onboardPaused&&!modal&&!paletteOpen&&<button className="onboard-resume" onClick={()=>setOnboardPaused(false)}>继续新手引导（{onboardStep+1} / 3）</button>}
   {s.settings.onboarded!==true&&!onboardPaused&&!modal&&!paletteOpen&&!detail&&!quickOpen&&<div className={'overlay onboard-overlay'+(onboardClosing?' is-closing':'')} role="dialog" aria-modal="true" aria-label="新手引导"><div className="modal onboard">
+   <button type="button" className="close icon btn-icon" aria-label="关闭新手引导" onClick={()=>setOnboardPaused(true)}><X/></button>
    <p className="eyebrow">欢迎来到 IdeaDrop · {onboardStep+1} / 3</p>
    {onboardStep===0&&<><h2>先随手记一条</h2><p>想法、待办、笔记都先丢进来，整理是之后的事。点右上角「随手记」或下面的按钮试试。</p></>}
    {onboardStep===1&&<><h2>Ctrl+K 找一切、问 AI</h2><p>按 <kbd>Ctrl/⌘ + K</kbd> 打开命令面板：搜全部内容（支持拼音）、跳转页面，或直接输入问题问 AI。</p></>}
@@ -1315,18 +1494,25 @@ export default function App(){
      :<button className="primary" onClick={()=>{setOnboardClosing(true);setTimeout(()=>{update(n=>{n.settings.onboarded=true;});setOnboardClosing(false);message('引导完成，开始记录吧');},reduceMotion?0:mt.dur.fast*1000);}}>完成</button>}
    </div>
   </div></div>}
-  {confirmDelete&&<div className="overlay" role="dialog" aria-modal="true" aria-label="确认删除"><div className="modal confirm-delete">
-   <h2>删除{confirmDelete.kind==='member'?' AI 成员':confirmDelete.kind==='project'?'项目':'常用入口'}「{confirmDelete.title}」？</h2>
-   <p className="muted">{confirmDelete.kind==='member'?('删除后不能再派活给它；历史 AI 任务保留并显示原名字（共 '+(confirmDelete.count||0)+' 个）。'):confirmDelete.kind==='project'?('项目里 '+(confirmDelete.count||0)+' 条内容只解除关联、不会被删除，素材会回到待整理。'):'只移除这个入口，不影响页面或网址本身。'}</p>
-   <div className="row"><button onClick={()=>setConfirmDelete(null)}>取消</button><button className="danger" onClick={async()=>{try{
-     if(confirmDelete.kind==='member'){await commit(deleteMember(stateRef.current,confirmDelete.id));if(activeAI===confirmDelete.id)setActiveAI(stateRef.current.members[0]?.id||'');message('已删除 AI 成员：'+confirmDelete.title);}
-     else if(confirmDelete.kind==='project'){const r=deleteProject(stateRef.current,confirmDelete.id);await commit(r.state);if(fileFilter==='project:'+confirmDelete.id)setFileFilter('all');message('已删除项目：'+confirmDelete.title+'（'+r.unlinked+' 条内容解除关联，内容保留）');}
-     else{await commit(deleteFavorite(stateRef.current,confirmDelete.id));message('已删除常用入口：'+confirmDelete.title);}
+  {confirmDelete&&<div className="overlay" role="dialog" aria-modal="true" aria-label={confirmDelete.kind==='rename-member'?'成员改名':'确认删除'}><div className="modal confirm-delete unified-confirm">
+   <span className="confirm-icon" aria-hidden="true">{confirmDelete.kind==='rename-member'?<Pencil size={20}/>:confirmDelete.kind==='relation'?<Link2Off size={20}/>:<Trash2 size={20}/>}</span>
+   <h2>{confirmDelete.kind==='rename-member'?('成员改名'):confirmDelete.kind==='relation'?('删除这条关联？'):confirmDelete.kind==='run'?('取消/删除这个 AI 任务？'):('删除'+(confirmDelete.kind==='member'?' AI 成员':confirmDelete.kind==='project'?'项目':'常用入口')+'「'+confirmDelete.title+'」？')}</h2>
+   {confirmDelete.kind==='rename-member'
+    ?<label className="rename-field">名称<input autoFocus aria-label="新的成员名称" value={confirmDelete.value||''} onChange={e=>setConfirmDelete({...confirmDelete,value:e.target.value})} onKeyDown={e=>{if(e.key==='Enter')e.preventDefault();}}/></label>
+    :<p className="muted">{confirmDelete.kind==='relation'?('「'+(confirmDelete.label||'参考')+' · '+confirmDelete.title+'」只解除关联，两条内容都保留。删除后 5 秒内可撤销。'):confirmDelete.kind==='run'?('「'+confirmDelete.title+'」将从看板移除，审核记录一并清除。删除后 5 秒内可撤销。'):confirmDelete.kind==='member'?('删除后不能再派活给它，它保存的 API Key 会一并清理；历史 AI 任务保留并显示原名字（共 '+(confirmDelete.count||0)+' 个）。'):confirmDelete.kind==='project'?('项目里 '+(confirmDelete.count||0)+' 条内容只解除关联、不会被删除，素材会回到待整理。'):'只移除这个入口，不影响页面或网址本身。'}</p>}
+   <div className="row confirm-actions"><button onClick={()=>setConfirmDelete(null)}>取消</button><button className={confirmDelete.kind==='rename-member'?'primary':'danger'} disabled={confirmDelete.kind==='rename-member'&&!(confirmDelete.value||'').trim()} onClick={async()=>{try{
+     const cd=confirmDelete;
+     if(cd.kind==='rename-member'){const r=renameMember(stateRef.current,cd.id,cd.value);await commit(r.state);message('已改名：'+r.prev+' → '+r.next,{actionLabel:'撤销',duration:5000,onAction:()=>commit(renameMember(stateRef.current,cd.id,r.prev).state).catch(()=>{})});}
+     else if(cd.kind==='relation'){const r=deleteRelation(stateRef.current,cd.id);await commit(r.state);message('已删除关联：'+cd.title,{actionLabel:'撤销',duration:5000,onAction:()=>commit(restoreRelation(stateRef.current,r.relation,r.index)).catch(()=>{})});}
+     else if(cd.kind==='run'){const r=deleteRun(stateRef.current,cd.id);await commit(r.state);if(cd.fromModal)setModal(null);message('已取消/删除 AI 任务：'+cd.title,{actionLabel:'撤销',duration:5000,onAction:()=>commit(restoreRun(stateRef.current,r.run,r.index,r.reviews)).catch(()=>{})});}
+     else if(cd.kind==='member'){await commit(deleteMember(stateRef.current,cd.id));await clearApiKey(cd.id).catch(()=>{});setKeyTick(tick=>tick+1);if(activeAI===cd.id)setActiveAI(stateRef.current.members[0]?.id||'');message('已删除 AI 成员：'+cd.title+'，其 API Key 已一并清理');}
+     else if(cd.kind==='project'){const r=deleteProject(stateRef.current,cd.id);await commit(r.state);if(fileFilter==='project:'+cd.id)setFileFilter('all');message('已删除项目：'+cd.title+'（'+r.unlinked+' 条内容解除关联，内容保留）');}
+     else{await commit(deleteFavorite(stateRef.current,cd.id));message('已删除常用入口：'+cd.title);}
      setConfirmDelete(null);
-   }catch(e:any){message(e.message,{type:'error'});}}}>确认删除</button></div>
+   }catch(e:any){message(e.message,{type:'error'});}}}>{confirmDelete.kind==='rename-member'?'保存':confirmDelete.kind==='run'?'确认删除':'确认删除'}</button></div>
   </div></div>}
   {todoBatchBar()}
-  <div className="toast-stack" aria-live="polite"><AnimatePresence>{(()=>{const acts=toasts.filter(t=>t.actionLabel);const rest=toasts.filter(t=>!t.actionLabel).slice(-Math.max(0,3-acts.length));return [...acts,...rest].sort((a,b)=>a.id-b.id);})().map(t=><ToastItem key={t.id} toast={t} reduced={feelReduced} onDismiss={()=>dismissToast(t.id)}/>)}</AnimatePresence>{toasts.length>3&&<span className="toast-more">还有 {toasts.length-3} 条提示排队</span>}</div>
+  <div className="toast-stack"><AnimatePresence>{(()=>{const acts=toasts.filter(t=>t.actionLabel);const rest=toasts.filter(t=>!t.actionLabel).slice(-Math.max(0,3-acts.length));return [...acts,...rest].sort((a,b)=>a.id-b.id);})().map(t=><ToastItem key={t.id} toast={t} reduced={feelReduced} onDismiss={()=>dismissToast(t.id)}/>)}</AnimatePresence>{toasts.length>3&&<span className="toast-more">还有 {toasts.length-3} 条提示排队</span>}</div>
   {charmFlight&&(charmFlight.phase==='pop'||charmFlight.phase==='exit'||charmFlight.phase==='fly')&&(()=>{const def=charmFlight.def as AchievementDef;const Icon=def.icon;return <div className={'ach-unlock-pop'+(charmFlight.phase!=='pop'?' is-exiting':'')} role="status" style={badgeStyle(def)}>
    <span className="ach-unlock-pop-badge"><Icon size={30}/><i className="ach-unlock-ring"/></span>
    <span className="ach-unlock-pop-text"><small>成就解锁 · {rarityNames[def.rarity]}</small><strong>{def.title}</strong></span></div>;})()}
@@ -1338,17 +1524,78 @@ export default function App(){
 }
 function ProjectSelect({projects,value,onChange}:{projects:Row[],value:string,onChange:(v:string)=>void}){return <select value={value||''} onChange={e=>onChange(e.target.value)}><option value="">未归项目</option>{projects.map(p=><option key={p.id} value={p.id}>{p.title}</option>)}</select>;}
 function Pet({color}:{color:string}){return <span className="pet" style={{'--pet-color':color} as React.CSSProperties}><span className="pet-eyes"><i/><i/></span><span className="pet-glint"/></span>;}
+// 陪伴球专注圆环：弧长 = 剩余占比，随剩余时间走完；暂停时静止显示。
+function PetRing({session}:{session:any}){
+ const [,setTick]=useState(0);
+ useEffect(()=>{if(!session?.running)return;const id=setInterval(()=>setTick(t=>t+1),1000);return ()=>clearInterval(id);},[session?.running,session?.endsAt]);
+ const frac=petFocusFraction(remainingMs(session),session?.durationSec);
+ const R=28.5,C=2*Math.PI*R;
+ return <svg className="pet-ring" viewBox="0 0 62 62" aria-hidden="true">
+  <circle className="pet-ring-track" cx="31" cy="31" r={R}/>
+  <circle className="pet-ring-arc" cx="31" cy="31" r={R} strokeDasharray={C} strokeDashoffset={C*(1-frac)}/></svg>;
+}
+
+// 重新设计 18：陪伴球专注直达卡——在快捷面板左侧并排滑出，蓝环倒计时+暂停/继续，不跳页。
+function PetFocusCard({session,plannedMin,taskTitle,onToggle,onFinish,onClose}:any){
+ const [,setTick]=useState(0);
+ useEffect(()=>{if(!session?.running)return;const id=setInterval(()=>setTick(t=>t+1),500);return ()=>clearInterval(id);},[session?.running,session?.endsAt]);
+ const remainSec=session?Math.ceil(remainingMs(session)/1000):plannedMin*60;
+ const frac=session?Math.max(0,Math.min(1,remainSec/Math.max(60,session.durationSec||plannedMin*60))):1;
+ const R=44,C=2*Math.PI*R,running=!!session?.running;
+ return <div className="pet-focus-card pet-direct-card" role="dialog" aria-label="专注直达">
+  <button type="button" className="icon muted pet-focus-close" aria-label="收起专注直达卡" onClick={onClose}><X size={14}/></button>
+  <div className="pet-focus-ring" role="img" aria-label={'专注剩余 '+formatFocusClock(remainSec)}>
+   <svg viewBox="0 0 104 104" aria-hidden="true"><circle className="pet-focus-track" cx="52" cy="52" r={R}/><circle className="pet-focus-arc" cx="52" cy="52" r={R} strokeDasharray={C} strokeDashoffset={C*(1-frac)}/></svg>
+   <strong>{formatFocusClock(remainSec).slice(3)}</strong>
+  </div>
+  <p className="pet-focus-state">{session?(running?'专注已开始':'已暂停'):'准备开始'}<small>{taskTitle}</small></p>
+  <button type="button" className="pet-focus-toggle" aria-label={running?'暂停专注':'继续专注'} onClick={onToggle}>
+   <span className={'focus-play-icon is-play'+(!running?' is-shown':'')} aria-hidden="true"><Play size={16} fill="currentColor"/></span>
+   <span className={'focus-play-icon is-pause'+(running?' is-shown':'')} aria-hidden="true"><Pause size={16} fill="currentColor"/></span>
+   {running?'暂停':'继续'}
+  </button>
+  {session&&<button type="button" className="pet-focus-finish" onClick={onFinish}>结束并记录</button>}
+ </div>;
+}
+
+// 专注时长胶囊：选中态黑胶囊滑动指示器（FLIP 式 left/width 过渡），reduced 时直接跳。
+function FocusDurationPicker({plannedMin,disabled,focusCustom,setFocusCustom,onPick,onCustom}:any){
+ const wrapRef=useRef<HTMLDivElement>(null);
+ const [ind,setInd]=useState<any>(null);
+ useLayoutEffect(()=>{
+  const wrap=wrapRef.current;if(!wrap)return;
+  const measure=()=>{const active=wrap.querySelector('.focus-duration-chip.is-active') as HTMLElement|null;
+   setInd(active?{left:active.offsetLeft,top:active.offsetTop,width:active.offsetWidth,height:active.offsetHeight}:null);};
+  measure();
+  const ro=new ResizeObserver(measure);ro.observe(wrap);
+  return ()=>ro.disconnect();
+ },[plannedMin,focusCustom]);
+ return <div ref={wrapRef} className="focus-duration" role="group" aria-label="专注时长">
+  {ind&&<span className="focus-duration-indicator" aria-hidden="true" style={ind}/>}
+  {FOCUS_DURATION_PRESETS.map((m:number)=><button key={m} type="button" disabled={disabled}
+    className={'focus-duration-chip'+(plannedMin===m?' is-active':'')} aria-pressed={plannedMin===m}
+    onClick={()=>onPick(m)}>{m} 分</button>)}
+  <span className={'focus-duration-chip focus-duration-custom'+(!isFocusPreset(plannedMin)?' is-active':'')}>
+    <input aria-label="自定义专注分钟" type="number" min="1" max="480" disabled={disabled}
+      placeholder="自定义" value={focusCustom}
+      onChange={e=>setFocusCustom(e.target.value)}
+      onBlur={()=>{if(focusCustom.trim())onCustom(focusCustom);}}
+      onKeyDown={e=>{if(e.key==='Enter')(e.target as HTMLInputElement).blur();}}/>
+    {!isFocusPreset(plannedMin)&&<em>{plannedMin} 分</em>}
+  </span>
+ </div>;
+}
 
 // A3 专注圆环：无会话显示今日累计分钟（90 分钟满环），进行中显示剩余时间与本轮进度。
-function FocusRing({session,todayMin}:{session:any,todayMin:number}){
+function FocusRing({session,todayMin,plannedMin=25}:{session:any,todayMin:number,plannedMin?:number}){
  const [,setTick]=useState(0);
  useEffect(()=>{if(!session?.running)return;const id=setInterval(()=>setTick(t=>t+1),500);return ()=>clearInterval(id);},[session?.running,session?.endsAt]);
  const remainSec=session?Math.ceil(remainingMs(session)/1000):0;
- const frac=session?Math.max(0,Math.min(1,remainSec/Math.max(60,session.durationSec||1500))):Math.min(1,todayMin/90);
- const R=52,C=2*Math.PI*R;
- return <div className="focus-ring" role="img" aria-label={session?('专注剩余 '+Math.floor(remainSec/60)+' 分 '+(remainSec%60)+' 秒'):('今日已专注 '+todayMin+' 分钟')}>
+ const frac=session?Math.max(0,Math.min(1,remainSec/Math.max(60,session.durationSec||1500))):1;
+ const R=54,C=2*Math.PI*R;
+ return <div className="focus-ring" role="img" aria-label={session?('专注剩余 '+Math.floor(remainSec/60)+' 分 '+(remainSec%60)+' 秒'):('计划专注 '+plannedMin+' 分钟，今日已专注 '+todayMin+' 分钟')}>
   <svg viewBox="0 0 128 128" aria-hidden="true"><circle className="focus-ring-track" cx="64" cy="64" r={R}/><circle className="focus-ring-arc" cx="64" cy="64" r={R} strokeDasharray={C} strokeDashoffset={C*(1-frac)}/></svg>
-  <div className="focus-ring-center">{session?<><strong>{String(Math.floor(remainSec/60)).padStart(2,'0')}:{String(remainSec%60).padStart(2,'0')}</strong><small>{session.running?'专注中':'已暂停'}</small></>:<><strong>{todayMin}</strong><small>今日分钟</small></>}</div>
+  <div className="focus-ring-center"><strong>{formatFocusClock(session?remainSec:plannedMin*60)}</strong><small>{session?(session.running?'专注中':'已暂停'):'准备开始'}</small></div>
  </div>;
 }
 // 专注计时下沉：每秒 tick 只重渲染这一小块，不带动整 App。

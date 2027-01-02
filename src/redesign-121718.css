@@ -1,0 +1,99 @@
+/* 重新设计 12/17/18 落地（2027-01-02）：统一确认、事件类型、陪伴球专注直达左置。 */
+
+/* ---- 12 统一确认弹窗 ---- */
+.unified-confirm{text-align:center}
+.confirm-icon{width:44px;height:44px;margin:0 auto 10px;border-radius:50%;display:grid;place-items:center;
+  background:#fdecec;color:#c62f3b}
+.unified-confirm:has(.rename-field) .confirm-icon{background:#eef4ff;color:#1f6ae1}
+.confirm-icon>svg{display:block}
+.rename-field{display:grid;gap:6px;text-align:left;font-size:13px;font-weight:650;margin:10px 0 4px}
+.rename-field input{width:100%;box-sizing:border-box}
+.confirm-actions{justify-content:center;margin-top:16px}
+.confirm-actions>button{min-width:96px;transition:transform var(--dur-fast) var(--ease-spring)}
+.confirm-actions>button:active{transform:scale(.96)}
+.relation-chip-wrap{display:inline-flex;align-items:center;gap:2px}
+.relation-delete-btn{width:26px;height:26px;display:grid;place-items:center;border-radius:50%}
+.relation-delete-btn>svg{display:block}
+.run-top{display:flex;align-items:center;gap:6px}
+.run-delete-btn{margin-left:auto;width:26px;height:26px;display:grid;place-items:center;border-radius:50%;flex-shrink:0}
+.run-delete-btn>svg{display:block}
+.run-delete-btn:active,.relation-delete-btn:active{transform:scale(.9)}
+
+/* ---- 17 日历事件类型 ---- */
+.calendar-type-capsules .event-type-btn{display:inline-flex;align-items:center;gap:6px}
+.calendar-type-capsules .event-type-btn i,.event-chip i{width:8px;height:8px;border-radius:50%;flex-shrink:0;background:#17181b}
+.calendar-type-capsules .event-focus i,.event-chip.event-focus i{background:#1f6ae1}
+.calendar-type-capsules .event-anniversary i,.event-chip.event-anniversary i{background:#d97706}
+.calendar-type-capsules .event-schedule i,.event-chip.event-schedule i{background:#7c8a00}
+.event-chip{display:inline-flex;align-items:center;gap:5px}
+.type-dot.event-focus{color:#1f6ae1}.type-dot.event-anniversary{color:#d97706}.type-dot.event-schedule{color:#7c8a00}
+.calendar-edit-btn{width:28px;height:28px;display:grid;place-items:center;border-radius:50%;flex-shrink:0}
+.calendar-edit-btn>svg{display:block}
+.calendar-edit-btn:active{transform:scale(.9)}
+.calendar-time-chip{display:inline-flex;align-items:center;gap:6px}
+.calendar-time-chip input{border:0;background:transparent;font:inherit;color:inherit;padding:0;width:86px}
+.calendar-delete-row{display:flex;justify-content:flex-start;margin-top:10px}
+
+/* ---- 18 陪伴球：直达卡与快捷面板等宽、左侧并排 ----
+   宽度单源 --pet-card-width：第一界面（.pet-panel）与一切直达界面
+   （.pet-direct-card，如专注直达、后续通知直达）共用同一横向宽度。 */
+.pet-dock{--pet-card-width:252px;position:fixed;right:18px;bottom:158px;z-index:47;display:flex;align-items:flex-end;gap:10px;
+  max-width:calc(100vw - 24px)}
+.pet-dock .pet-panel,.pet-dock .pet-direct-card{width:var(--pet-card-width);box-sizing:border-box;flex-shrink:0}
+.pet-dock .pet-panel{position:relative;right:auto;bottom:auto}
+.pet-focus-card{position:relative;padding:16px 14px 14px;border-radius:20px;text-align:center;
+  background:linear-gradient(160deg,rgba(255,255,255,.9),rgba(255,255,255,.68));
+  -webkit-backdrop-filter:blur(24px) saturate(1.6);backdrop-filter:blur(24px) saturate(1.6);
+  border:1px solid rgba(255,255,255,.92);
+  box-shadow:0 38px 84px -18px rgba(20,24,10,.42),0 14px 32px -12px rgba(20,24,10,.26),inset 0 1px 0 #fff;
+  transform-origin:100% 100%;animation:pet-focus-in .36s var(--ease-spring) both}
+@keyframes pet-focus-in{from{opacity:0;transform:translateX(26px) scale(.94)}to{opacity:1;transform:none}}
+.pet-focus-close{position:absolute;top:8px;right:8px;width:26px;height:26px;display:grid;place-items:center;border-radius:50%}
+.pet-focus-close>svg{display:block}
+.pet-focus-ring{position:relative;width:104px;height:104px;margin:2px auto 8px;display:grid;place-items:center}
+.pet-focus-ring svg{position:absolute;inset:0;width:104px;height:104px;transform:rotate(-90deg)}
+.pet-focus-ring circle{fill:none;stroke-width:8;stroke-linecap:round}
+.pet-focus-track{stroke:rgba(31,106,225,.14)}
+.pet-focus-arc{stroke:#7db3ff;transition:stroke-dashoffset .55s linear}
+.pet-focus-ring strong{font-size:23px;font-weight:750;font-variant-numeric:tabular-nums;letter-spacing:.01em}
+.pet-focus-state{margin:0 0 10px;font-size:13px;font-weight:650;display:grid;gap:2px}
+.pet-focus-state small{font-size:11.5px;font-weight:500;opacity:.62;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.app .pet-focus-toggle{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-width:104px;min-height:40px;
+  border:0;border-radius:99px;background:#1f6ae1;color:#fff;font-size:13.5px;font-weight:700;cursor:pointer;
+  box-shadow:0 10px 22px -8px rgba(31,106,225,.65);
+  transition:transform var(--dur-fast) var(--ease-spring),background var(--dur-fast) var(--ease-out)}
+.app .pet-focus-toggle:hover{background:#1a5cc4}
+.app .pet-focus-toggle:active{transform:scale(.94)}
+.pet-focus-toggle .focus-play-icon{position:static;display:none;place-items:center;opacity:1;transform:none}
+.pet-focus-toggle .focus-play-icon.is-shown{display:grid;transform:none}
+.pet-focus-toggle svg{display:block}
+.app .pet-focus-finish{display:block;margin:9px auto 0;border:0;background:transparent;font-size:12px;opacity:.66;cursor:pointer;padding:4px 8px}
+.app .pet-focus-finish:active{transform:scale(.95)}
+.app .pet-panel>button.pet-focus-entry{border-color:rgba(31,106,225,.45);color:#1f6ae1}
+.app .pet-panel>button.pet-focus-entry.is-active{background:rgba(31,106,225,.12)}
+.pet-focus-entry span{display:grid;gap:1px;text-align:left}
+.pet-focus-entry small{font-size:10.5px;font-weight:550;opacity:.75}
+.app .pet-panel>button:active{transform:scale(.96)}
+
+/* 深色 */
+.theme-dark .pet-focus-card{background:linear-gradient(160deg,rgba(40,43,52,.88),rgba(34,36,42,.72));
+  border-color:rgba(255,255,255,.15);
+  box-shadow:0 38px 84px -18px rgba(0,0,0,.72),0 14px 32px -12px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.22)}
+.theme-dark .pet-focus-track{stroke:rgba(125,179,255,.18)}
+.theme-dark .confirm-icon{background:rgba(198,47,59,.18);color:#ff8a94}
+.theme-dark .unified-confirm:has(.rename-field) .confirm-icon{background:rgba(31,106,225,.2);color:#7db3ff}
+.theme-dark .app .pet-panel>button.pet-focus-entry{color:#7db3ff;border-color:rgba(125,179,255,.5)}
+.theme-dark .calendar-type-capsules .event-todo i,.theme-dark .event-chip.event-todo i{background:#f2f2ee}
+
+@media(max-width:650px){
+  /* 窄屏两卡仍等宽：各占 (100vw - 右距12 - 间距10 - 左留白12) / 2 */
+  .pet-dock{--pet-card-width:min(252px,calc((100vw - 34px)/2));right:12px;bottom:150px}
+  .pet-dock .pet-panel{padding:10px;gap:6px}
+  .app .pet-dock .pet-panel>button{padding:9px 8px;gap:6px;font-size:12.5px}
+}
+@media (prefers-reduced-motion:reduce){
+  .pet-focus-card{animation:none}
+  .pet-focus-arc,.confirm-actions>button,.app .pet-focus-toggle{transition:none}
+}
+.app.reduced .pet-focus-card{animation:none}
+.app.reduced .pet-focus-arc,.app.reduced .confirm-actions>button,.app.reduced .pet-focus-toggle{transition:none}

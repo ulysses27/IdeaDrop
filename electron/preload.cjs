@@ -22,9 +22,9 @@ contextBridge.exposeInMainWorld('desktop',{
   // 灵动岛：主窗口 publish 状态 / 接收快速记录；岛窗口订阅状态 / 回传记录 / 打开主窗口 / 退出。
   // 主进程按发送窗口逐个校验，岛窗口拿不到数据读写等主窗口能力。
   island:{
-    publish:invoke('island:state'),setEnabled:invoke('island:enabled'),onCapture:listen('island:capture'),onTheme:listen('island:theme'),
+    publish:invoke('island:state'),setEnabled:invoke('island:enabled'),onCapture:listen('island:capture'),onTheme:listen('island:theme'),onOpenTarget:listen('island:open-target'),
     getState:invoke('island:get-state'),onState:listen('island:state-push'),
-    capture:invoke('island:capture'),openMain:invoke('island:open-main'),resize:invoke('island:resize'),setTheme:invoke('island:set-theme'),
+    capture:invoke('island:capture'),openMain:invoke('island:open-main'),openTarget:invoke('island:open-target'),resize:invoke('island:resize'),setTheme:invoke('island:set-theme'),
     contextMenu:invoke('island:context-menu'),quit:invoke('island:quit'),drag:invoke('island:drag'),
   }
 });

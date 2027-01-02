@@ -11,7 +11,7 @@ export default function BlockEditor({initialBlocks,onChange,editable=true}:{
 }){
   const editor=useCreateBlockNote({
     initialContent:(initialBlocks?.length?initialBlocks:[{type:'paragraph',content:[]}]) as any,
-    dictionary:{...zh,placeholders:Object.fromEntries(Object.keys((zh as any).placeholders||{}).map(k=>[k,'']))} as any,
+    dictionary:{...zh,placeholders:{...(zh as any).placeholders,default:'写下这一刻的想法…（输入 / 插入块）',heading:'标题'}} as any,
   });
   return <div className="block-editor" data-testid="block-editor">
     <BlockNoteView editor={editor} editable={editable} theme="light"

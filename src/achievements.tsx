@@ -1,8 +1,7 @@
 import {Lock,BookOpen,CalendarCheck,CalendarDays,CheckCheck,Flag,Flame,Folder,HelpCircle,Keyboard,Lightbulb,ListChecks,Moon,Network,Orbit,Paperclip,Pin,Send,ShieldCheck,Sunrise,Tag,Timer,Trophy,Users,Wrench,Zap} from 'lucide-react';
 import {achievementVisual} from './achievement-icons.mjs';
 import {uid,localDate,subtaskProgress} from './domain.mjs';
-import {useEffect} from 'react';
-import {AnimatePresence,motion} from 'framer-motion';
+import {motion} from 'framer-motion';
 import {motionTokens as mt} from './motion.tokens';
 import {AnimatedNumber,useFeelReduced} from './components/motionFeel';
 
@@ -152,22 +151,32 @@ export function progressLabel(def:AchievementDef,value:number){
   return `${shown} / ${def.target}${def.unit||''}`;
 }
 
-// WebAudio 合成短音：两声上扬（E6→A6），无外部音频文件
+// WebAudio 合成短音：两声上扬（E6→A6 正弦+轻泛音），无外部音频文件；无用户手势/音频被拦时静默跳过
 let audioCtx:AudioContext|null=null;
 export function playAchievementSound(){
   try{
-    audioCtx=audioCtx||new (window.AudioContext||(window as any).webkitAudioContext)();
-    if(audioCtx.state==='suspended')void audioCtx.resume();
-    const t=audioCtx.currentTime;
-    [1318.5,1760].forEach((freq,i)=>{
-      const osc=audioCtx!.createOscillator(),gain=audioCtx!.createGain();
-      osc.type='sine';osc.frequency.value=freq;
-      gain.gain.setValueAtTime(0,t+i*0.09);
-      gain.gain.linearRampToValueAtTime(0.12,t+i*0.09+0.015);
-      gain.gain.exponentialRampToValueAtTime(0.0001,t+i*0.09+0.45);
-      osc.connect(gain).connect(audioCtx!.destination);
-      osc.start(t+i*0.09);osc.stop(t+i*0.09+0.5);
-    });
+    const Ctor=window.AudioContext||(window as any).webkitAudioContext;
+    if(!Ctor)return;
+    audioCtx=audioCtx||new Ctor();
+    const ctx=audioCtx;
+    const schedule=()=>{
+      if(ctx.state!=='running')return; // 未解锁（无手势）不排队，避免日后突然补响
+      const t=ctx.currentTime;
+      [1318.5,1760].forEach((freq,i)=>{
+        const start=t+i*0.09;
+        [[freq,0.15],[freq*2,0.035]].forEach(([f,peak])=>{
+          const osc=ctx.createOscillator(),gain=ctx.createGain();
+          osc.type='sine';osc.frequency.value=f;
+          gain.gain.setValueAtTime(0,start);
+          gain.gain.linearRampToValueAtTime(peak,start+0.015);
+          gain.gain.exponentialRampToValueAtTime(0.0001,start+0.28);
+          osc.connect(gain).connect(ctx.destination);
+          osc.start(start);osc.stop(start+0.3);
+        });
+      });
+    };
+    if(ctx.state==='running')schedule();
+    else void ctx.resume().then(schedule).catch(()=>{/* 自动播放被拦，静默 */});
   }catch{/* 音频不可用时静默 */}
 }
 
@@ -180,25 +189,18 @@ export function AchievementWall({state,onToggleFeatured,onJump}:{state:any;onTog
   const recent=[...unlocked.values()].sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')))[0];
   const recentDef=recent?achievementByKey(recent.key):undefined;
   const pinned:string[]=(Array.isArray(state.settings?.featuredAchievements)?state.settings.featuredAchievements:[]).filter((k:string)=>unlocked.has(k));
-  const rarityRank:Record<Rarity,number>={legendary:0,epic:1,rare:2,common:3};
-  const featured=(pinned.length?pinned.map(achievementByKey).filter(Boolean) as AchievementDef[]
-    :ACHIEVEMENTS.filter(a=>unlocked.has(a.key)).sort((a,b)=>rarityRank[a.rarity]-rarityRank[b.rarity]||String(unlocked.get(b.key)?.date||'').localeCompare(String(unlocked.get(a.key)?.date||'')))
-  ).slice(0,4);
   const dateLabel=(s:string)=>new Date(s).toLocaleString('zh-CN',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
   const groups=[...new Set(ACHIEVEMENTS.map(a=>a.group))];
   return <>
-    <section className="panel achievement-intro">
-      <Trophy size={36}/>
-      <div className="achievement-summary">
-        <h2>每一小步，都有回响。</h2>
-        <p>已解锁 <strong><AnimatedNumber value={done}/> / {total}</strong> · 完成率 <AnimatedNumber value={total?Math.round(done/total*100):0} suffix="%"/>{recentDef&&<> · 最近解锁「{recentDef.title}」{dateLabel(recent.date)}</>}</p>
-        <div className="achievement-total-bar" role="progressbar" aria-valuenow={done} aria-valuemax={total} aria-label="成就完成率"><motion.span initial={{scaleX:0}} whileInView={{scaleX:total?done/total:0}} viewport={{once:true}} transition={{duration:feelReduced?0:mt.dur.slow,ease:mt.ease.out}}/></div>
+    <section className="achievement-summary-strip" aria-label="成就总览">
+      <Trophy size={20}/>
+      <div className="achievement-summary-main">
+        <strong>已解锁 <AnimatedNumber value={done}/> / {total}</strong>
+        <span>完成率 <AnimatedNumber value={total?Math.round(done/total*100):0} suffix="%"/>{recentDef&&<> · 最近解锁「{recentDef.title}」{dateLabel(recent.date)}</>}</span>
       </div>
+      <div className="achievement-total-bar" role="progressbar" aria-valuenow={done} aria-valuemax={total} aria-label="成就完成率"><motion.span initial={{scaleX:0}} whileInView={{scaleX:total?done/total:0}} viewport={{once:true}} transition={{duration:feelReduced?0:mt.dur.slow,ease:mt.ease.out}}/></div>
+      <span className="achievement-summary-hint">{pinned.length?'已置顶 '+pinned.length:'点已解锁卡片置顶为精选，显示在首页挂件'}</span>
     </section>
-    {featured.length>0&&<section className="panel wide achievement-featured">
-      <div className="card-heading"><h2>精选成就</h2><span className="pill">{pinned.length?'已置顶 · 点卡片取消':'自动按稀有度 · 点已解锁卡片置顶'}</span></div>
-      <div className="achievement-featured-row">{featured.map(def=>{const Icon=def.icon;return <div key={def.key} className={'achievement-featured-item rarity-'+def.rarity}><span className="achievement-badge" style={badgeStyle(def)}><Icon size={26}/></span><div><strong>{def.title}</strong><small>{rarityNames[def.rarity]}{unlocked.get(def.key)?.date?' · '+dateLabel(unlocked.get(def.key)!.date):''}</small></div></div>;})}</div>
-    </section>}
     {groups.map(group=><section className="panel wide achievement-group" key={group}>
       <div className="card-heading"><h2>{group}</h2><span className="count"><AnimatedNumber value={ACHIEVEMENTS.filter(a=>a.group===group&&unlocked.has(a.key)).length}/> / {ACHIEVEMENTS.filter(a=>a.group===group).length}</span></div>
       <div className="achievement-wall">
@@ -227,37 +229,3 @@ export function AchievementWall({state,onToggleFeatured,onJump}:{state:any;onTog
   </>;
 }
 
-// 成就 Toast 排队不堆叠：同时只展示队首一个，退场后下一个才入场（mode="wait"）。
-// 分级辉光在 motion-feel.css：普通灰底 / 稀有+史诗荧光黄辉光 / 罕见红光+shine。
-const TOAST_SECONDS:Record<Rarity,number>={common:4,rare:5,epic:5.5,legendary:6.5};
-export function AchievementToasts({queue,onDone,reduced}:{queue:AchievementDef[],onDone:()=>void,reduced?:boolean}){
-  const def=queue[0];
-  const feelReduced=useFeelReduced(!!reduced);
-  const seconds=def?TOAST_SECONDS[def.rarity]:0;
-  useEffect(()=>{
-    if(!def)return;
-    const id=setTimeout(onDone,seconds*1000);
-    return()=>clearTimeout(id);
-    // 只依赖队首 key：队列追加不重置当前 toast 的停留与进度条
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  },[def?.key]);
-  const Icon=def?.icon;
-  return <div className="achievement-toast-stack" aria-live="polite">
-    <AnimatePresence mode="wait">
-    {def&&Icon&&<motion.div className={'achievement-toast rarity-'+def.rarity} key={def.key}
-      initial={feelReduced?{opacity:0}:{opacity:0,x:64,scale:.97}}
-      animate={{opacity:1,x:0,scale:1}}
-      exit={feelReduced?{opacity:0}:{opacity:0,x:44,scale:.98}}
-      transition={feelReduced?{duration:0}:def.rarity==='legendary'
-        ?mt.spring.shift
-        :mt.spring.settle}>
-      <span className="achievement-badge" style={badgeStyle(def)}><Icon size={28}/></span>
-      <div><small>成就解锁 · {rarityNames[def.rarity]}</small><strong>{def.title}</strong><p>{def.desc}</p></div>
-      {queue.length>1&&<span className="achievement-toast-more">+{queue.length-1}</span>}
-      <motion.span className="achievement-toast-progress" aria-hidden="true"
-        initial={{scaleX:feelReduced?1:0}} animate={{scaleX:1}}
-        transition={{duration:feelReduced?0:seconds,ease:'linear'}}/>
-    </motion.div>}
-    </AnimatePresence>
-  </div>;
-}

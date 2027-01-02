@@ -84,12 +84,12 @@ test('#8 搜索口径：过滤页与不适用页分明，计数同口径',()=>{
  for(const p of ['console','calendar','memory','achievements','settings'])assert.equal(searchScope(p).filters,false,p);
  assert.ok(app.includes('searchScope(page)'));
  assert.ok(app.includes("value={filtered.filter(i=>i.kind==='todo'&&!i.date&&!i.done).length}")); // 首页 chip 用过滤后
- assert.ok(app.includes("(query.trim()?filtered:items).filter(i=>i.kind==='todo'&&!i.done).length")); // 侧栏徽标随搜索
+ assert.ok(app.includes("counts={{tasks:items.filter(i=>i.kind==='todo'&&!i.done).length")); // B–E C6：侧栏徽标搜索时不变数
  assert.ok(app.includes('visibleProjects')); // 项目页真过滤
 });
 
 test('#9 首页最近留下：搜索取相关度前5，无搜索按创建时间',()=>{
- const list=[{id:'a',created:'2027-01-01'},{id:'b',created:'2027-01-03'},{id:'c',created:'2027-01-02'}];
+ const list=[{id:'a',kind:'idea',created:'2027-01-01'},{id:'b',kind:'note',created:'2027-01-03'},{id:'c',kind:'file',created:'2027-01-02'},{id:'t',kind:'todo',created:'2027-01-04'}]; // B 组：待办不进最近留下
  assert.deepEqual(recentItems(list,'香蕉',2).map(i=>i.id),['a','b']); // 已按相关度降序，取头部
  assert.deepEqual(recentItems(list,'',2).map(i=>i.id),['b','c']);
  assert.ok(app.includes('recentItems(filtered,query)'));
@@ -148,7 +148,7 @@ test('#24 成员/项目/常用入口可删除，项目解除关联不删内容',
 test('#25 素材卡归入项目下拉 + 浏览器版导入文案诚实化',()=>{
  assert.ok(app.includes('file-assign'));
  assert.ok(app.includes('导入素材需桌面版'));
- assert.ok(app.includes('浏览器版无法关联本机文件'));
+ assert.ok(app.includes('浏览器版只能整理、归入已有素材')); // B–E D8：细提示条仍诚实说明
 });
 
 test('顺手小项：标题钳制/灵动岛优先级/子任务空白行/素材多选清理/筛选回退/Toast 撤销保护',()=>{

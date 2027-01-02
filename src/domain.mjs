@@ -44,7 +44,7 @@ export function toggleTodo(state,id,now=new Date()){
 export function createState() {
   return {schema:1,items:[],projects:[],runs:[],reviews:[],events:[],relations:[],achievements:[],focus:[],favorites:[],toolLog:[],
     members:[{id:'codex',name:'Codex',color:'#a8cfac',path:'',capabilities:{launch:'unverified',input:'unverified',attachment:'unverified',result:'manual'}},{id:'deepseek',name:'DeepSeek',color:'#9bb9f4',path:'',capabilities:{launch:'unverified',input:'unverified',attachment:'unverified',result:'manual'}},{id:'workbuddy',name:'WorkBuddy',color:'#e7b8e7',path:'',capabilities:{launch:'unverified',input:'unverified',attachment:'unverified',result:'manual'}}],
-    settings:{island:true,islandTheme:'hybrid',achievementSound:false,featuredAchievements:[],paletteOpens:0,accent:'default',petSkin:'default',universeBg:'carina',nav:'side',activeSpace:'personal',spacePages:{personal:'home',ai:'console'},view:'mixed',ratio:65,memory:'universe',reduced:false,pet:true,petColor:'#adcdff',retention:30,lastBackupAt:'',backupSnoozeUntil:'',onboarded:false,
+    settings:{island:true,islandTheme:'hybrid',achievementSound:true,featuredAchievements:[],paletteOpens:0,accent:'default',petSkin:'default',universeBg:'carina',nav:'side',activeSpace:'personal',spacePages:{personal:'home',ai:'console'},view:'mixed',ratio:65,memory:'universe',reduced:false,pet:true,petColor:'#dfe89a',retention:30,lastBackupAt:'',backupSnoozeUntil:'',onboarded:false,
     sync:{kind:'folder',dir:'',webdavUrl:'',webdavUser:'',auto:false,intervalMin:30,base:null,lastAt:'',lastStatus:'never',lastMessage:''},
     mcp:{servers:[],confirmPolicy:'write'},
     quickHotkey:'CommandOrControl+Shift+Space',
@@ -165,9 +165,57 @@ export function ideaNoteCounts(items){
  const list=(Array.isArray(items)?items:[]).filter(i=>i&&!i.deleted&&['idea','note'].includes(i.kind));
  return {all:list.length,idea:list.filter(i=>i.kind==='idea').length,note:list.filter(i=>i.kind==='note').length};
 }
-export function filterIdeasNotes(items,filter){
- const list=(Array.isArray(items)?items:[]).filter(i=>i&&!i.deleted&&['idea','note'].includes(i.kind));
- return ['idea','note'].includes(filter)?list.filter(i=>i.kind===filter):list;
+export function filterIdeasNotes(items,filter,tag=''){
+ let list=(Array.isArray(items)?items:[]).filter(i=>i&&!i.deleted&&['idea','note'].includes(i.kind));
+ if(['idea','note'].includes(filter))list=list.filter(i=>i.kind===filter);
+ if(tag)list=list.filter(i=>parseTags(i.tags).includes(tag));
+ // 置顶排前，同组保持原顺序（稳定排序）。
+ return list.map((i,idx)=>[i,idx]).sort((a,b)=>(b[0].pinned?1:0)-(a[0].pinned?1:0)||a[1]-b[1]).map(x=>x[0]);
+}
+// 想法/笔记标签计数（按当前类型筛选口径），多→少、同数按名。
+export function ideaTagCounts(items,filter){
+ const counts=new Map();
+ for(const i of filterIdeasNotes(items,filter))for(const t of parseTags(i.tags))counts.set(t,(counts.get(t)||0)+1);
+ return [...counts].map(([tag,count])=>({tag,count})).sort((a,b)=>b.count-a.count||a.tag.localeCompare(b.tag,'zh'));
+}
+export function toggleItemPinned(state,id){
+ const n=structuredClone(state),i=n.items.find(x=>x.id===id&&!x.deleted);
+ if(!i||!['idea','note'].includes(i.kind))throw new Error('只有想法和笔记可以置顶');
+ i.pinned=!i.pinned;i.updated=new Date().toISOString();return n;
+}
+// 项目手动归档/取消归档：不必等 100%，不自动加入记忆（那是完成归档的动作）。
+export function setProjectArchived(state,id,archived){
+ const n=structuredClone(state),p=n.projects.find(x=>x.id===id);
+ if(!p)throw new Error('找不到这个项目');
+ p.archived=!!archived;
+ if(archived)p.archivedAt=new Date().toISOString();else delete p.archivedAt;
+ n.events.push({id:uid(),type:'project',title:(archived?'归档项目：':'取消归档：')+p.title,date:new Date().toISOString(),sourceId:p.id});
+ return n;
+}
+// AI 详情按钮状态门控：每个动作在哪些状态可用 + 不可用时的人话原因。
+export function runActionGate(status){
+ const done=['accepted','rework'].includes(status);
+ return {
+  canExecute:!done, executeReason:done?'这条已审核结束，不能再执行':'',
+  canSend:status==='prepared', sendReason:status==='prepared'?'':'只有「待交接」才能标记已发送',
+  canSaveResult:!done, saveReason:done?'这条已审核结束，结果已锁定':'',
+  canReview:status==='review',
+  reviewReason:status==='review'?'':status==='prepared'?'还没发送给 AI，先发送并保存回传结果后才能审核':status==='sent'?'已发送，保存回传结果后才能审核':done?'这条已审核结束':'当前状态不能审核',
+ };
+}
+// 时间线事件 → 跳转目标：有源内容开详情；成就/项目/AI/记忆跳对应页；无目标返回 null（静态文本）。
+export function timelineEventTarget(e,ctx={}){
+ if(!e)return null;
+ const items=ctx.items||[],projects=ctx.projects||[];
+ if(e.type==='achievement')return {action:'page',page:'achievements',label:'去成就页查看'};
+ if(e.type==='project')return {action:'page',page:'projects',label:'去项目页查看'};
+ if(e.sourceId&&items.some(i=>i.id===e.sourceId&&!i.deleted))return {action:'item',id:e.sourceId,label:'打开源内容'};
+ if(e.sourceId&&projects.some(p=>p.id===e.sourceId))return {action:'page',page:'projects',label:'去项目页查看'};
+ if(['dispatch','review','run-status'].includes(e.type))return {action:'page',page:'console',label:'去 AI 团队查看'};
+ if(e.type==='memory')return {action:'page',page:'memory',label:'去记忆空间查看'};
+ if(e.type==='focus')return {action:'page',page:'home',label:'回今日页看专注'};
+ if(e.type==='member')return {action:'page',page:'console',label:'去 AI 团队查看'};
+ return null;
 }
 // 卡片摘录：压掉空白与 Markdown 标记行首符号，截断后加省略号（界面再做 2 行钳制）。
 export function itemExcerpt(body,max=140){
@@ -323,7 +371,7 @@ export function validateState(value) {
     if(!['todo','idea','note','file'].includes(i.kind))i.kind='idea';
     for(const f of ITEM_STRING_FIELDS)if(i[f]!==undefined&&typeof i[f]!=='string')i[f]='';
     if(typeof i.title!=='string')i.title='';
-    for(const f of ['done','memory','everCompleted'])if(i[f]!==undefined)i[f]=asBool(i[f]);
+    for(const f of ['done','memory','everCompleted','pinned'])if(i[f]!==undefined)i[f]=asBool(i[f]);
     if(i.subDone!==undefined&&(!i.subDone||typeof i.subDone!=='object'||Array.isArray(i.subDone)))delete i.subDone;
     if(i.blocks!==undefined&&!Array.isArray(i.blocks))delete i.blocks;
     if(i.size!==undefined)i.size=asNum(i.size,0);
@@ -757,7 +805,8 @@ export function searchScope(page){
 // #9 首页「最近留下的」：搜索时取相关度前 5（filtered 已按相关度降序）；
 // 无搜索时按创建时间新→旧取 5（旧数据无 created 时保持插入序尾部）。
 export function recentItems(filtered,query,limit=5){
- const list=Array.isArray(filtered)?filtered:[];
+ // B 组去重：最近留下的只放想法/笔记/素材，待办已在今日安排出现，不重复。
+ const list=(Array.isArray(filtered)?filtered:[]).filter(i=>['idea','note','file'].includes(i?.kind));
  if(String(query||'').trim())return list.slice(0,limit);
  return [...list].sort((a,b)=>String(b?.created||'').localeCompare(String(a?.created||''))).slice(0,limit);
 }

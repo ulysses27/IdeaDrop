@@ -56,7 +56,7 @@ export function layoutMemory(graph,mode){
    }else{
     // 时间宇宙=月份星系：每个月一团螺旋星系沿时间轴纵深排布，组别不参与定位（只看时间）。
     const month=n.localDate?.slice(0,7)||'未标注日期',mi=monthIndex.get(month)??0,index=monthRank.get(n.id)||0;
-    const spiral=index*2.399963,spread=Math.sqrt(index)*.62,tilt=mi*.7;
+    const spiral=index*2.399963,spread=Math.sqrt(index)*.62*(nodes.length<24?4.5:nodes.length<60?2.2:1),tilt=mi*.7; // 少数据放大间距，不挤成一团
     x=Math.cos(spiral)*spread;
     y=Math.sin(spiral)*spread*.42;
     z=(mi-(months.length-1)/2)*Math.min(5,26/Math.max(1,months.length-1))+(hash(n.id)-.5)*.6;

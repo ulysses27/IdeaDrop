@@ -93,3 +93,16 @@ export function eventTime(value){
  if(!Number.isFinite(d.getTime()))return'';
  return `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
 }
+
+// 审计 #9：同一天多条成就事件合并成一条，避免刷屏盖过完成记录（热力计数仍按原始事件）。
+export function collapseAchievementEvents(groups){
+ return (groups||[]).map(g=>{
+  const ach=g.events.filter(e=>e.type==='achievement');
+  if(ach.length<2)return g;
+  const names=ach.map(e=>String(e.title||'').replace(/^(解锁成就|达成成就)[:：]?\s*/,'')); 
+  const merged={...ach[0],id:'ach-merged-'+g.date,title:'解锁成就 ×'+ach.length+'：'+names.join('、'),sourceId:''};
+  let placed=false;const events=[];
+  for(const e of g.events){if(e.type==='achievement'){if(!placed){events.push(merged);placed=true;}}else events.push(e);}
+  return {...g,events};
+ });
+}

@@ -1,0 +1,95 @@
+/* 工作区审计 B–E 组（2027-01-02）：去重去叠 / 计数浮层 / 小修 / 深色窄窗 + 顺带项。
+   加载链最后，只做覆盖，不改旧文件口径。 */
+
+/* C6 搜索横幅占位不浮层：不再压日期行，出现时内容平滑下移 */
+.app .filter-banner{position:static;margin:14px 0 0;animation:filter-banner-in var(--dur-base) var(--ease-out) both}
+@keyframes filter-banner-in{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+
+/* B16 工具栏去口号后按钮靠右 */
+.section-toolbar-end{justify-content:flex-end}
+
+/* B13 成就总览并入标题行下的一条紧凑摘要带（精选只留首页挂件） */
+.achievement-summary-strip{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:12px 16px;margin-bottom:16px;border:1px solid var(--module-border);border-radius:16px;background:var(--module-bg)}
+.achievement-summary-strip>svg{color:#979f25;flex-shrink:0}
+.theme-dark .achievement-summary-strip>svg{color:var(--yellow)}
+.achievement-summary-main{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;min-width:0}
+.achievement-summary-main strong{font-size:15px}
+.achievement-summary-main span{font-size:12px;color:var(--module-muted)}
+.achievement-summary-strip .achievement-total-bar{flex:1 1 160px;max-width:320px;margin-top:0}
+.achievement-summary-hint{font-size:11px;color:var(--module-muted);margin-left:auto}
+
+/* D8 素材浏览器版细提示条 */
+.upload-strip{display:flex;align-items:center;gap:8px;padding:9px 14px;margin-bottom:16px;border:1px solid var(--module-border);border-radius:12px;background:var(--module-bg);font-size:12.5px;color:var(--module-muted)}
+.upload-strip strong{color:var(--module-ink);font-weight:600}
+.upload-strip svg{flex-shrink:0;color:#979f25}
+.theme-dark .upload-strip svg{color:var(--yellow)}
+
+/* D10 项目卡编辑/删除图标按钮，不再挤成竖椭圆 */
+.project-card-actions{display:inline-flex;gap:2px;margin-left:auto;flex-shrink:0}
+.project-card-actions .icon{width:30px;height:30px;display:inline-flex;align-items:center;justify-content:center;border-radius:8px}
+.project-card-actions .icon:hover{background:var(--module-hover)}
+
+/* D20 元信息瘦身：间距收紧 */
+.app .item-meta{gap:9px;flex-wrap:wrap}
+
+/* 14 待办自适应列宽：宽屏铺满，不再右半屏全空 */
+.app .todo-grid{grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),560px))}
+
+/* 7 随手记编辑区中性底 + 占位可见（覆盖 polish8 的占位清空） */
+.capture-form .bn-container{background:var(--module-bg);border-radius:12px}
+.capture-form [data-placeholder]::before{content:attr(data-placeholder)!important;color:#a9aba0}
+.capture-form .bn-has-placeholder::after{color:#a9aba0}
+.theme-dark .capture-form .bn-has-placeholder::after{color:#7d838f}
+
+/* 9 日历热力收矮：格子压扁，时间线提前露头 */
+.app .tl-cell{aspect-ratio:auto;height:11px;width:11px;justify-self:center}
+.app .tl-heat-tools{display:inline-flex;align-items:center;gap:8px}
+.app .tl-heat-tools .subtle{font-size:11px;color:var(--module-muted)}
+
+/* 11 设置子导航与内容顶对齐、间距收紧 */
+.app .settings-layout{gap:16px;align-items:start}
+.app .settings-subnav{position:sticky;top:96px;align-self:start;margin-top:0}
+
+/* 12 记忆右栏最近列表 */
+.memory-recent{margin-top:18px;text-align:left}
+.memory-recent h3{font-size:12px;color:var(--module-muted);margin-bottom:8px}
+.memory-recent button{display:flex;align-items:center;gap:8px;width:100%;border:0;background:transparent;padding:7px 8px;border-radius:9px;font-size:12.5px;text-align:left;justify-content:flex-start;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.memory-recent button:hover{background:var(--module-hover)}
+.memory-recent button i{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+
+/* 15 陪伴球改主题色小胶囊贴边半隐，悬停/聚焦滑出；拖拽陪伴态恢复完整 */
+.app .floating-pet{right:0;bottom:96px;opacity:.72;transform:translateX(38%);transition:transform var(--dur-base) var(--ease-out),opacity var(--dur-base) var(--ease-out)}
+.app .floating-pet:hover,.app .floating-pet:focus-visible{opacity:1;transform:none}
+.app .floating-pet .pet{width:52px;height:52px;background:radial-gradient(circle at 35% 28%,#ffffff 0%,var(--pet-color) 55%,#8a9400 100%);box-shadow:inset 0 -5px 9px #6b710033,0 5px 18px #00000022}
+.app .floating-pet.pet-skin-nebula .pet,.app .floating-pet.pet-skin-crimson .pet{background:radial-gradient(circle at 35% 28%,#ffffff 0%,var(--pet-color) 55%,#555 100%)}
+.app .floating-pet.is-companion{opacity:1;transform:none}
+
+/* E17 深色选中态找回层级：荧光黄字 + 左色条；底组去描边框 */
+.theme-dark .modular-sidebar .sidebar-item.active{color:var(--yellow)}
+.theme-dark .modular-sidebar .sidebar-item.active svg{color:var(--yellow)}
+.theme-dark .modular-sidebar .sidebar-item.active .sidebar-active{box-shadow:inset 3px 0 0 var(--yellow),var(--module-shadow)}
+.theme-dark .sidebar-motion-lab .sidebar-item,.theme-dark .sidebar-settings .sidebar-item{border:0;box-shadow:none}
+.app .sidebar-motion-lab .sidebar-item,.app .sidebar-settings .sidebar-item{border:0}
+
+/* E18 窄窗：左栏图标加小字标签、空间切换缩图标 */
+@media(max-width:1100px){
+ .app .modular-sidebar.is-collapsed .sidebar-label{position:absolute;left:0;right:0;top:31px;width:auto;height:auto;max-width:none;margin:0;padding:0;clip:auto;clip-path:none;text-align:center;font-size:8.5px;letter-spacing:-.5px;line-height:1;color:inherit;overflow:hidden;white-space:nowrap;opacity:1!important;transform:none!important}
+ .app .modular-sidebar.is-collapsed .sidebar-items{padding:0 3px}
+ .app .modular-sidebar.is-collapsed .sidebar-item-wrap{height:46px}
+ .app .modular-sidebar.is-collapsed .sidebar-item{height:46px!important;min-height:46px}
+ .app .modular-sidebar.is-collapsed .sidebar-icon{left:50%;transform:translateX(-50%);top:6px}
+ .app .modular-sidebar.is-collapsed .sidebar-badge.is-dot{top:5px;right:8px}
+ .space-switch button span{display:none}
+ .space-switch button{min-width:44px;padding:0 10px}
+}
+@media(max-width:767px){
+ .space-switch button span{display:none}
+}
+
+/* reduced-motion：新动画全关 */
+.app.reduced .filter-banner{animation:none}
+.app.reduced .floating-pet{transition:none}
+@media(prefers-reduced-motion:reduce){
+ .app .filter-banner{animation:none}
+ .app .floating-pet{transition:none}
+}

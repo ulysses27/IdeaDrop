@@ -7,7 +7,7 @@ test('阶段1改名: AI 控制台→AI 团队全引用同步，今日页去三�
  for(const src of [app,sidebar,read('README.md')])assert.doesNotMatch(src,/AI 控制台/);
  assert.match(app,/\['console','AI 团队',Bot\]/);                 // 左栏项（page id console 保留）
  assert.match(app,/\['home','今日',Home\]/);                       // 首页条目改「今日」
- assert.match(app,/page==='home'\?'给想法一个落脚点。':title/);    // 大标题用 title，console 即「AI 团队」
+ assert.doesNotMatch(app,/page==='home'\?'给想法一个落脚点/);      // B16：今日大标题换日期问候，不与品牌副标题重复
  assert.doesNotMatch(app,/page==='console'\?'AI 空间'/);         // 不再三处同名
  assert.match(app,/leaf\('前往 AI 团队'/);                         // Ctrl+K
  assert.match(app,/打开 AI 团队/);                                  // 悬浮球

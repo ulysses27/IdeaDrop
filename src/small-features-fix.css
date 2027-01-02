@@ -1,0 +1,48 @@
+/* 小功能完善（2027-01-02）：置顶/标签筛选/归档/专注放弃/门控提示/挂件面板避让 */
+.item-card .icon.is-pinned{color:#6d7c00;background:rgba(215,255,63,.28)}
+.pinned-chip{color:#556300;background:rgba(215,255,63,.30)}
+button.converted-chip{cursor:pointer;border:0;font:inherit}
+button.converted-chip:hover{text-decoration:underline}
+.tag-chip-btn{cursor:pointer;border:0;font:inherit;display:inline-flex;align-items:center;gap:3px}
+.tag-chip-btn.is-active{background:#111114;color:#d7ff3f}
+.idea-tag-row{display:flex;flex-wrap:wrap;gap:7px;margin:2px 0 14px}
+.tag-filter-chip{display:inline-flex;align-items:center;gap:5px;padding:6px 12px;border-radius:99px;border:1px solid var(--module-line,#e3e3da);background:transparent;color:inherit;font-size:12.5px;cursor:pointer;transition:background var(--dur-fast,.15s) var(--ease-out,ease),color var(--dur-fast,.15s) var(--ease-out,ease)}
+.tag-filter-chip:hover{border-color:#b9bda6}
+.tag-filter-chip.is-active{background:#111114;color:#d7ff3f;border-color:#111114}
+.tag-filter-chip .count{opacity:.65;font-size:11px}
+.project-archive-toggle{display:flex;flex-direction:column;gap:4px;align-items:flex-start}
+.project-archive-toggle small{color:var(--module-muted,#6f6f66);font-weight:400;line-height:1.5}
+.focus-actions{flex-wrap:wrap;gap:8px}
+.focus-end,.focus-abandon{display:inline-flex;align-items:center;gap:5px}
+.focus-abandon{color:#b42318}
+.run-gate-hint{margin:-4px 0 10px}
+.tl-ev-jump{vertical-align:-1px;margin-left:3px;opacity:.55}
+button.tl-ev-title:hover .tl-ev-jump{opacity:1}
+/* 挂件悬停面板改向左展开，不再向下压住「编辑布局」按钮 */
+.ach-charm-detail{top:-54px;right:calc(100% + 14px);transform-origin:100% 24px}
+@media (max-width:760px){
+  .ach-charm-detail{top:calc(100% + 12px);right:-6px;transform-origin:calc(100% - 22px) 0}
+}
+.theme-dark .tag-filter-chip.is-active,.theme-dark .tag-chip-btn.is-active{background:#d7ff3f;color:#111114;border-color:#d7ff3f}
+
+.project-archive-row{display:inline-flex;align-items:center;gap:8px}
+.tl-ev-jump{display:inline-block}
+button.tl-ev-title{text-align:left}
+.item-line .icon{flex:none;width:29px;height:29px;min-width:29px;padding:0}
+.item-line .item-title{min-width:0;flex:1}
+.focus-actions .focus-abandon{color:#b42318}
+label.project-archive-toggle{flex-direction:column;align-items:flex-start;gap:5px}
+.project-archive-row{white-space:nowrap;flex:none}
+.app button.tl-ev-title{display:inline-flex;align-items:center;gap:3px;max-width:100%}
+.item-line{gap:4px}
+
+/* 顶栏品牌区（2027-01-02）：采用方案图的荧光黄圆角方块 i + 黑色粗体 IdeaDrop */
+.space-bar .space-brand{gap:14px;color:#111114;white-space:nowrap}
+.space-bar .space-brand .brand-symbol{width:30px;height:30px;flex:none;border-radius:8px;background:#d7ff3f;color:#111114;font-size:19px;font-style:italic;font-weight:800;line-height:1;transform:none}
+.space-bar .space-brand .brand-name{color:#111114;font-size:17px;font-weight:800;line-height:1;letter-spacing:-.02em}
+.theme-dark .space-bar .space-brand .brand-name{color:#fff}
+.theme-dark .space-bar .space-brand .brand-symbol{background:#d7ff3f;color:#111114}
+@media (max-width:650px){
+  .space-bar .space-brand .brand-symbol{width:28px;height:28px;font-size:18px}
+}
+@media (max-width:1023px){.space-bar .space-brand .brand-name{display:none}}

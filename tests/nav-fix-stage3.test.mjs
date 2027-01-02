@@ -31,7 +31,7 @@ test('阶段3左栏无独立工作区项，空间名统一个人空间/AI空间'
  assert.match(app,/space==='ai'\?'AI 空间':'个人空间'/);   // 面包屑
  assert.match(sidebar,/'AI 空间导航':'个人空间导航'/);
  // 原生应用手动流程诚实标注，不假装自动填入/附件/读取
- assert.match(app,/自动填入、附件上传与读取回复尚未实现/);
+ assert.match(app,/不会替你发送/); // 文案减法后保留信任短句
  assert.match(app,/复制说明 → 应用内发送 → 回传结果/);
  assert.match(app,/待交接任务/);assert.match(app,/打开应用/);
  // 模块墙只在团队任务页签，避免与原生应用重复堆成员卡

@@ -25,15 +25,17 @@ test('同类递进共用同一图标，achievements.tsx 图标与类别表一致
   assert.ok(todo.every(v=>v.icon==='CheckCheck'));
 });
 
-test('递进色阶逐档变化，末档落稀有度色（罕见红/史诗紫）',()=>{
+test('递进色阶逐档变化，同类同色相由浅到深（跨类别色相拉开，见 edit-layout-fix）',()=>{
   for(const [id,s] of Object.entries(ACHIEVEMENT_SERIES)){
     const fgs=s.tiers.map(t=>t.fg);
     assert.equal(new Set(fgs).size,fgs.length,`${id} 色阶不应重复`);
     assert.equal(s.tiers.length,s.keys.length,`${id} 色阶数应与档位数一致`);
+    // 同类色相基本一致（火焰橙→红允许小幅过渡），明度逐档下降
+    const hues=s.tiers.map(t=>t.hue);
+    assert.ok(Math.max(...hues)-Math.min(...hues)<=24,`${id} 同类色相不应跳变`);
+    const lights=s.tiers.map(t=>Number(t.fg.match(/(\d+)%\)$/)[1]));
+    for(let i=1;i<lights.length;i++)assert.ok(lights[i]<=lights[i-1],`${id} 明度应逐档下降`);
   }
-  assert.equal(achievementVisual({key:'focus-50h',rarity:'legendary'},true).fg,RARITY_COLORS.legendary.fg);
-  assert.equal(achievementVisual({key:'memory-50',rarity:'epic'},true).fg,RARITY_COLORS.epic.fg);
-  assert.equal(achievementVisual({key:'todo-500',rarity:'legendary'},true).fg,'#991b1b'); // 五档末档深红
   assert.notEqual(achievementVisual({key:'focus-1h',rarity:'common'},true).fg,
     achievementVisual({key:'focus-10h',rarity:'rare'},true).fg);
 });
@@ -51,9 +53,9 @@ test('隐藏成就未解锁：问号+黑金；解锁后露真图标与稀有度�
     assert.notEqual(open.icon,'HelpCircle',d.key);
     assert.equal(open.secret,false);
   }
-  // 三十日长明是连续类末档：解锁后火焰红
+  // 三十日长明是连续类末档：解锁后火焰红（色相落到红色区）
   const streak=achievementVisual({key:'todo-streak-30',rarity:'legendary',hidden:true},true);
-  assert.equal(streak.icon,'Flame');assert.equal(streak.fg,RARITY_COLORS.legendary.fg);
+  assert.equal(streak.icon,'Flame');assert.ok(streak.hue<=10,'火焰末档应为红色相');
 });
 
 test('今日页 A1 结构：左安排右专注/复盘/记忆，挂件串在标题行，蓝按钮只剩随手记',()=>{
@@ -74,7 +76,7 @@ test('今日页 A1 结构：左安排右专注/复盘/记忆，挂件串在标�
   assert.match(ach,/<strong>\{def\.title\}<\/strong>/);
   assert.match(ach,/<p>\{def\.desc\}<\/p>/);
   // 复盘/专注按钮降描边，不再 primary
-  assert.match(app,/btn-outline-soft" onClick=\{saveReview\}/);
+  assert.match(app,/btn-outline-soft" disabled=\{!r\.doneToday\.length[^}]*\}[^>]*onClick=\{saveReview\}/); // B–E D19 空复盘禁用
   assert.match(app,/btn-outline-focus focus-toggle/);
   assert.doesNotMatch(app,/linkageHome/);
   const css=readFileSync(new URL('../src/home-b1.css',import.meta.url),'utf8');

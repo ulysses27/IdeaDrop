@@ -2,7 +2,7 @@ import {useEffect,useMemo,useRef,useState} from 'react';
 import {ArrowUpRight,Bot,Check,CheckCheck,CircleDot,Clock,CornerDownLeft,FolderCheck,Lightbulb,NotebookPen,Orbit,Plus,RotateCcw,Sparkles,Star} from 'lucide-react';
 import {AnimatedNumber} from './motionFeel';
 // @ts-ignore 纯逻辑 .mjs，与 domain.mjs 同风格
-import {activityByDay,buildHeatWeeks,groupEventsByDay,streakDays,eventTime,dayGroupLabel} from '../timeline.mjs';
+import {activityByDay,buildHeatWeeks,groupEventsByDay,collapseAchievementEvents,streakDays,eventTime,dayGroupLabel} from '../timeline.mjs';
 // @ts-ignore 纯逻辑 .mjs
 import {localDate} from '../domain.mjs';
 // @ts-ignore 纯逻辑 .mjs
@@ -33,14 +33,15 @@ function nodeStyle(e:Row){
 // 审计第三批 #4：时间线按事件数分页（旧实现按天分页，同一天 3000 条也全渲染）。
 // 首屏预算 TIMELINE_EVENT_BUDGET 条事件，「显示更早」每次再扩一个预算，计数显示真实总数。
 
-export default function TimelinePanel({events,selectedDate,todayStr,doneCount,focusMin,reduced,openable,onSelectDate,onOpenEvent,onJumpMemory,onAdd}:{
+export default function TimelinePanel({events,selectedDate,todayStr,doneCount,focusMin,reduced,openable,targetOf,onSelectDate,onOpenEvent,onJumpMemory,onAdd}:{
  events:Row[];selectedDate:string;todayStr:string;doneCount:number;focusMin:number;reduced:boolean;
- openable:Set<string>;onSelectDate:(d:string)=>void;onOpenEvent:(e:Row)=>void;
+ openable:Set<string>;targetOf?:(e:Row)=>any;onSelectDate:(d:string)=>void;onOpenEvent:(e:Row)=>void;
  onJumpMemory:(e:Row)=>void;onAdd:()=>void;
 }){
  const counts=useMemo(()=>activityByDay(events),[events]);
  const heat=useMemo(()=>buildHeatWeeks(todayStr,counts,26),[todayStr,counts]);
- const groups=useMemo(()=>groupEventsByDay(events,todayStr),[events,todayStr]);
+ const groups=useMemo(()=>collapseAchievementEvents(groupEventsByDay(events,todayStr)),[events,todayStr]);
+ const [heatOpen,setHeatOpen]=useState(true);
  const streak=useMemo(()=>streakDays(counts,todayStr),[counts,todayStr]);
  const [budget,setBudget]=useState(TIMELINE_EVENT_BUDGET);
  const scrollRef=useRef<HTMLDivElement>(null);
@@ -68,9 +69,9 @@ export default function TimelinePanel({events,selectedDate,todayStr,doneCount,fo
 
  const dayWord=selectedDate===todayStr?'今日':'当日';
  return <section className="panel tl-panel">
-  <div className="card-heading"><h2>时间线</h2><span className="pill">近 26 周</span></div>
+  <div className="card-heading"><h2>时间线</h2><span className="tl-heat-tools"><span className="pill">近 26 周</span><button type="button" className="subtle" aria-expanded={heatOpen} onClick={()=>setHeatOpen(v=>!v)}>{heatOpen?'收起热力图':'展开热力图'}</button></span></div>
 
-  <div className="tl-heat" role="group" aria-label="近 26 周活跃热力图">
+  {heatOpen&&<><div className="tl-heat" role="group" aria-label="近 26 周活跃热力图">
    {heat.weeks.map((col:Row[],w:number)=><div className="tl-heat-col" key={w}>
     {col.map((cell:Row)=><button key={cell.date} type="button" disabled={cell.future}
       className={'tl-cell lv'+cell.level+(cell.isToday?' is-today':'')+(cell.date===selectedDate?' is-selected':'')+(cell.future?' is-future':'')}
@@ -82,7 +83,7 @@ export default function TimelinePanel({events,selectedDate,todayStr,doneCount,fo
   </div>
   <div className="tl-heat-months" aria-hidden="true">
    {heat.monthLabels.map((label:string,w:number)=><span key={w}>{label}</span>)}
-  </div>
+  </div></>}
 
   <div className="tl-sum">
    <div className="tl-sum-card is-main"><b><AnimatedNumber value={doneCount}/></b><span>{dayWord}完成</span></div>
@@ -104,13 +105,13 @@ export default function TimelinePanel({events,selectedDate,todayStr,doneCount,fo
         {g.events.map((e:Row)=>{
          const {Icon,color}=nodeStyle(e);
          const time=eventTime(e.date);
-         const canOpen=!!e.sourceId&&openable.has(e.sourceId);
+         const target=targetOf?targetOf(e):(e.sourceId&&openable.has(e.sourceId)?{action:'item',label:'打开源内容'}:null);const canOpen=!!target;
          return <div className="tl-ev" key={e.id}>
           <span className="tl-node" style={{background:color}}><Icon size={13} strokeWidth={2.4}/></span>
           <div className="tl-ev-body">
            {time&&<time>{time}</time>}
            {canOpen
-            ?<button type="button" className="tl-ev-title" onClick={()=>onOpenEvent(e)}>{e.title}</button>
+            ?<button type="button" className="tl-ev-title" title={target.label} onClick={()=>onOpenEvent(e)}>{e.title}<ArrowUpRight size={12} className="tl-ev-jump"/></button>
             :<p className="tl-ev-title is-static">{e.title}</p>}
            {e.type==='memory'&&<button type="button" className="subtle memory-jump" onClick={()=>onJumpMemory(e)}>在宇宙中查看 <ArrowUpRight size={13}/></button>}
           </div>

@@ -54,10 +54,10 @@ test('#32 弹窗开合统一 + 新手引导/模块菜单关闭 + details 折叠'
  assert.match(css,/details::details-content\{transition:height var\(--dur-base\)/);
 });
 
-test('#33 搜索右锚定不推挤 + 过滤横幅悬浮不跳内容',()=>{
+test('#33 搜索右锚定不推挤 + 过滤横幅占位不压日期行（B–E C6 新口径）',()=>{
  assert.match(app,/className="search-slot"/);
  assert.match(css,/\.search-slot \.search\{position:absolute;right:0/);
- assert.match(css,/\.filter-banner\{position:absolute/);
+ assert.match(read('src/workspace-bcde.css'),/\.app \.filter-banner\{position:static/);
 });
 
 test('#36 hover/按压分档：大按钮/小图标/热力格/日期/灵动岛',()=>{
@@ -105,7 +105,7 @@ test('#40 主题切换同步 + tooltip/peek 策略统一',()=>{
 
 test('#26 低项：NASA 失败文案/随手记标题 placeholder/速记热键框加宽',()=>{
  assert.match(read('src/memory/MemoryScene.ts'),/onBgState\('failed'\)/);
- assert.match(read('src/Memory.tsx'),/背景图加载失败，已用星尘兜底/);
+ assert.match(read('src/Memory.tsx'),/星尘背景/);
  assert.match(app,/placeholder="标题…"/);
  assert.match(css,/input\[aria-label="速记热键"\]\{width:280px/);
 });

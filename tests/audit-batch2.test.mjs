@@ -50,7 +50,7 @@ test('#20 看板需返工列 + 拖拽校验与事件记录',()=>{
  assert.equal(s.events.length,before+1);
  assert.equal(s.events.at(-1).type,'run-status');
  assert.throws(()=>moveRunStatus(s,id,'accepted'),/审核通过/);
- assert.ok(app.includes("'prepared','sent','review','accepted','rework','blocked'"));
+ assert.ok(app.includes('RUN_STATUS_ORDER.map')); // 列顺序统一走 domain（含需返工列，返工在已通过前）
 });
 
 test('#21 回流多选组合只落一份笔记，多归属/标签，项目计数认回流笔记',()=>{

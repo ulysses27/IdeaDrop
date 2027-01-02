@@ -1,4 +1,5 @@
-import {Archive,Lock,BookOpen,Bot,CalendarCheck,CalendarDays,CheckCheck,Crown,Flag,Flame,Folder,HelpCircle,Lightbulb,ListChecks,Moon,Orbit,Paperclip,Pin,Send,Sparkles,Sunrise,Tag,Timer,Trophy,Users,Zap} from 'lucide-react';
+import {Lock,BookOpen,CalendarCheck,CalendarDays,CheckCheck,Flag,Flame,Folder,HelpCircle,Keyboard,Lightbulb,ListChecks,Moon,Network,Orbit,Paperclip,Pin,Send,ShieldCheck,Sunrise,Tag,Timer,Trophy,Users,Wrench,Zap} from 'lucide-react';
+import {achievementVisual} from './achievement-icons.mjs';
 import {uid,localDate,subtaskProgress} from './domain.mjs';
 import {useEffect} from 'react';
 import {AnimatePresence,motion} from 'framer-motion';
@@ -81,47 +82,50 @@ export function achievementMetrics(s:any):Metrics{
 export const ACHIEVEMENTS:AchievementDef[]=[
   {key:'first-todo',title:'迈出第一步',desc:'完成任意一条待办',group:'待办',rarity:'common',icon:CheckCheck,target:1,progress:m=>m.todosDone},
   {key:'todo-10',title:'渐入佳境',desc:'累计完成 10 条待办',group:'待办',rarity:'common',icon:CheckCheck,target:10,progress:m=>m.todosDone},
-  {key:'todo-50',title:'执行者',desc:'累计完成 50 条待办',group:'待办',rarity:'rare',icon:Zap,target:50,progress:m=>m.todosDone},
-  {key:'todo-200',title:'清道夫',desc:'累计完成 200 条待办',group:'待办',rarity:'legendary',icon:Trophy,target:200,progress:m=>m.todosDone},
+  {key:'todo-50',title:'执行者',desc:'累计完成 50 条待办',group:'待办',rarity:'rare',icon:CheckCheck,target:50,progress:m=>m.todosDone},
+  {key:'todo-200',title:'清道夫',desc:'累计完成 200 条待办',group:'待办',rarity:'legendary',icon:CheckCheck,target:200,progress:m=>m.todosDone},
   {key:'todo-clear-day',title:'今日清零',desc:'把某一天到期的待办全部完成',group:'待办',rarity:'common',icon:CalendarCheck,target:1,progress:m=>m.clearDay},
   {key:'todo-streak-7',title:'七日不辍',desc:'连续 7 天都有完成待办',group:'待办',rarity:'rare',icon:Flame,target:7,unit:'天',progress:m=>m.streak},
   {key:'idea-10',title:'念头收集者',desc:'记下 10 条想法与笔记',group:'想法',rarity:'common',icon:Lightbulb,target:10,progress:m=>m.ideas},
-  {key:'idea-100',title:'灵感喷泉',desc:'记下 100 条想法与笔记',group:'想法',rarity:'epic',icon:Sparkles,target:100,progress:m=>m.ideas},
+  {key:'idea-100',title:'灵感喷泉',desc:'记下 100 条想法与笔记',group:'想法',rarity:'epic',icon:Lightbulb,target:100,progress:m=>m.ideas},
   {key:'idea-tagged-20',title:'井井有条',desc:'20 条想法带上标签',group:'想法',rarity:'common',icon:Tag,target:20,progress:m=>m.tagged},
   {key:'first-focus',title:'专注的开始',desc:'完成一轮专注计时',group:'专注',rarity:'common',icon:Timer,target:1,progress:m=>m.focusSeconds>0?1:0},
   {key:'focus-1h',title:'一小时沉浸',desc:'累计专注 1 小时',group:'专注',rarity:'common',icon:Timer,target:3600,unit:'秒',progress:m=>m.focusSeconds},
   {key:'focus-10h',title:'心流常客',desc:'累计专注 10 小时',group:'专注',rarity:'rare',icon:Timer,target:36000,unit:'秒',progress:m=>m.focusSeconds},
-  {key:'focus-50h',title:'深度工作者',desc:'累计专注 50 小时',group:'专注',rarity:'legendary',icon:Flame,target:180000,unit:'秒',progress:m=>m.focusSeconds},
+  {key:'focus-50h',title:'深度工作者',desc:'累计专注 50 小时',group:'专注',rarity:'legendary',icon:Timer,target:180000,unit:'秒',progress:m=>m.focusSeconds},
   {key:'focus-90min',title:'长跑选手',desc:'单次专注达到 90 分钟',group:'专注',rarity:'rare',icon:Zap,target:5400,unit:'秒',progress:m=>m.focusMax},
   {key:'first-memory',title:'留下第一份记忆',desc:'把任意内容加入记忆空间',group:'记忆',rarity:'common',icon:Orbit,target:1,progress:m=>m.memory},
   {key:'memory-10',title:'记忆星图',desc:'记忆空间里有 10 条内容',group:'记忆',rarity:'common',icon:Orbit,target:10,progress:m=>m.memory},
-  {key:'memory-50',title:'宇宙馆长',desc:'记忆空间里有 50 条内容',group:'记忆',rarity:'epic',icon:Sparkles,target:50,progress:m=>m.memory},
-  {key:'relations-10',title:'织网者',desc:'建立 10 条内容关系',group:'记忆',rarity:'common',icon:Orbit,target:10,progress:m=>m.relations},
+  {key:'memory-50',title:'宇宙馆长',desc:'记忆空间里有 50 条内容',group:'记忆',rarity:'epic',icon:Orbit,target:50,progress:m=>m.memory},
+  {key:'relations-10',title:'织网者',desc:'建立 10 条内容关系',group:'记忆',rarity:'common',icon:Network,target:10,progress:m=>m.relations},
   {key:'ai-first-dispatch',title:'第一次交接',desc:'首次把内容交给 AI',group:'AI 团队',rarity:'common',icon:Send,target:1,progress:m=>m.dispatched},
-  {key:'ai-accepted-10',title:'审核官',desc:'审核通过 10 次 AI 结果',group:'AI 团队',rarity:'rare',icon:Bot,target:10,progress:m=>m.accepted},
+  {key:'ai-accepted-10',title:'审核官',desc:'审核通过 10 次 AI 结果',group:'AI 团队',rarity:'rare',icon:ShieldCheck,target:10,progress:m=>m.accepted},
   {key:'ai-three-members',title:'全员出动',desc:'三个 AI 员工都接过任务',group:'AI 团队',rarity:'rare',icon:Users,target:3,progress:m=>m.membersUsed},
-  {key:'ai-rework-pass',title:'打磨成器',desc:'一份返工后的结果最终审核通过',group:'AI 团队',rarity:'rare',icon:Sparkles,target:1,progress:m=>m.reworkPass},
+  {key:'ai-rework-pass',title:'打磨成器',desc:'一份返工后的结果最终审核通过',group:'AI 团队',rarity:'rare',icon:Wrench,target:1,progress:m=>m.reworkPass},
   {key:'project-3',title:'多线并进',desc:'创建 3 个项目',group:'项目',rarity:'common',icon:Folder,target:3,progress:m=>m.projects},
   {key:'project-done-20',title:'项目攻坚',desc:'在同一个项目内完成 20 条待办',group:'项目',rarity:'rare',icon:Folder,target:20,progress:m=>m.projectDoneMax},
   {key:'night-owl',title:'夜猫子',desc:'凌晨 2 点记下一条内容',group:'隐藏',rarity:'rare',hidden:true,icon:Moon,target:1,progress:m=>m.nightOwl},
   {key:'burst-20',title:'灵感爆发',desc:'一天之内记下 20 条内容',group:'隐藏',rarity:'epic',hidden:true,icon:Zap,target:20,progress:m=>m.burst},
-  {key:'palette-50',title:'键盘侠',desc:'用 Ctrl+K 打开命令面板 50 次',group:'隐藏',rarity:'rare',hidden:true,icon:Sparkles,target:50,progress:m=>m.paletteOpens},
-  {key:'todo-scheduled-30',title:'排期达人',desc:'为 30 条待办安排日期',group:'待办',rarity:'common',icon:CalendarDays,target:30,progress:m=>m.scheduled},
+  {key:'palette-50',title:'键盘侠',desc:'用 Ctrl+K 打开命令面板 50 次',group:'隐藏',rarity:'rare',hidden:true,icon:Keyboard,target:50,progress:m=>m.paletteOpens},
+  {key:'todo-scheduled-30',title:'排期达人',desc:'为 30 条待办安排日期',group:'待办',rarity:'common',icon:CalendarCheck,target:30,progress:m=>m.scheduled},
   {key:'subtask-10',title:'拆解新手',desc:'勾完 10 个子任务',group:'待办',rarity:'common',icon:ListChecks,target:10,progress:m=>m.subtasksDone},
   {key:'todo-urgent-10',title:'救火队长',desc:'完成 10 条紧急待办',group:'待办',rarity:'rare',icon:Flag,target:10,progress:m=>m.urgentDone},
-  {key:'todo-500',title:'不动如山',desc:'累计完成 500 条待办',group:'待办',rarity:'legendary',icon:Crown,target:500,progress:m=>m.todosDone},
+  {key:'todo-500',title:'不动如山',desc:'累计完成 500 条待办',group:'待办',rarity:'legendary',icon:CheckCheck,target:500,progress:m=>m.todosDone},
   {key:'idea-long-5',title:'长文作者',desc:'写下 5 条正文不少于 800 字的想法或笔记',group:'想法',rarity:'epic',icon:BookOpen,target:5,progress:m=>m.longNotes},
   {key:'focus-days-7',title:'专注节律',desc:'在 7 个不同的日子完成专注',group:'专注',rarity:'rare',icon:CalendarCheck,target:7,unit:'天',progress:m=>m.focusDays},
   {key:'memory-dated-20',title:'时间旅行者',desc:'为 20 条记忆标上回忆日期',group:'记忆',rarity:'epic',icon:CalendarDays,target:20,progress:m=>m.memoryDated},
   {key:'ai-dispatch-25',title:'流水线调度',desc:'累计向 AI 员工交接 25 次任务',group:'AI 团队',rarity:'rare',icon:Send,target:25,progress:m=>m.dispatchTotal},
-  {key:'ai-reviews-30',title:'严选主编',desc:'完成 30 次 AI 结果审核',group:'AI 团队',rarity:'epic',icon:CheckCheck,target:30,progress:m=>m.reviews},
-  {key:'project-items-50',title:'项目园丁',desc:'让同一个项目积累 50 条内容',group:'项目',rarity:'epic',icon:Archive,target:50,progress:m=>m.projectItemsMax},
+  {key:'ai-reviews-30',title:'严选主编',desc:'完成 30 次 AI 结果审核',group:'AI 团队',rarity:'epic',icon:ShieldCheck,target:30,progress:m=>m.reviews},
+  {key:'project-items-50',title:'项目园丁',desc:'让同一个项目积累 50 条内容',group:'项目',rarity:'epic',icon:Folder,target:50,progress:m=>m.projectItemsMax},
   {key:'file-10',title:'素材猎手',desc:'在素材收件箱关联 10 个文件',group:'素材',rarity:'common',icon:Paperclip,target:10,progress:m=>m.files},
   {key:'early-bird',title:'晨光捕手',desc:'清晨 5 点记下一条内容',group:'隐藏',rarity:'rare',hidden:true,icon:Sunrise,target:1,progress:m=>m.earlyBird},
   {key:'todo-streak-30',title:'三十日长明',desc:'连续 30 天都有完成待办',group:'隐藏',rarity:'legendary',hidden:true,icon:Flame,target:30,unit:'天',progress:m=>m.streak},
 ];
 export const rarityNames:Record<Rarity,string>={common:'普通',rare:'稀有',epic:'史诗',legendary:'罕见'};
 export const achievementByKey=(key:string)=>ACHIEVEMENTS.find(a=>a.key===key);
+// 图标系统：类别图标+递进色阶（achievement-icons.mjs），徽章颜色走 CSS 变量。
+export const badgeStyle=(def:AchievementDef,unlocked=true)=>{const v=achievementVisual(def,unlocked);return{'--ach-fg':v.fg,'--ach-bg':v.bg,'--ach-ring':v.ring} as React.CSSProperties;};
+export {achievementVisual};
 
 // 评估并写入新解锁，返回新解锁定义（调用方决定是否弹 toast）。已解锁记录原样保留。
 export function evaluateAchievements(state:any):AchievementDef[]{
@@ -193,7 +197,7 @@ export function AchievementWall({state,onToggleFeatured,onJump}:{state:any;onTog
     </section>
     {featured.length>0&&<section className="panel wide achievement-featured">
       <div className="card-heading"><h2>精选成就</h2><span className="pill">{pinned.length?'已置顶 · 点卡片取消':'自动按稀有度 · 点已解锁卡片置顶'}</span></div>
-      <div className="achievement-featured-row">{featured.map(def=>{const Icon=def.icon;return <div key={def.key} className={'achievement-featured-item rarity-'+def.rarity}><span className="achievement-badge"><Icon size={26}/></span><div><strong>{def.title}</strong><small>{rarityNames[def.rarity]}{unlocked.get(def.key)?.date?' · '+dateLabel(unlocked.get(def.key)!.date):''}</small></div></div>;})}</div>
+      <div className="achievement-featured-row">{featured.map(def=>{const Icon=def.icon;return <div key={def.key} className={'achievement-featured-item rarity-'+def.rarity}><span className="achievement-badge" style={badgeStyle(def)}><Icon size={26}/></span><div><strong>{def.title}</strong><small>{rarityNames[def.rarity]}{unlocked.get(def.key)?.date?' · '+dateLabel(unlocked.get(def.key)!.date):''}</small></div></div>;})}</div>
     </section>}
     {groups.map(group=><section className="panel wide achievement-group" key={group}>
       <div className="card-heading"><h2>{group}</h2><span className="count"><AnimatedNumber value={ACHIEVEMENTS.filter(a=>a.group===group&&unlocked.has(a.key)).length}/> / {ACHIEVEMENTS.filter(a=>a.group===group).length}</span></div>
@@ -209,13 +213,12 @@ export function AchievementWall({state,onToggleFeatured,onJump}:{state:any;onTog
             title={got?(isPinned?'点击取消置顶精选':'点击置顶为精选成就'):undefined}
             role={got?'button':undefined} tabIndex={got?0:undefined}
             onKeyDown={got?e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();onToggleFeatured(def.key);}}:undefined}>
-            <span className="achievement-badge"><Icon size={26}/>{isPinned&&<Pin size={12} className="achievement-pin"/>}{!got&&!secret&&<Lock size={12} className="achievement-pin" aria-label="未解锁"/>}</span>
+            <span className={'achievement-badge'+(secret?' secret':'')} style={badgeStyle(def,!!got)}><Icon size={26}/>{isPinned&&<Pin size={12} className="achievement-pin"/>}{!got&&!secret&&<Lock size={12} className="achievement-pin" aria-label="未解锁"/>}</span>
             <div className="achievement-card-main">
-              <div className="achievement-card-head"><strong>{secret?'???':def.title}</strong><em className="achievement-rarity">{rarityNames[def.rarity]}</em></div>
-              <p>{secret?'隐藏成就，解锁后揭晓':def.desc}</p>
+              <div className="achievement-card-head"><strong>{def.title}</strong><em className="achievement-rarity">{secret?'隐藏 · ':''}{rarityNames[def.rarity]}</em></div>
+              <p>{def.desc}</p>
               {got?<><small className="achievement-date">已解锁 · {dateLabel(got.date)}</small>{onJump&&groupPage[def.group]&&<button type="button" className="achievement-jump" onClick={e=>{e.stopPropagation();onJump(groupPage[def.group]);}}>去{def.group}看看 →</button>}</>
-                :secret?<small>尚未解锁</small>
-                :<><div className="achievement-progress" role="progressbar" aria-valuenow={Math.min(value,def.target)} aria-valuemax={def.target} aria-label={def.title+'进度'}><motion.span initial={{scaleX:0}} whileInView={{scaleX:Math.min(1,value/def.target)}} viewport={{once:true}} transition={{duration:feelReduced?0:mt.dur.slow,ease:mt.ease.out}}/></div><small>{progressLabel(def,value)}</small></>}
+                 :<><div className="achievement-progress" role="progressbar" aria-valuenow={Math.min(value,def.target)} aria-valuemax={def.target} aria-label={def.title+'进度'}><motion.span initial={{scaleX:0}} whileInView={{scaleX:Math.min(1,value/def.target)}} viewport={{once:true}} transition={{duration:feelReduced?0:mt.dur.slow,ease:mt.ease.out}}/></div><small>{progressLabel(def,value)}</small></>}
             </div>
           </article>;
         })}
@@ -248,7 +251,7 @@ export function AchievementToasts({queue,onDone,reduced}:{queue:AchievementDef[]
       transition={feelReduced?{duration:0}:def.rarity==='legendary'
         ?mt.spring.shift
         :mt.spring.settle}>
-      <span className="achievement-badge"><Icon size={28}/></span>
+      <span className="achievement-badge" style={badgeStyle(def)}><Icon size={28}/></span>
       <div><small>成就解锁 · {rarityNames[def.rarity]}</small><strong>{def.title}</strong><p>{def.desc}</p></div>
       {queue.length>1&&<span className="achievement-toast-more">+{queue.length-1}</span>}
       <motion.span className="achievement-toast-progress" aria-hidden="true"

@@ -1,0 +1,90 @@
+/* AI 看板状态语言 1+3+4 混合版：色带看列状态、徽标圆点看数量与优先级、形态看要不要动手。
+   四视图（混合/列表/看板/便当盒）共用同一套 --st 状态色与 .prio-* 优先级色。 */
+.st-prepared{--st:#8a8a82;--st-ink:#55554e}
+.st-sent{--st:#2f6bff;--st-ink:#fff}
+.st-review{--st:#e8d400;--st-ink:#171717}
+.st-rework{--st:#f04e12;--st-ink:#fff}
+.st-accepted{--st:#1da851;--st-ink:#fff}
+.st-blocked{--st:#c92a2a;--st-ink:#fff}
+.prio-紧急{--prio:#e03131}
+.prio-重要{--prio:#f08c00}
+.prio-普通{--prio:#a3a39a}
+.status-dot{width:8px;height:8px;border-radius:50%;background:var(--st);display:inline-block;flex-shrink:0}
+.count-badge{margin-left:auto;background:var(--st);color:var(--st-ink);border-radius:20px;padding:1px 9px;font-size:11px;font-weight:600;line-height:1.6}
+.prio-dot{display:inline-flex;align-items:center;gap:5px;font-size:11px;color:var(--prio);font-weight:600;white-space:nowrap}
+.prio-dot i{width:8px;height:8px;border-radius:50%;background:var(--prio);display:inline-block}
+.run-top{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%}
+.run-top .run-ai{width:auto}
+.run-meta{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
+.run-meta em{font-style:normal}
+.run-meta .wait-urgent{color:#e03131;font-weight:700}
+.review-cta{width:100%;background:var(--yellow);border:1px solid var(--yellow);color:#171717;font-weight:700;border-radius:10px;padding:9px 13px}
+.review-cta:hover{background:#dbe600}
+.rework-tag{color:#d9480f;font-size:12px;font-weight:700}
+
+/* 形态区分（3）：待审核浮起、需返工橙虚线、待交接虚线空位、已通过紧凑降饱和 */
+.run-card.st-review{border:1px solid transparent;border-top:4px solid var(--st);box-shadow:0 10px 26px #0000001f;transform:translateY(-2px)}
+.run-card.st-review:hover{transform:translateY(-4px)}
+.run-card.st-rework{border:1.5px dashed #f04e12;background:#fff7f2}
+.run-card.st-prepared{border:1.5px dashed #c9c9c0;background:transparent}
+.run-card.st-accepted{opacity:.72;padding:11px 16px;gap:4px}
+.run-card.st-accepted strong{font-weight:400}
+.run-card.st-blocked{border:1.5px solid #c92a2a55}
+
+/* 看板（1）：列头色带 + 色点 + 彩色计数徽标 */
+.board-column{position:relative;overflow:hidden;padding-top:19px}
+.board-column::before{content:'';position:absolute;top:9px;left:13px;right:13px;height:4px;border-radius:4px;background:var(--st)}
+.board-column h3{display:flex;align-items:center;gap:7px}
+.board-column.board-rework{background:#e4e5df}
+.theme-dark .board-column.board-rework{background:var(--module-active)}
+
+/* 列表：状态分组，组头色带/色点/徽标，行式卡片 */
+.run-list{display:flex;flex-direction:column;gap:22px}
+.run-group{position:relative;padding-top:12px}
+.run-group::before{content:'';position:absolute;top:0;left:0;right:0;height:4px;border-radius:4px;background:var(--st)}
+.run-group h3,.run-group summary{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;margin-bottom:6px;cursor:pointer;list-style:none}
+.run-group summary::-webkit-details-marker{display:none}
+.run-card.run-row{flex-direction:row;align-items:center;flex-wrap:wrap;gap:8px 14px;margin:8px 0;padding:13px 16px}
+.run-card.run-row .run-top{width:auto;order:0}
+.run-card.run-row strong{order:1;flex:1;min-width:160px}
+.run-card.run-row .run-meta{order:2}
+.run-card.run-row small{order:3}
+.run-card.run-row .review-cta{order:4;width:auto;padding:7px 16px}
+.run-card.run-row .rework-tag{order:4}
+.run-card.run-row.st-accepted{padding:9px 16px}
+
+/* 混合：右侧全部任务行带状态点/优先级点（run-row 已覆盖），组标题收紧 */
+.run-all details{padding:10px 0}
+.run-all .run-card.run-row{background:#f7f8f2}
+.theme-dark .run-all .run-card.run-row{background:var(--module-hover)}
+
+/* 便当盒：状态色边框/角标，待审核格放大，紧急红点，已通过降饱和 */
+.run-bento{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;align-items:stretch}
+.run-card.run-cell{margin:0;border-top:4px solid var(--st);position:relative}
+.run-card.run-cell.st-review{grid-column:span 2;border:1px solid transparent;border-top:4px solid var(--st)}
+.run-card.run-cell.st-rework{border:1.5px dashed #f04e12;border-top:4px solid var(--st)}
+.run-card.run-cell.st-prepared{border:1.5px dashed #c9c9c0;border-top:4px solid var(--st)}
+@media(max-width:1100px){.run-bento{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:640px){.run-bento{grid-template-columns:1fr}.run-card.run-cell.st-review{grid-column:span 1}}
+
+/* 深色适配 */
+.theme-dark .run-card.st-review{border-color:transparent;border-top-color:var(--st);box-shadow:0 10px 26px #00000066}
+.theme-dark .run-card.run-cell.st-review{border-color:transparent;border-top-color:var(--st)}
+.theme-dark .run-card.st-rework{background:#33241d}
+.theme-dark .run-card.st-prepared{border-color:#4a4d55}
+.theme-dark .run-card.run-cell.st-prepared{border-color:#4a4d55;border-top-color:var(--st)}
+.theme-dark .rework-tag{color:#ffa94d}
+.theme-dark .run-meta .wait-urgent{color:#ff8787}
+
+/* reduced-motion：浮起位移取消（全局 .reduced 已杀 transition，这里再去静态位移） */
+.reduced .run-card.st-review{transform:none}
+@media(prefers-reduced-motion:reduce){.run-card.st-review{transform:none}}
+
+.board-column h3 .count-badge,.run-group h3 .count-badge,.run-group summary .count-badge{color:var(--st-ink)}
+.run-ai{white-space:nowrap}
+.run-card.run-row{background:#f7f8f2}
+.theme-dark .run-card.run-row{background:var(--module-hover)}
+.theme-dark .review-cta{background:var(--yellow);color:#171717;border-color:var(--yellow)}
+.theme-dark .review-cta:hover{background:#dbe600}
+.run-card.run-cell{flex-direction:column;align-items:flex-start}
+.run-top{min-width:0}.run-top .run-ai{overflow:hidden;text-overflow:ellipsis}.prio-dot{flex-shrink:0}

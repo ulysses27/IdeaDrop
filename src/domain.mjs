@@ -97,6 +97,31 @@ export function partitionProjects(projects){
 // 已完成按完成时间新→旧。空组也返回（由界面决定不显示），计数即 items.length。
 const PRIORITY_RANK={'紧急':0,'重要':1,'普通':2};
 export const priorityRank=p=>PRIORITY_RANK[p]??2;
+
+// ---- AI 看板状态语言（1+3+4 混合版，四视图共用） ----
+// 列/组顺序按「要不要你动手」排：待交接→已发送→待审核→需返工→已通过→阻塞。
+export const RUN_STATUS_ORDER=['prepared','sent','review','rework','accepted','blocked'];
+// 任务优先级：派活时从源内容继承并落到 run 上；旧数据无此字段时回看源内容，再兜底普通。
+export function runPriority(run,items){
+ if(run&&PRIORITY_RANK[run.priority]!==undefined)return run.priority;
+ const source=(items||[]).find(i=>i&&i.id===run?.sourceId);
+ return source&&PRIORITY_RANK[source.priority]!==undefined?source.priority:'普通';
+}
+// 列内/组内排序：紧急>重要>普通，同档等最久（created 早）的先处理；不改原数组。
+export function sortRuns(runs,items){
+ return [...(runs||[])].sort((a,b)=>
+  priorityRank(runPriority(a,items))-priorityRank(runPriority(b,items))
+  ||String(a.created||'').localeCompare(String(b.created||'')));
+}
+// 等待时长文案：紧急卡用「已等 X」催办口径，其余「等待 X」；已通过不显示等待。
+export function runWaitLabel(run,items,now=Date.now()){
+ if(!run||run.status==='accepted')return '';
+ const start=Date.parse(run.created||'');
+ if(!Number.isFinite(start))return '';
+ const mins=Math.max(0,Math.floor((now-start)/60000));
+ const span=mins<60?Math.max(1,mins)+' 分钟':mins<1440?Math.floor(mins/60)+' 小时':Math.floor(mins/1440)+' 天';
+ return (runPriority(run,items)==='紧急'?'已等 ':'等待 ')+span;
+}
 export function groupTodos(items,todayStr){
  const list=(Array.isArray(items)?items:[]).filter(i=>i&&i.kind==='todo'&&!i.deleted);
  const groups=[
@@ -222,7 +247,7 @@ export function dispatchTask(state, sourceId, members, instruction) {
   const targets=[...new Set(members)];
   if(!targets.length || targets.some(id=>!n.members.some(m=>m.id===id))) throw new Error('请选择已配置的 AI');
   const group=uid(), now=new Date().toISOString();
-  for(const memberId of targets) n.runs.push({id:uid(),group,sourceId,memberId,title:source.title,input:source.body||'',instruction:instruction||'请处理这份内容',attachments:source.path?[source.path]:[],status:'prepared',result:'',attempt:1,created:now});
+  for(const memberId of targets) n.runs.push({id:uid(),group,sourceId,memberId,title:source.title,input:source.body||'',instruction:instruction||'请处理这份内容',attachments:source.path?[source.path]:[],status:'prepared',result:'',attempt:1,priority:PRIORITY_RANK[source.priority]!==undefined?source.priority:'普通',created:now});
   n.events.push({id:uid(),type:'dispatch',title:`交给 AI：${source.title}`,date:now,sourceId});
   return n;
 }

@@ -1,0 +1,11 @@
+/* 审计第三批（性能大库）：分页「显示更多」与侧栏 overlay 阴影 */
+.show-more{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:44px;margin:10px 0 4px;padding:10px 16px;border:1px dashed var(--module-border,#d8dcd0);border-radius:12px;background:transparent;color:var(--module-muted,#6b7263);font-size:13px;cursor:pointer;transition:background var(--dur-fast) var(--ease-out),color var(--dur-fast) var(--ease-out),border-color var(--dur-fast) var(--ease-out)}
+.show-more:hover{background:var(--module-hover,#eef0e6);color:var(--module-ink,#2e3627);border-style:solid}
+.show-more:active{transform:scale(.995)}
+.show-more:focus-visible{outline:2px solid var(--module-ink,#2e3627);outline-offset:2px}
+.content-grid>.show-more{grid-column:1/-1}
+.board-column>.show-more,.memory-ledger>.show-more{margin-top:8px}
+.tl-hidden-day{margin:6px 0 2px;font-size:12px}
+/* #39：侧栏宽度动画以 overlay 覆盖主内容区，加轻阴影区分层级（主区不再逐帧重排） */
+.app .modular-sidebar{box-shadow:12px 0 32px -18px rgba(30,36,24,.35)}
+@media (prefers-reduced-motion:reduce){.show-more{transition:none}.show-more:active{transform:none}}

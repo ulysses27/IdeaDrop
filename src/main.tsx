@@ -1,6 +1,7 @@
 import React from 'react';
 import {createRoot} from 'react-dom/client';
 import './platform';
+import './motion.tokens'; // 审计第四批：词表变量注入（主窗/灵动岛/速记窗同源）
 
 // ?island=1 灵动岛小窗；?quick=1 全局速记小窗。两者都只加载各自 UI，不加载整个工作台。
 const params=new URLSearchParams(location.search);
@@ -24,8 +25,9 @@ if(params.has('island')){
   (async()=>{
     await import('./style.css');await import('./modular.css');await import('./visual.css');
     await import('./improvements.css');await import('./motion-feel.css');await import('./phase1.css');
-    await import('./phase2.css');await import('./polish8.css');await import('./polish9.css');await import('./polish10.css');await import('./polish11.css');await import('./nav-fix.css');
+    await import('./phase2.css');await import('./polish8.css');await import('./polish9.css');await import('./polish10.css');await import('./polish11.css');await import('./nav-fix.css');await import('./audit-batch2.css');await import('./audit-batch3.css');await import('./audit-batch4.css');
     const {default:App}=await import('./App');
-    createRoot(document.getElementById('root')!).render(<React.StrictMode><App/></React.StrictMode>);
+    const {default:ErrorBoundary}=await import('./components/ErrorBoundary');
+    createRoot(document.getElementById('root')!).render(<React.StrictMode><ErrorBoundary><App/></ErrorBoundary></React.StrictMode>);
   })();
 }

@@ -3,6 +3,7 @@ import {Timer,Bot,CheckCheck,Plus,ArrowUpRight,Power,Lightbulb,Palette,Check,Hom
 import {islandSummary,parseQuickCapture,formatCountdown,ISLAND_THEMES,normalizeIslandTheme,islandCollapsible,islandSize} from '../island.mjs';
 import {uid,today} from '../domain.mjs';
 import './island.css';
+import {DUR,easeCss} from '../motion.tokens';
 
 declare global {interface Window {desktop:any}}
 type Summary=ReturnType<typeof islandSummary>;
@@ -63,7 +64,7 @@ export default function Island(){
     el.style.willChange='transform';
     const anim=el.animate(
       [{transform:`scale(${sx},${sy})`},{transform:'scale(1,1)'}],
-      {duration:340,easing:'cubic-bezier(.32,.72,.24,1)'});
+      {duration:DUR.base*1000,easing:easeCss('out')});
     morphAnim.current=anim;
     anim.onfinish=anim.oncancel=()=>{el.style.willChange='';};
   },[theme,open]);

@@ -22,7 +22,7 @@ test('日历最终版: 黑色极简+橄榄黄绿小字，无玻璃无蓝',()=>{
 test('日历最终版: 液态展开+交错入场+切月滑动+reduced',()=>{
  const css=read('src/polish10.css'),comp=read('src/components/GlassCalendar.tsx');
  assert.match(css,/@keyframes gdp-liquid-in/);
- assert.match(css,/\.gdp-pop\{[^}]*animation:gdp-liquid-in \.46s cubic-bezier\(\.34,1\.32,\.4,1\)/);
+ assert.match(css,/\.gdp-pop\{[^}]*animation:gdp-liquid-in var\(--dur-slow\) var\(--ease-spring\)/);
  assert.match(css,/animation-delay:calc\(var\(--i\)\*11ms\)/);
  assert.match(css,/@keyframes gc-slide-next/);assert.match(css,/@keyframes gc-slide-prev/);
  assert.match(css,/@media\(prefers-reduced-motion:reduce\)/);

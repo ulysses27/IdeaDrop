@@ -54,7 +54,7 @@ test('阶段2想法与笔记: 筛选计数、图标区分、摘录与标签',()=
  assert.equal(itemExcerpt(''),'' );
  assert.deepEqual(parseTags('AI， 复盘 AI、灵感;复盘'),['AI','复盘','灵感']);
  const app=read('src/App.tsx');
- assert.match(app,/aria-label="想法与笔记筛选"/);
+ assert.match(app,/ariaLabel="想法与笔记筛选"/);
  assert.match(app,/NotebookText/);                    // 笔记图标与想法 Lightbulb 区分
  assert.match(app,/className="item-excerpt"/);
  assert.match(app,/className="item-tags"/);
@@ -92,7 +92,7 @@ test('阶段2素材收件箱: 待整理判定/筛选/类型/大小',()=>{
 
 test('阶段2素材接线: 缩略图/批量归类/断链卡片直达/导入补存文件信息',()=>{
  const app=read('src/App.tsx'),main=read('electron/main.cjs'),preload=read('electron/preload.cjs');
- assert.match(app,/aria-label="素材筛选"/);
+ assert.match(app,/ariaLabel="素材筛选"/);
  assert.match(app,/待整理/);assert.match(app,/已归类/);
  assert.match(app,/批量归类/);assert.match(app,/bulkAssignFiles/);
  assert.match(app,/重新关联原文件/);                    // 卡片上直达，不藏详情
@@ -110,7 +110,7 @@ test('阶段2设置子导航: AI 接入靠前、滚动定位、AI 团队页直�
   ['appearance','ai','data','sync','mcp','notify','update','shortcuts']);
  assert.equal(SETTINGS_SECTIONS[1].label,'AI 成员与接入'); // 仅次于外观，靠前
  const app=read('src/App.tsx'),panel=read('src/phase2/Phase2Panel.tsx'),css=read('src/nav-fix.css');
- assert.match(app,/aria-label="设置子导航"/);
+ assert.match(app,/ariaLabel="设置子导航"/);
  assert.match(app,/goSettings\('ai'\)/);                  // AI 团队页一键直达
  assert.match(app,/AI 成员与接入设置/);
  assert.match(app,/scrollIntoView/);

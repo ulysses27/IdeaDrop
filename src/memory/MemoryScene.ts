@@ -32,6 +32,8 @@ export class MemoryScene{
  private nebulaMist=new THREE.Group();
  private previewVersion=0;
  private geometry=new THREE.SphereGeometry(.3,16,12);
+ private geometryLow=new THREE.SphereGeometry(.3,10,8); // 大库降级：节点多时低多边形
+ private basePixelRatio=1;private lastRenderAt=0;
  private achievementGeometry=new THREE.OctahedronGeometry(.42);
  private dummy=new THREE.Object3D();
  private ray=new THREE.Raycaster();
@@ -48,6 +50,7 @@ export class MemoryScene{
  private start=0;
  private lastTime=0;
  private dirty=true;
+ private positionsDirty=true; // 审计第三批：位置安定后不再每帧全量更新实例矩阵
  private fitPending=true;
  private returnPosition:THREE.Vector3|null=null;
  private observer:ResizeObserver;
@@ -57,10 +60,10 @@ export class MemoryScene{
  private hoverQueued=false;
  private slowFrames=0;
  private onSelect:(id:string|null)=>void;
- constructor(private host:HTMLDivElement,onSelect:(id:string|null)=>void,private onInteract:()=>void=()=>{},private onHover:(title:string|null,x:number,y:number)=>void=()=>{}){
+ constructor(private host:HTMLDivElement,onSelect:(id:string|null)=>void,private onInteract:()=>void=()=>{},private onHover:(title:string|null,x:number,y:number)=>void=()=>{},private onBgState:(state:'loaded'|'failed')=>void=()=>{}){
   this.onSelect=onSelect;this.camera.position.set(0,5,24);this.scene.fog=new THREE.FogExp2('#17181b',.012);
   this.renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,powerPreference:'low-power'});
-  const coarse=matchMedia('(pointer:coarse)').matches;this.renderer.setPixelRatio(Math.min(devicePixelRatio,coarse?1.25:1.75));this.renderer.setClearColor('#17181b',0);
+  const coarse=matchMedia('(pointer:coarse)').matches;this.basePixelRatio=Math.min(devicePixelRatio,coarse?1.25:1.75);this.renderer.setPixelRatio(this.basePixelRatio);this.renderer.setClearColor('#17181b',0);
   this.renderer.domElement.setAttribute('role','img');this.renderer.domElement.setAttribute('aria-label','记忆空间，可通过下方列表选择同一份内容');
   host.appendChild(this.renderer.domElement);this.labelHost.className='memory-projection-labels';this.labelHost.setAttribute('aria-hidden','true');host.appendChild(this.labelHost);
   this.controls=new OrbitControls(this.camera,this.renderer.domElement);this.controls.enableDamping=true;this.controls.dampingFactor=.085;this.controls.minDistance=6;this.controls.maxDistance=110;this.controls.enablePan=!matchMedia('(pointer:coarse)').matches;this.controls.rotateSpeed=.75;this.controls.zoomSpeed=.85;
@@ -99,7 +102,7 @@ export class MemoryScene{
     const strip=Math.floor(img.width*.09);for(let i=0;i<strip;i++){const a=1-i/strip;cx.globalAlpha=a*.85;cx.drawImage(img,img.width-strip+i,0,1,img.height,i,0,1,img.height);cx.globalAlpha=a*.85;cx.drawImage(img,strip-i,0,1,img.height,img.width-1-i,0,1,img.height);}cx.globalAlpha=1;
     const feathered=new THREE.CanvasTexture(cv);feathered.colorSpace=THREE.SRGBColorSpace;feathered.anisotropy=Math.min(8,this.renderer.capabilities.getMaxAnisotropy());texture.dispose();(this.universeBg!.material as THREE.MeshBasicMaterial).map=feathered;}
    catch{/* 羽化失败用原图 */}
-   if(!(this.universeBg!.material as THREE.MeshBasicMaterial).map)(this.universeBg!.material as THREE.MeshBasicMaterial).map=texture;texture.anisotropy=Math.min(8,this.renderer.capabilities.getMaxAnisotropy());texture.minFilter=THREE.LinearMipmapLinearFilter;texture.magFilter=THREE.LinearFilter;texture.generateMipmaps=true;(this.universeBg!.material as THREE.MeshBasicMaterial).color.set(this.bgTint);this.updateUniverseBg();},undefined,()=>{/* 回退纯色星尘 */});
+   if(!(this.universeBg!.material as THREE.MeshBasicMaterial).map)(this.universeBg!.material as THREE.MeshBasicMaterial).map=texture;texture.anisotropy=Math.min(8,this.renderer.capabilities.getMaxAnisotropy());texture.minFilter=THREE.LinearMipmapLinearFilter;texture.magFilter=THREE.LinearFilter;texture.generateMipmaps=true;(this.universeBg!.material as THREE.MeshBasicMaterial).color.set(this.bgTint);this.updateUniverseBg();this.onBgState('loaded');},undefined,()=>{/* 回退纯色星尘，并告知界面改文案 */this.onBgState('failed');});
   this.renderer.domElement.addEventListener('pointerdown',this.pointerDown);this.renderer.domElement.addEventListener('click',this.click);this.renderer.domElement.addEventListener('pointermove',this.pointerMove);this.renderer.domElement.addEventListener('pointerleave',this.pointerLeave);
   this.renderer.domElement.addEventListener('webglcontextlost',this.contextLost);
   this.observer=new ResizeObserver(()=>this.resize());this.observer.observe(host);
@@ -120,7 +123,7 @@ export class MemoryScene{
  private pointerMove=(e:PointerEvent)=>{
   if(this.hoverQueued)return;this.hoverQueued=true;
   requestAnimationFrame(()=>{this.hoverQueued=false;if(this.disposed)return;const hit=this.hit(e);const id=hit?.node.id||null;
-   if(id!==this.hovered){this.hovered=id;this.invalidate();}
+   if(id!==this.hovered){this.hovered=id;this.positionsDirty=true;this.invalidate();}
    this.renderer.domElement.style.cursor=hit?'pointer':'grab';
    const rect=this.host.getBoundingClientRect();
    this.onHover(hit?hit.node.title:null,Math.min(Math.max(e.clientX-rect.left+14,8),rect.width-170),Math.max(e.clientY-rect.top-34,8));
@@ -128,11 +131,14 @@ export class MemoryScene{
  };
  private pointerLeave=()=>{this.renderer.domElement.style.cursor='grab';this.hovered=null;this.onHover(null,0,0);this.invalidate();};
  setGraph(graph:Graph){
+  // 审计第三批上限降级：节点 >1200 时低多边形 + 像素比 1，三视图与交互不变，只降渲染成本。
+  const large=graph.nodes.length>1200;
+  this.renderer.setPixelRatio(large?1:this.basePixelRatio);this.resize();
   const previous=this.visuals;this.graph=graph;this.visuals=new Map();
   for(const object of [...this.bodies.children]){this.bodies.remove(object);const mesh=object as THREE.InstancedMesh;mesh.dispose();(mesh.material as THREE.Material).dispose();}
   for(const achievement of [false,true]){
    const nodes=graph.nodes.filter(n=>(n.type==='achievement')===achievement);if(!nodes.length)continue;
-   const mesh=new THREE.InstancedMesh(achievement?this.achievementGeometry:this.geometry,new THREE.MeshBasicMaterial(),nodes.length);mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);mesh.frustumCulled=false;this.bodies.add(mesh);
+   const mesh=new THREE.InstancedMesh(achievement?this.achievementGeometry:(large?this.geometryLow:this.geometry),new THREE.MeshBasicMaterial(),nodes.length);mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);mesh.frustumCulled=false;this.bodies.add(mesh);
    nodes.forEach((node,index)=>{const position=previous.get(node.id)?.position.clone()||new THREE.Vector3();this.visuals.set(node.id,{node,position,from:position.clone(),target:position.clone(),mesh,index});mesh.setColorAt(index,new THREE.Color(colors[node.kind]||colors.idea));});
   }
   const positions=new Float32Array(graph.nodes.length*3),glowColors=new Float32Array(graph.nodes.length*3);
@@ -144,6 +150,7 @@ export class MemoryScene{
   this.setMode(this.mode);this.invalidate();
  }
  setMode(mode:string){
+  this.positionsDirty=true;
   this.mode=['tree','sphere','universe'].includes(mode)?mode:'universe';const positions=layoutMemory(this.graph,this.mode);
   for(const [id,v]of this.visuals){v.from.copy(v.position);const p=positions.get(id);v.target.set(p?.x||0,p?.y||0,p?.z||0);}
   this.start=performance.now();this.renderer.domElement.dataset.mode=this.mode;
@@ -175,7 +182,7 @@ export class MemoryScene{
    for(const g of this.graph.groups){const members=g.memberIds.map(id=>this.visuals.get(id)).filter(Boolean) as Visual[];const p=members.reduce((v,m)=>v.add(m.target),new THREE.Vector3()).divideScalar(members.length||1);this.addLabel(g.label,p.multiplyScalar(1.18));}
   }
  }
- select(id:string|null){this.selected=id;this.invalidate();}
+ select(id:string|null){this.selected=id;this.positionsDirty=true;this.invalidate();}
  setPreview(id:string|null,url?:string){
   const version=++this.previewVersion;
   if(this.photo){this.scene.remove(this.photo);const material=this.photo.material as THREE.SpriteMaterial;material.map?.dispose();material.dispose();this.photo=null;}
@@ -204,14 +211,22 @@ export class MemoryScene{
   const rawDt=this.lastTime?(now-this.lastTime)/1000:1/60,dt=Math.min(.05,rawDt);this.lastTime=now;
   if(rawDt>.04&&this.renderer.getPixelRatio()>1){if(++this.slowFrames>45){this.slowFrames=0;this.renderer.setPixelRatio(Math.max(1,this.renderer.getPixelRatio()-.25));this.resize();}}else this.slowFrames=Math.max(0,this.slowFrames-1);
   const progress=this.reduced?1:Math.min(1,(now-this.start)/850),eased=progress<.5?4*progress**3:1-(-2*progress+2)**3/2;
-  const glowPositions=this.glow.geometry.getAttribute('position') as THREE.BufferAttribute;
-  let index=0;for(const v of this.visuals.values()){
-   v.position.lerpVectors(v.from,v.target,eased);this.dummy.position.copy(v.position);this.dummy.scale.setScalar(v.node.id===this.selected?1.6:v.node.id===this.hovered?1.35:1);this.dummy.updateMatrix();v.mesh.setMatrixAt(v.index,this.dummy.matrix);v.mesh.instanceMatrix.needsUpdate=true;
-   glowPositions.setXYZ(index++,v.position.x,v.position.y,v.position.z);
+  // 安定后只剩星尘闪烁：限到约 15fps，不持续占满主线程/GPU；交互（dirty）立即渲染。
+  const idleTwinkle=progress>=1&&!this.positionsDirty&&!this.returnPosition&&!this.rotating&&!this.dirty;
+  if(idleTwinkle&&now-this.lastRenderAt<66){this.wake();return;}
+  this.lastRenderAt=now;
+  // 位置过渡中或选中/悬停变化时才全量更新实例矩阵与连线；安定后每帧只渲染（星尘闪烁不占主线程）。
+  if(progress<1||this.positionsDirty){
+   const glowPositions=this.glow.geometry.getAttribute('position') as THREE.BufferAttribute;
+   let index=0;for(const v of this.visuals.values()){
+    v.position.lerpVectors(v.from,v.target,eased);this.dummy.position.copy(v.position);this.dummy.scale.setScalar(v.node.id===this.selected?1.6:v.node.id===this.hovered?1.35:1);this.dummy.updateMatrix();v.mesh.setMatrixAt(v.index,this.dummy.matrix);v.mesh.instanceMatrix.needsUpdate=true;
+    glowPositions.setXYZ(index++,v.position.x,v.position.y,v.position.z);
+   }
+   glowPositions.needsUpdate=true;
+   const edges:number[]=[];for(const link of this.graph.links){const a=this.visuals.get(link.source),b=this.visuals.get(link.target);if(a&&b)edges.push(...a.position.toArray(),...b.position.toArray());}
+   const old=this.lines.geometry.getAttribute('position');if(!old||old.count*3!==edges.length){this.lines.geometry.dispose();this.lines.geometry=new THREE.BufferGeometry();this.lines.geometry.setAttribute('position',new THREE.Float32BufferAttribute(edges,3));}else{(old.array as Float32Array).set(edges);old.needsUpdate=true;}this.lines.frustumCulled=false;
+   if(progress>=1)this.positionsDirty=false;
   }
-  glowPositions.needsUpdate=true;
-  const edges:number[]=[];for(const link of this.graph.links){const a=this.visuals.get(link.source),b=this.visuals.get(link.target);if(a&&b)edges.push(...a.position.toArray(),...b.position.toArray());}
-  const old=this.lines.geometry.getAttribute('position');if(!old||old.count*3!==edges.length){this.lines.geometry.dispose();this.lines.geometry=new THREE.BufferGeometry();this.lines.geometry.setAttribute('position',new THREE.Float32BufferAttribute(edges,3));}else{(old.array as Float32Array).set(edges);old.needsUpdate=true;}this.lines.frustumCulled=false;
   const selected=this.selected?this.visuals.get(this.selected):null;this.selection.visible=!!selected;if(selected)this.selection.position.copy(selected.position);
   if(this.photo){const v=this.visuals.get(this.photo.userData.id);this.photo.visible=!!v&&v.node.id===this.selected;if(v)this.photo.position.copy(v.position).add(new THREE.Vector3(0,1.5,0));}
   if(this.returnPosition){this.camera.position.lerp(this.returnPosition,this.reduced?1:1-Math.exp(-dt*6));this.controls.target.lerp(new THREE.Vector3(),this.reduced?1:1-Math.exp(-dt*6));if(this.camera.position.distanceTo(this.returnPosition)<.01)this.returnPosition=null;}

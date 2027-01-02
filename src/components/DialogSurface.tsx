@@ -21,7 +21,7 @@ export default function DialogSurface({children,className='modal',onDismiss,redu
   if(!morph||!source?.element)return;const el=source.element,stored=hiddenTriggers.get(el)||{count:0,visibility:el.style.visibility};stored.count++;hiddenTriggers.set(el,stored);el.style.visibility='hidden';el.setAttribute('data-morph-hidden','true');
   return()=>{stored.count--;if(!stored.count){el.style.visibility=stored.visibility;el.removeAttribute('data-morph-hidden');hiddenTriggers.delete(el);}};
  },[morph,source]);
- useEffect(()=>{if(!morph)return;const id=setTimeout(()=>setPhase('open'),520);return()=>clearTimeout(id);},[morph]);
+ useEffect(()=>{if(!morph)return;const id=setTimeout(()=>setPhase('open'),t.dur.xl*1000);return()=>clearTimeout(id);},[morph]);
  useEffect(()=>{
   if(preview)return;
   const previous=source?.element||document.activeElement as HTMLElement|null,el=ref.current;
@@ -38,15 +38,15 @@ export default function DialogSurface({children,className='modal',onDismiss,redu
  const transition={duration:reduce?0:t.timing.dialog,ease:t.ease.inOut};
  const returnRect=source?.element.isConnected?(()=>{const r=source.element.getBoundingClientRect();return {left:r.left,top:r.top,width:r.width,height:r.height};})():source?.rect;
  if(m07)return <M07Surface parameters={m07} panelRef={ref} className={className} onDismiss={onDismiss} reduced={reduce} preview={preview} rate={rate}>{children}</M07Surface>;
- return <motion.div className={'overlay '+(morph?'morph-overlay':'')} aria-hidden={!present&&!morph} style={{pointerEvents:present?'auto':'none'}} initial={morph?false:{opacity:0}} animate={{opacity:1}} exit={morph?{}:{opacity:0,transition:{duration:reduce?0:.2,ease:t.ease.inOut}}} transition={transition} onClick={onDismiss}>
+ return <motion.div className={'overlay '+(morph?'morph-overlay':'')} aria-hidden={!present&&!morph} style={{pointerEvents:present?'auto':'none'}} initial={morph?false:{opacity:0}} animate={{opacity:1}} exit={morph?{}:{opacity:0,transition:{duration:reduce?0:t.dur.fast,ease:t.ease.inOut}}} transition={transition} onClick={onDismiss}>
   {morph&&<>
    <motion.div className="dialog-scrim" aria-hidden="true" initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}} transition={transition}/>
    <motion.div className="morph-surface" aria-hidden="true" initial={{...source!.rect,borderRadius:source!.radius,backgroundColor:panelColor}} animate={target?{...target,borderRadius:24,backgroundColor:panelColor}:source!.rect} exit={{...returnRect,borderRadius:source!.radius,backgroundColor:panelColor,boxShadow:'0 0 0 #0000'}} transition={{duration:t.timing.morph,ease:t.ease.inOut}} onAnimationComplete={()=>{if(present&&target)setPhase('open');}}>
-    <motion.span className="morph-trigger-copy" initial={{opacity:1}} animate={{opacity:0}} exit={{opacity:1}} transition={{duration:.13,delay:present?0:.34}}>{source!.label}</motion.span>
+    <motion.span className="morph-trigger-copy" initial={{opacity:1}} animate={{opacity:0}} exit={{opacity:1}} transition={{duration:t.dur.instant,delay:present?0:t.dur.base}}>{source!.label}</motion.span>
    </motion.div>
   </>}
-  <motion.section ref={ref} role="dialog" aria-modal="true" data-morph-phase={morph?(present?phase:'closing'):'open'} className={className+(morph?' has-morph':'')} initial={morph?false:{opacity:0,y:18,scale:.985}} animate={{opacity:1,y:0,scale:1}} exit={morph?{}:{opacity:0,y:9,scale:.992,transition:{duration:reduce?0:.22,ease:t.ease.inOut}}} transition={transition} onClick={e=>e.stopPropagation()}>
-   {morph?<motion.div className="morph-content" initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} exit={{opacity:0,y:5}} transition={{duration:present ? .28 : .14,ease:t.ease.inOut}}>{children}</motion.div>:children}
+  <motion.section ref={ref} role="dialog" aria-modal="true" data-morph-phase={morph?(present?phase:'closing'):'open'} className={className+(morph?' has-morph':'')} initial={morph?false:{opacity:0,y:18,scale:.985}} animate={{opacity:1,y:0,scale:1}} exit={morph?{}:{opacity:0,y:9,scale:.992,transition:{duration:reduce?0:t.dur.fast,ease:t.ease.inOut}}} transition={transition} onClick={e=>e.stopPropagation()}>
+   {morph?<motion.div className="morph-content" initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} exit={{opacity:0,y:5}} transition={{duration:present ? t.dur.base : t.dur.fast,ease:t.ease.inOut}}>{children}</motion.div>:children}
   </motion.section>
  </motion.div>;
 }

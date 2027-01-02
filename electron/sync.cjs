@@ -33,7 +33,7 @@ function folderBackend(dir){
       try{
         const target=safeJoin(rel);
         const stat=await fs.stat(target);
-        if(stat.size>64*1024*1024)throw new Error('同步文件过大（上限 64MB），已拒绝读取');
+        if(stat.size>128*1024*1024)throw new Error('同步文件过大（上限 128MB），已拒绝读取');
         return await fs.readFile(target,'utf8');
       }catch(e){if(e.code==='ENOENT')return null;throw e;}
     },
@@ -81,7 +81,7 @@ function webdavBackend(baseUrl,username,password,fetchImpl=fetch){
       if(res.status===401||res.status===403)throw new Error('WebDAV 鉴权失败（'+res.status+'）：请检查账号与密码/应用专用密码');
       if(!res.ok)throw new Error('WebDAV 读取失败（'+res.status+'）');
       const text=await res.text();
-      if(text.length>64*1024*1024)throw new Error('WebDAV 同步文件过大（上限 64MB），已拒绝读取');
+      if(text.length>128*1024*1024)throw new Error('WebDAV 同步文件过大（上限 128MB），已拒绝读取');
       return text;
     },
     async write(rel,content){

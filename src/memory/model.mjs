@@ -26,8 +26,16 @@ export function layoutMemory(graph,mode){
  const points=new Map(),nodes=graph.nodes;if(!nodes.length)return points;
  if(nodes.length===1){points.set(nodes[0].id,{x:0,y:0,z:0});return points;}
  const months=[...new Set(nodes.map(n=>n.localDate?.slice(0,7)||'未标注日期'))].sort();
+ // 审计第三批：预分组建索引，布局 O(N)（旧实现 universe 每节点全量 filter+findIndex，5000 节点主线程阻塞 ~0.8-1.8s）。
+ const monthIndex=new Map(months.map((m,i)=>[m,i])),monthRank=new Map(),monthCount=new Map(),byGroup=new Map();
+ for(const n of nodes){
+  const month=n.localDate?.slice(0,7)||'未标注日期';
+  monthRank.set(n.id,monthCount.get(month)||0);monthCount.set(month,(monthCount.get(month)||0)+1);
+  if(!byGroup.has(n.groupId))byGroup.set(n.groupId,[]);
+  byGroup.get(n.groupId).push(n);
+ }
  for(let gi=0;gi<graph.groups.length;gi++){
-  const group=graph.groups[gi],members=nodes.filter(n=>n.groupId===group.id),gcount=graph.groups.length;
+  const group=graph.groups[gi],members=byGroup.get(group.id)||[],gcount=graph.groups.length;
   members.forEach((n,i)=>{
    let x,y,z;
    if(mode==='tree'){
@@ -47,8 +55,7 @@ export function layoutMemory(graph,mode){
     z=(nrm.z*Math.cos(phi)*r)+(tz*Math.cos(theta)+bz*Math.sin(theta))*off;
    }else{
     // 时间宇宙=月份星系：每个月一团螺旋星系沿时间轴纵深排布，组别不参与定位（只看时间）。
-    const month=n.localDate?.slice(0,7)||'未标注日期',mi=months.indexOf(month);
-    const siblings=nodes.filter(m=>(m.localDate?.slice(0,7)||'未标注日期')===month),index=siblings.findIndex(m=>m.id===n.id);
+    const month=n.localDate?.slice(0,7)||'未标注日期',mi=monthIndex.get(month)??0,index=monthRank.get(n.id)||0;
     const spiral=index*2.399963,spread=Math.sqrt(index)*.62,tilt=mi*.7;
     x=Math.cos(spiral)*spread;
     y=Math.sin(spiral)*spread*.42;

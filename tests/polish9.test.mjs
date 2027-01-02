@@ -24,7 +24,7 @@ test('反馈4点: 设置页删小注释按钮分级',()=>{
 test('反馈4点: 搜索伸展放大镜反馈',()=>{
  const app=read('src/App.tsx'),css=read('src/polish9.css');
  assert.match(app,/className="search-icon"><Search/);
- assert.match(css,/\.search input\{width:150px;transition:width \.48s cubic-bezier\(\.34,1\.25,\.4,1\)\}/);
+ assert.match(css,/\.search input\{width:150px;transition:width var\(--dur-slow\) var\(--ease-spring\)\}/);
  assert.match(css,/\.search:focus-within input\{width:252px\}/);
  assert.match(css,/\.search:focus-within \.search-icon\{color:var\(--cal-blue\);transform:scale\(1\.18\) rotate\(-10deg\)\}/);
 });

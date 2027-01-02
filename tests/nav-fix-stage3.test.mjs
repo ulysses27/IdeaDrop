@@ -17,7 +17,7 @@ test('阶段3合并路由兼容: workspace→AI团队原生应用页签',()=>{
  assert.match(app,/addEventListener\('hashchange'/);
  assert.match(app,/前往原生应用/);                            // Ctrl+K 入口
  assert.match(app,/aiTab==='native'&&nativeApps\(\)/);
- assert.match(app,/role="tablist" aria-label="AI 团队页签"/);
+ assert.match(app,/role="tablist" ariaLabel="AI 团队页签"/);
 });
 
 test('阶段3左栏无独立工作区项，空间名统一个人空间/AI空间',()=>{

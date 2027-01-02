@@ -1,7 +1,8 @@
 import {Archive,Lock,BookOpen,Bot,CalendarCheck,CalendarDays,CheckCheck,Crown,Flag,Flame,Folder,HelpCircle,Lightbulb,ListChecks,Moon,Orbit,Paperclip,Pin,Send,Sparkles,Sunrise,Tag,Timer,Trophy,Users,Zap} from 'lucide-react';
-import {uid,localDate} from './domain.mjs';
+import {uid,localDate,subtaskProgress} from './domain.mjs';
 import {useEffect} from 'react';
 import {AnimatePresence,motion} from 'framer-motion';
+import {motionTokens as mt} from './motion.tokens';
 import {AnimatedNumber,useFeelReduced} from './components/motionFeel';
 
 export type Rarity='common'|'rare'|'epic'|'legendary';
@@ -48,7 +49,7 @@ export function achievementMetrics(s:any):Metrics{
   for(const i of items)if(i.projectId)projectItems.set(i.projectId,(projectItems.get(i.projectId)||0)+1);
   return{
     todosDone:done.length,clearDay,streak,
-    ideas:ideas.length,tagged:ideas.filter(i=>(i.tags||'').trim()).length,
+    ideas:ideas.length,tagged:ideas.filter(i=>String(i.tags||'').trim()).length,
     focusSeconds:focus.reduce((a,f)=>a+(f.seconds||0),0),
     focusMax:focus.reduce((a,f)=>Math.max(a,f.seconds||0),0),
     memory:items.filter(i=>i.memory).length,
@@ -64,12 +65,12 @@ export function achievementMetrics(s:any):Metrics{
     paletteOpens:s.settings?.paletteOpens||0,
     scheduled:todos.filter(t=>t.date).length,
     files:items.filter(i=>i.kind==='file').length,
-    subtasksDone:items.reduce((a,i)=>a+Object.values(i.subDone||{}).filter(Boolean).length,0),
+    subtasksDone:items.reduce((a,i)=>a+(subtaskProgress(i)?.done||0),0), // 与卡片/详情同一行解析（#16），删行后旧勾选不计数
     urgentDone:done.filter(t=>t.priority==='紧急').length,
     focusDays:new Set(focus.map(f=>dayOf(f.date)).filter(Boolean)).size,
     dispatchTotal:runs.length,
     earlyBird:items.some(i=>i.created&&new Date(i.created).getHours()===5)?1:0,
-    longNotes:ideas.filter(i=>(i.body||'').trim().length>=800).length,
+    longNotes:ideas.filter(i=>String(i.body||'').trim().length>=800).length,
     projectItemsMax:Math.max(0,...projectItems.values()),
     memoryDated:items.filter(i=>i.memory&&i.memoryDate).length,
     reviews:(s.reviews||[]).length,
@@ -172,12 +173,12 @@ export function AchievementWall({state,onToggleFeatured,onJump}:{state:any;onTog
   const feelReduced=useFeelReduced(!!state.settings?.reduced);
   const unlocked=new Map<string,Row>((state.achievements||[]).map((a:Row)=>[a.key,a]));
   const total=ACHIEVEMENTS.length,done=ACHIEVEMENTS.filter(a=>unlocked.has(a.key)).length;
-  const recent=[...unlocked.values()].sort((a,b)=>b.date.localeCompare(a.date))[0];
+  const recent=[...unlocked.values()].sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')))[0];
   const recentDef=recent?achievementByKey(recent.key):undefined;
-  const pinned:string[]=state.settings.featuredAchievements||[];
+  const pinned:string[]=(Array.isArray(state.settings?.featuredAchievements)?state.settings.featuredAchievements:[]).filter((k:string)=>unlocked.has(k));
   const rarityRank:Record<Rarity,number>={legendary:0,epic:1,rare:2,common:3};
   const featured=(pinned.length?pinned.map(achievementByKey).filter(Boolean) as AchievementDef[]
-    :ACHIEVEMENTS.filter(a=>unlocked.has(a.key)).sort((a,b)=>rarityRank[a.rarity]-rarityRank[b.rarity]||unlocked.get(b.key)!.date.localeCompare(unlocked.get(a.key)!.date))
+    :ACHIEVEMENTS.filter(a=>unlocked.has(a.key)).sort((a,b)=>rarityRank[a.rarity]-rarityRank[b.rarity]||String(unlocked.get(b.key)?.date||'').localeCompare(String(unlocked.get(a.key)?.date||'')))
   ).slice(0,4);
   const dateLabel=(s:string)=>new Date(s).toLocaleString('zh-CN',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
   const groups=[...new Set(ACHIEVEMENTS.map(a=>a.group))];
@@ -187,12 +188,12 @@ export function AchievementWall({state,onToggleFeatured,onJump}:{state:any;onTog
       <div className="achievement-summary">
         <h2>每一小步，都有回响。</h2>
         <p>已解锁 <strong><AnimatedNumber value={done}/> / {total}</strong> · 完成率 <AnimatedNumber value={total?Math.round(done/total*100):0} suffix="%"/>{recentDef&&<> · 最近解锁「{recentDef.title}」{dateLabel(recent.date)}</>}</p>
-        <div className="achievement-total-bar" role="progressbar" aria-valuenow={done} aria-valuemax={total} aria-label="成就完成率"><motion.span initial={{width:0}} whileInView={{width:(total?done/total*100:0)+'%'}} viewport={{once:true}} transition={{duration:feelReduced?0:.7,ease:[.22,1,.36,1]}}/></div>
+        <div className="achievement-total-bar" role="progressbar" aria-valuenow={done} aria-valuemax={total} aria-label="成就完成率"><motion.span initial={{scaleX:0}} whileInView={{scaleX:total?done/total:0}} viewport={{once:true}} transition={{duration:feelReduced?0:mt.dur.slow,ease:mt.ease.out}}/></div>
       </div>
     </section>
     {featured.length>0&&<section className="panel wide achievement-featured">
       <div className="card-heading"><h2>精选成就</h2><span className="pill">{pinned.length?'已置顶 · 点卡片取消':'自动按稀有度 · 点已解锁卡片置顶'}</span></div>
-      <div className="achievement-featured-row">{featured.map(def=>{const Icon=def.icon;return <div key={def.key} className={'achievement-featured-item rarity-'+def.rarity}><span className="achievement-badge"><Icon size={26}/></span><div><strong>{def.title}</strong><small>{rarityNames[def.rarity]} · {dateLabel(unlocked.get(def.key)!.date)}</small></div></div>;})}</div>
+      <div className="achievement-featured-row">{featured.map(def=>{const Icon=def.icon;return <div key={def.key} className={'achievement-featured-item rarity-'+def.rarity}><span className="achievement-badge"><Icon size={26}/></span><div><strong>{def.title}</strong><small>{rarityNames[def.rarity]}{unlocked.get(def.key)?.date?' · '+dateLabel(unlocked.get(def.key)!.date):''}</small></div></div>;})}</div>
     </section>}
     {groups.map(group=><section className="panel wide achievement-group" key={group}>
       <div className="card-heading"><h2>{group}</h2><span className="count"><AnimatedNumber value={ACHIEVEMENTS.filter(a=>a.group===group&&unlocked.has(a.key)).length}/> / {ACHIEVEMENTS.filter(a=>a.group===group).length}</span></div>
@@ -214,7 +215,7 @@ export function AchievementWall({state,onToggleFeatured,onJump}:{state:any;onTog
               <p>{secret?'隐藏成就，解锁后揭晓':def.desc}</p>
               {got?<><small className="achievement-date">已解锁 · {dateLabel(got.date)}</small>{onJump&&groupPage[def.group]&&<button type="button" className="achievement-jump" onClick={e=>{e.stopPropagation();onJump(groupPage[def.group]);}}>去{def.group}看看 →</button>}</>
                 :secret?<small>尚未解锁</small>
-                :<><div className="achievement-progress" role="progressbar" aria-valuenow={Math.min(value,def.target)} aria-valuemax={def.target} aria-label={def.title+'进度'}><motion.span initial={{width:0}} whileInView={{width:Math.min(100,value/def.target*100)+'%'}} viewport={{once:true}} transition={{duration:feelReduced?0:.6,ease:[.22,1,.36,1]}}/></div><small>{progressLabel(def,value)}</small></>}
+                :<><div className="achievement-progress" role="progressbar" aria-valuenow={Math.min(value,def.target)} aria-valuemax={def.target} aria-label={def.title+'进度'}><motion.span initial={{scaleX:0}} whileInView={{scaleX:Math.min(1,value/def.target)}} viewport={{once:true}} transition={{duration:feelReduced?0:mt.dur.slow,ease:mt.ease.out}}/></div><small>{progressLabel(def,value)}</small></>}
             </div>
           </article>;
         })}
@@ -245,8 +246,8 @@ export function AchievementToasts({queue,onDone,reduced}:{queue:AchievementDef[]
       animate={{opacity:1,x:0,scale:1}}
       exit={feelReduced?{opacity:0}:{opacity:0,x:44,scale:.98}}
       transition={feelReduced?{duration:0}:def.rarity==='legendary'
-        ?{type:'spring',stiffness:300,damping:22}
-        :{type:'spring',stiffness:340,damping:29}}>
+        ?mt.spring.shift
+        :mt.spring.settle}>
       <span className="achievement-badge"><Icon size={28}/></span>
       <div><small>成就解锁 · {rarityNames[def.rarity]}</small><strong>{def.title}</strong><p>{def.desc}</p></div>
       {queue.length>1&&<span className="achievement-toast-more">+{queue.length-1}</span>}

@@ -12,7 +12,7 @@ export function MemberBadge({member,growth,usage}:{member:any,growth?:any,usage?
  return <div className="member-badge">
   <span className="member-avatar" style={{'--pet-color':member.color} as React.CSSProperties}><i/><i/><em className={'member-presence '+status.cls}/></span>
   <div className="member-badge-main"><strong>{member.name}{growth&&<span className="member-level" title={`经验 ${growth.xp}${growth.nextXp?' / '+growth.nextXp:''}`}>Lv.{growth.level} {growth.title}</span>}</strong><small>{memberRole(member)} · {status.label}</small>
-  {growth&&<span className="member-growth"><span className="member-growth-bar"><i style={{width:Math.round(growth.progress*100)+'%'}}/></span><small>{growth.firstPassRate==null?'暂无审核记录':`一次通过率 ${Math.round(growth.firstPassRate*100)}%（${growth.firstAccepted}/${growth.firstReviewed}）`} · 通过 {growth.accepted} · 返工 {growth.rework}</small></span>}
+  {growth&&<span className="member-growth"><span className="member-growth-bar"><i style={{transform:'scaleX('+Math.max(0,Math.min(1,growth.progress))+')'}}/></span><small>{growth.firstPassRate==null?'暂无审核记录':`一次通过率 ${Math.round(growth.firstPassRate*100)}%（${growth.firstAccepted}/${growth.firstReviewed}）`} · 通过 {growth.accepted} · 返工 {growth.rework}</small></span>}
   <span className="member-skills">{strengths.map((s:string)=><em key={s} title={growth?.strengths?.length?'擅长（由通过任务的标签/项目派生）':undefined}>{s}</em>)}</span>
   {usage&&<small className="member-usage" title={`输入 ${usage.promptTokens} · 输出 ${usage.completionTokens}（${usage.runs} 次 API 执行）`}>累计 token {formatTokens(usage.totalTokens)}（{usage.runs} 次）</small>}</div>
  </div>;

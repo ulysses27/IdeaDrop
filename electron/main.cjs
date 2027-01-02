@@ -109,7 +109,7 @@ app.whenReady().then(async()=>{
     const r=await dialog.showOpenDialog(win,{properties:['openFile'],filters:[{name:'工作台备份',extensions:['json']}]});
     if(r.canceled)return null;
     const stat=await fs.stat(r.filePaths[0]);
-    if(stat.size>security.MAX_BACKUP_BYTES)throw Error('备份文件过大（'+(stat.size/1048576).toFixed(1)+'MB，上限 64MB），已拒绝恢复');
+    if(stat.size>security.MAX_BACKUP_BYTES)throw Error('备份文件过大（'+(stat.size/1048576).toFixed(1)+'MB，上限 128MB），已拒绝恢复');
     const data=security.parseBackupText(await fs.readFile(r.filePaths[0],'utf8'),stat.size);
     const risks=security.collectRestoreRisks(data);
     const unsafe=risks.filter(x=>!x.safe).length;
@@ -203,11 +203,17 @@ app.whenReady().then(async()=>{
 
   // ---------- 第二阶段：数据自由包 / 同步 / MCP / 速记 / 更新 ----------
   handle('data:snapshot',async label=>store.snapshot(['pre-restore','pre-sync'].includes(label)?label:'pre-sync'));
+  // 审计第三批 #11：批量导出上限与大库对齐（旧 5000 文件整包拒绝，3000+ 条目即可能撞线）。
+  // 放宽到 50000 个文件，另加总量上限防一次性写爆磁盘/IPC；超限明确报错说明原因。
   const checkExportFiles=files=>{
-    if(!Array.isArray(files)||!files.length||files.length>5000)throw Error('导出文件列表无效');
+    if(!Array.isArray(files)||!files.length)throw Error('导出文件列表无效');
+    if(files.length>50000)throw Error('导出文件过多（'+files.length+' 个，上限 50000），请分批导出或先归档部分内容');
+    let total=0;
     for(const f of files){
       if(!f||typeof f.path!=='string'||typeof f.content!=='string'||f.content.length>16*1024*1024)throw Error('导出文件无效');
       if(f.path.includes('..')||path.isAbsolute(f.path))throw Error('导出路径无效');
+      total+=f.content.length;
+      if(total>512*1024*1024)throw Error('导出内容总量过大（上限 512MB），请分批导出');
     }
     return files;
   };

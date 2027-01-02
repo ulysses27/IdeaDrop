@@ -16,21 +16,21 @@
 .gc-nav{display:flex;gap:7px;margin-top:10px;justify-content:flex-end}
 .app .gc-nav-btn,.gc-nav-btn{width:32px;height:32px;min-width:32px;min-height:32px;padding:0;border-radius:50%;
  background:#f2f2ef;border:1px solid var(--cal-border);color:var(--cal-ink);display:grid;place-items:center;
- transition:transform .28s cubic-bezier(.34,1.5,.4,1),background .2s,color .2s,border-color .2s}
+ transition:transform var(--dur-base) var(--ease-spring),background var(--dur-fast),color var(--dur-fast),border-color var(--dur-fast)}
 .gc-nav-btn:hover{background:var(--cal-ink);border-color:var(--cal-ink);color:#fff;transform:translateY(-1px) scale(1.06)}
 .gc-nav-btn:active{transform:scale(.92)}
 .gc-weekdays{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;margin-top:14px;text-align:center;color:var(--cal-muted);font-size:12px}
 .gc-weekdays span{padding-bottom:6px;line-height:1.2}
 .gc-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}
-.gc-grid.gc-slide-next{animation:gc-slide-next .42s cubic-bezier(.22,1,.36,1)}
-.gc-grid.gc-slide-prev{animation:gc-slide-prev .42s cubic-bezier(.22,1,.36,1)}
+.gc-grid.gc-slide-next{animation:gc-slide-next var(--dur-slow) var(--ease-out)}
+.gc-grid.gc-slide-prev{animation:gc-slide-prev var(--dur-slow) var(--ease-out)}
 @keyframes gc-slide-next{from{opacity:.25;transform:translateX(26px)}to{opacity:1;transform:none}}
 @keyframes gc-slide-prev{from{opacity:.25;transform:translateX(-26px)}to{opacity:1;transform:none}}
 .app .gc-day,.gc-day{position:relative;min-height:0;padding:0;border:0;border-radius:50%;
  background:transparent;color:var(--cal-text);font-size:14px;line-height:1;display:grid;place-items:center;justify-self:center;
  width:min(40px,100%);aspect-ratio:1;height:auto;max-height:40px;font-variant-numeric:tabular-nums;
- animation:gc-day-in .5s cubic-bezier(.34,1.45,.4,1) backwards;animation-delay:calc(var(--i)*11ms);
- transition:background .2s,color .2s,transform .28s cubic-bezier(.34,1.5,.4,1)}
+ animation:gc-day-in var(--dur-xl) var(--ease-spring) backwards;animation-delay:calc(var(--i)*11ms);
+ transition:background var(--dur-fast),color var(--dur-fast),transform var(--dur-base) var(--ease-spring)}
 @keyframes gc-day-in{from{opacity:0;transform:translateY(9px) scale(.72)}to{opacity:1;transform:none}}
 .gc-day:hover{background:#f2f2ef;transform:scale(1.1)}
 .gc-day:active{transform:scale(.94)}
@@ -61,8 +61,8 @@
  border:1px solid var(--cal-border);background:#fff;
  color:var(--cal-text);font-size:13px;line-height:1.15;font-variant-numeric:tabular-nums;
  box-shadow:0 2px 8px rgba(0,0,0,.05);
- transition:transform .3s cubic-bezier(.34,1.5,.4,1),border-color .2s,box-shadow .25s,background .2s}
-.gdp-trigger .gdp-icon{color:var(--cal-muted);transition:color .25s,transform .38s cubic-bezier(.34,1.6,.4,1)}
+ transition:transform var(--dur-base) var(--ease-spring),border-color var(--dur-fast),box-shadow var(--dur-base),background var(--dur-fast)}
+.gdp-trigger .gdp-icon{color:var(--cal-muted);transition:color var(--dur-base),transform var(--dur-slow) var(--ease-spring)}
 .gdp-trigger:hover{transform:translateY(-1px);border-color:#c9c9c4}
 .gdp-trigger:hover .gdp-icon{color:var(--cal-ink);transform:scale(1.15) rotate(-8deg)}
 .gdp-trigger:active{transform:scale(.96)}
@@ -71,17 +71,17 @@
 .gdp-trigger:not(.has-value){color:var(--cal-muted)}
 .gdp-trigger.is-invalid{border-color:#e11d48;box-shadow:0 0 0 3px rgba(225,29,72,.14)}
 .gdp-pop{position:fixed;z-index:320;width:min(336px,calc(100vw - 24px));
- animation:gdp-liquid-in .46s cubic-bezier(.34,1.32,.4,1) backwards;will-change:transform,opacity}
+ animation:gdp-liquid-in var(--dur-slow) var(--ease-spring) backwards;will-change:transform,opacity}
 @keyframes gdp-liquid-in{
  0%{opacity:0;transform:scale(.55,.34) translateY(-8px);border-radius:999px;filter:blur(3px)}
  55%{opacity:1;filter:blur(0)}
  78%{transform:scale(1.025,1.012)}
  100%{opacity:1;transform:none}}
-.gdp-pop.gdp-closing{animation:gdp-liquid-out .19s cubic-bezier(.5,0,.8,.4) forwards}
+.gdp-pop.gdp-closing{animation:gdp-liquid-out var(--dur-fast) var(--ease-inOut) forwards}
 @keyframes gdp-liquid-out{to{opacity:0;transform:scale(.68,.45) translateY(-6px);filter:blur(2px)}}
 .gdp-pop .glass-calendar{box-shadow:0 18px 44px rgba(0,0,0,.16)}
 .app .gdp-foot-btn,.gdp-foot-btn{border:0;background:transparent;color:#7a7f87;font-size:12.5px;padding:5px 10px;border-radius:999px;line-height:1.15;
- transition:background .2s,color .2s,transform .25s cubic-bezier(.34,1.5,.4,1)}
+ transition:background var(--dur-fast),color var(--dur-fast),transform var(--dur-base) var(--ease-spring)}
 .gdp-foot-btn:hover{background:#f2f2ef;color:var(--cal-ink);transform:translateY(-1px)}
 .gdp-foot-btn:active{transform:scale(.94)}
 .gdp-today-btn{color:var(--cal-ink);font-weight:700}

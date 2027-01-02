@@ -65,7 +65,7 @@ test('阶段1折叠: 已归档项目分区到底部，成就奖励默认折叠',
  assert.deepEqual(archived.map(p=>p.id),['b','d']);
  assert.deepEqual(partitionProjects(null),{active:[],archived:[]});
  const app=read('src/App.tsx');
- assert.match(app,/partitionProjects\(s\.projects\)/);
+ assert.match(app,/partitionProjects\(visibleProjects\)/); // 审计第二批 #8：项目页按搜索真过滤后再分区
  assert.match(app,/<details className="archived-projects"><summary><span>已归档项目<\/span><span className="count">\{archived\.length\}<\/span>/);
  assert.match(app,/<details className="panel wide reward-panel"><summary className="reward-summary"><h2>成就奖励<\/h2>/);
  assert.doesNotMatch(app,/reward-panel" open/); // 默认折叠不压成就墙

@@ -9,8 +9,8 @@ const item=(id,kind,title,extra={})=>({id,kind,title,created:'2027-01-01T00:00:0
 test('灵动岛汇总：今日/逾期未完成待办计数与下一条，AI 待审核与运行中，专注倒计时',()=>{
   const s=createState(),d=today();
   s.items.push(
-    item('a','todo','逾期低优先',{date:'2000-01-01',priority:'低'}),
-    item('b','todo','今日高优先',{date:d,priority:'高'}),
+    item('a','todo','逾期普通优先',{date:'2000-01-01',priority:'普通'}),
+    item('b','todo','今日紧急优先',{date:d,priority:'紧急'}),
     item('c','todo','已完成',{date:d,done:true}),
     item('e','todo','未来待办',{date:'2999-01-01'}),
     item('f','idea','一个想法',{date:d}),
@@ -22,7 +22,7 @@ test('灵动岛汇总：今日/逾期未完成待办计数与下一条，AI 待�
   assert.deepEqual(sum.focus,{running:true,seconds:1499,total:1500,label:'24:59',title:'写分镜',endsAt:0});
   assert.deepEqual(sum.ai,{running:2,review:2});
   assert.equal(sum.todos.count,2);
-  assert.equal(sum.todos.next,'逾期低优先'); // 先逾期后今日
+  assert.equal(sum.todos.next,'逾期普通优先'); // 先逾期后今日
   assert.equal(todayTodos(s).length,2);
   s.settings.island=false;
   assert.equal(islandSummary(s).enabled,false);

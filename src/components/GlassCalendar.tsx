@@ -1,6 +1,7 @@
 import {useEffect,useRef,useState} from 'react';
 import {createPortal} from 'react-dom';
 import {CalendarDays,ChevronLeft,ChevronRight} from 'lucide-react';
+import {DUR} from '../motion.tokens';
 
 /* 日历最终版（2027-01-02 用户确认）：黑色极简面板 + 大字月份，小字次色橄榄黄绿 #6d7c00。
    MonthCalendar 供首页月历 / 日历页；GlassDatePicker 替换全部原生 <input type="date">，
@@ -29,7 +30,7 @@ type MonthProps={
  reduced?:boolean;
 };
 export function MonthCalendar({month,selected,today=todayStr(),summary,footerLeft,footerRight,marks,onSelect,onMonthChange,onDropDate,compact,reduced}:MonthProps){
- const [dir,setDir]=useState(0);
+ const [dir,setDir]=useState(0);const [dragOver,setDragOver]=useState('');
  const [y,m]=month.split('-').map(Number);const mi=m-1;
  const first=new Date(y,mi,1),days=new Date(y,mi+1,0).getDate(),lead=(first.getDay()+6)%7;
  const prevDays=new Date(y,mi,0).getDate();
@@ -68,10 +69,11 @@ export function MonthCalendar({month,selected,today=todayStr(),summary,footerLef
      style={{'--i':i} as React.CSSProperties}
      aria-label={c.date+(c.date===today?'（今天）':'')+(mk?.title?'，'+mk.title:'')}
      aria-selected={selected===c.date} title={mk?.title||undefined}
-     className={'gc-day'+(c.out?' gc-out':'')+(we&&!c.out?' gc-weekend':'')+(selected===c.date?' gc-selected':'')+(c.date===today?' gc-today':'')}
+     className={'gc-day'+(c.out?' gc-out':'')+(we&&!c.out?' gc-weekend':'')+(selected===c.date?' gc-selected':'')+(c.date===today?' gc-today':'')+(dragOver===c.date?' gc-dragover':'')}
      onClick={()=>pick(c.date)}
-     onDragOver={onDropDate?e=>e.preventDefault():undefined}
-     onDrop={onDropDate?e=>onDropDate(c.date,e):undefined}>
+     onDragOver={onDropDate?e=>{e.preventDefault();setDragOver(c.date);}:undefined}
+     onDragLeave={onDropDate?()=>setDragOver(''):undefined}
+     onDrop={onDropDate?e=>{setDragOver('');onDropDate(c.date,e);}:undefined}>
      <span className="gc-day-num">{c.day}</span>
      {!!mk?.dots.length&&<span className="gc-dots">{mk.dots.map((d,j)=><i key={j} className={'gc-dot '+d}/>)}</span>}
     </button>;
@@ -109,7 +111,7 @@ export function GlassDatePicker({value,onChange,ariaLabel,placeholder='选择日
   setPos({left,top,origin:`${align==='end'?'88%':'12%'} ${flip?'100%':'0%'}`});
  };
  const show=()=>{clearTimeout(timer.current);setClosing(false);setMonth(parseDate(value)?value!.slice(0,7):today.slice(0,7));place();setOpen(true);};
- const hide=(refocus=true)=>{if(!open)return;setClosing(true);timer.current=window.setTimeout(()=>{setOpen(false);setClosing(false);if(refocus)trigger.current?.focus();},reduced?0:190);};
+ const hide=(refocus=true)=>{if(!open)return;setClosing(true);timer.current=window.setTimeout(()=>{setOpen(false);setClosing(false);if(refocus)trigger.current?.focus();},reduced?0:DUR.fast*1000);};
  useEffect(()=>{
   if(!open)return;
   const t=requestAnimationFrame(()=>{place();

@@ -1,0 +1,53 @@
+/* 审计第二批（闭环与搜索）样式层：在 nav-fix.css 后加载，不回退 polish8-11 与导航整改。 */
+
+/* #13 超长标题截断：卡片标题 2 行钳制（title 属性看全文），看板/项目/选择行同理 */
+.item-title-text{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.run-card strong{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.panel>h2[title]{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.detail h1{overflow-wrap:anywhere}
+.trash-title,.relation-chip{overflow-wrap:anywhere}
+
+/* #19 源内容 AI 状态徽标 */
+.meta-chip.ai-status-chip{background:#eef2dc;color:#4c5222;font-weight:600}
+.meta-chip.ai-review{background:#fff1cf;color:#7a4d00}
+.meta-chip.ai-blocked,.meta-chip.ai-rework{background:#fdecea;color:#b42318}
+.meta-chip.ai-accepted{background:#dcfce7;color:#166534}
+.theme-dark .meta-chip.ai-status-chip{background:#2c2f22;color:#e6eab8}
+.theme-dark .meta-chip.ai-review{background:#4a3a14;color:#ffd98a}
+.theme-dark .meta-chip.ai-blocked,.theme-dark .meta-chip.ai-rework{background:#4a2620;color:#ffb4a2}
+.theme-dark .meta-chip.ai-accepted{background:#1d3a28;color:#9fe8bb}
+button.meta-chip{border:0;cursor:pointer;min-height:24px}
+.dock-dup-warning{margin:8px 0 0;padding:8px 12px;border-radius:10px;background:#fdf0ec;border:1px solid #efc4b4;color:#8c3b24;font-size:12px;text-align:center}
+.theme-dark .dock-dup-warning{background:#38261f;border-color:#5f3a2c;color:#f0c4b2}
+
+/* #20 看板加「需返工」列：六列横滚，列宽不挤压 */
+.run-layout.board{display:block} /* 外层 run-layout 与内层看板同名 board，避免外层成 grid 把看板挤进一格 */
+.board{grid-template-columns:repeat(6,minmax(160px,1fr))}
+.run-layout.mixed .board{grid-template-columns:repeat(6,175px)}
+.board-rework{background:#f7e3df}
+.theme-dark .board-rework{background:#3a2723}
+@media(max-width:760px){.board{grid-template-columns:repeat(6,180px)}}
+
+/* #23 选择内容弹窗 */
+.select-content .segmented{margin:14px 0}
+.select-content-list{display:flex;flex-direction:column;gap:8px;max-height:46vh;overflow:auto;margin-bottom:16px}
+.select-content-row{display:flex;align-items:center;gap:10px;text-align:left;justify-content:flex-start;padding:12px 14px;border-radius:12px}
+.select-content-title{text-align:left;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:550}
+.select-content-row small{white-space:nowrap}
+
+/* #24 删除确认 / 常用入口删除钮 */
+.modal.confirm-delete{width:480px}
+.favorite-entry{display:inline-flex;align-items:stretch;gap:4px}
+.favorite-delete{align-self:center;min-width:32px;min-height:32px;border-radius:50%}
+.favorite-delete:hover{color:#b42318}
+
+/* #25 素材卡归入项目下拉 + 浏览器版诚实导入区 */
+.file-assign{margin-top:10px}
+.file-assign label{flex-direction:row;align-items:center;gap:8px;margin:0;font-size:12px;color:var(--module-muted,#76766f)}
+.file-assign select{flex:1;min-width:0;padding:7px 10px;font-size:12.5px}
+.upload-zone-browser{border-style:solid;opacity:.92}
+.upload-zone-browser h2{font-size:20px}
+
+@media(prefers-reduced-motion:reduce){
+ .select-content-row,.favorite-delete{transition:none!important}
+}

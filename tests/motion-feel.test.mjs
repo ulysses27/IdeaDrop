@@ -6,10 +6,10 @@ const app=read('src/App.tsx'),ach=read('src/achievements.tsx'),css=read('src/mot
 
 test('列表卡片 AnimatePresence layout 进出 + 完成沉降',()=>{
   assert.match(app,/mode="popLayout"/);
-  assert.match(app,/layout=\{!feelReduced\}/);
+  assert.match(app,/layout=\{springOn\}/); // 审计第三批 #34：长列表/搜索中降级关闭 layout spring，小列表保留
   assert.match(app,/exit=\{feelReduced\?\{opacity:0\}:\{opacity:0,y:10,scale:\.97/);
   assert.match(app,/scale:i\.done\?\.995:1/);
-  assert.equal((app.match(/map\(itemCard\)/g)||[]).length,3); // 其余列表走 cardList 上限渲染（第三阶段大库性能）
+  assert.equal((app.match(/map\(itemCard\)/g)||[]).length,0); // 审计第三批：全部列表走 cardList 分页渲染
   assert.equal((app.match(/cardList\(/g)||[]).length,7); // 7 处列表调用（阶段2待办分组/想法/素材拆分后）
   assert.equal((app.match(/mode="popLayout"/g)||[]).length,8);
 });
@@ -49,7 +49,7 @@ test('浮层退场：命令面板 / 普通 toast / 联动提示 / 投放坞都�
   assert.match(app,/key="memory-suggest"[^>]*exit=/);
   assert.match(app,/key="drop-dock"[^>]*exit=/);
   assert.match(app,/toast-progress/);
-  assert.match(app,/MotionConfig reducedMotion="user"/);
+  assert.match(app,/MotionConfig reducedMotion=\{reduceMotion\?'always':'user'\}/); // #27 reduced 统一口径
 });
 test('reduced-motion CSS 停 shine 与删除线过渡',()=>{
   assert.match(css,/@media \(prefers-reduced-motion:reduce\)\{[^}]*achievement-shine|@media \(prefers-reduced-motion:reduce\)\{[\s\S]*?animation:none!important/);

@@ -1,8 +1,9 @@
 /* 2027-01-01 优化8点：按钮体系 / 玻璃胶囊 / 详情分层 / 专注圆环 / 关闭按钮保障（最后加载） */
 :root{--btn-primary:#2563eb;--btn-primary-hover:#1d4ed8;--btn-danger:#c2410c;--btn-radius:12px}
-.app button{transition:transform .16s cubic-bezier(.34,1.4,.4,1),background-color .18s,color .18s,border-color .18s,box-shadow .18s,opacity .18s}
-.app button:hover:not(:disabled){transform:translateY(-1px)}
-.app button:active:not(:disabled){transform:translateY(0) scale(.96)}
+/* 全局按钮手感只作用于未单独设计的按钮；已设计 hover/transition 的组件豁免（审计第一批 #29） */
+.app button:not(.gc-day):not(.gc-nav-btn):not(.gdp-trigger):not(.gdp-foot-btn):not(.tl-cell):not(.empty-mark):not(.item-title):not(.check):not(.chip):not(.pet-target):not(.floating-pet):not(.capture-kinds>button):not(.segmented>button):not(.filter-capsules>button):not(.settings-subnav>button):not(.ai-team-tabs>button):not(.sidebar-item){transition:transform var(--dur-fast) var(--ease-spring),background-color var(--dur-fast),color var(--dur-fast),border-color var(--dur-fast),box-shadow var(--dur-fast),opacity var(--dur-fast)}
+.app button:not(.gc-day):not(.gc-nav-btn):not(.gdp-trigger):not(.gdp-foot-btn):not(.tl-cell):not(.empty-mark):not(.item-title):not(.check):not(.chip):not(.pet-target):not(.floating-pet):not(.capture-kinds>button):not(.segmented>button):not(.filter-capsules>button):not(.settings-subnav>button):not(.ai-team-tabs>button):not(.sidebar-item):hover:not(:disabled){transform:translateY(-1px)}
+.app button:not(.gc-day):not(.gc-nav-btn):not(.gdp-trigger):not(.gdp-foot-btn):not(.tl-cell):not(.empty-mark):not(.item-title):not(.check):not(.chip):not(.pet-target):not(.floating-pet):not(.capture-kinds>button):not(.segmented>button):not(.filter-capsules>button):not(.settings-subnav>button):not(.ai-team-tabs>button):not(.sidebar-item):active:not(:disabled){transform:translateY(0) scale(.96)}
 .app button:disabled{opacity:.45;cursor:not-allowed;transform:none}
 .app button:focus-visible{outline:2px solid var(--btn-primary);outline-offset:2px}
 /* 主按钮：一区一个，蓝底白字最显眼 */
@@ -82,12 +83,12 @@
 .detail-actions button{border-radius:999px;padding:9px 17px;min-height:42px}
 
 /* 专注：开始后只剩圆形倒计时 */
-.focus-card{transition:all .45s cubic-bezier(.32,.72,.24,1)}
+.focus-card{transition:all var(--dur-slow) var(--ease-out)}
 .focus-card.is-active{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:8px 0}
 .focus-card.is-active .focus-hide{display:none!important}
 .timer-ring{width:210px;height:210px;border-radius:50%;display:grid;place-items:center;margin:6px auto;
  background:radial-gradient(circle,#191919 63%,transparent 64%),conic-gradient(var(--yellow,#eaf600) calc(var(--focus-pct,100)*1%),#ffffff26 0);
- animation:focus-in .5s cubic-bezier(.32,.72,.24,1)}
+ animation:focus-in var(--dur-xl) var(--ease-out)}
 .timer-ring .timer-num{font-size:46px;font-variant-numeric:tabular-nums;color:#fff}
 .timer-ring .timer-num span{color:var(--yellow,#eaf600)}
 @keyframes focus-in{from{transform:scale(.82);opacity:0}to{transform:scale(1);opacity:1}}

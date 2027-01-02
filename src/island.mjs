@@ -1,8 +1,8 @@
 // 桌面灵动岛：纯逻辑（主窗口汇总状态、快速记录解析、IPC 载荷清洗、显隐决策），可单测。
 // 主窗口把 islandSummary 的结果经 IPC 推给灵动岛窗口；灵动岛只展示与回传快速记录，不持有业务数据。
-import {today,localDate} from './domain.mjs';
+import {today,localDate,priorityRank} from './domain.mjs';
 
-const PRIORITY={高:0,普通:1,低:2};
+// 优先级与应用统一口径 紧急>重要>普通（审计第二批 #15，复用 domain.priorityRank）。
 // 灵动岛布局主题（用户选定 1/2/4/5/6/7/9，默认 9 混合版）：id 存 settings.islandTheme。
 export const ISLAND_THEMES=[
   {id:'hybrid',no:9,label:'混合版',desc:'胶囊收起，悬停展开左右分栏'},
@@ -25,7 +25,7 @@ export function formatCountdown(seconds){
 export function todayTodos(state,day=today()){
   return (state?.items||[])
     .filter(i=>i&&!i.deleted&&i.kind==='todo'&&!i.done&&i.date&&i.date<=day)
-    .sort((a,b)=>a.date.localeCompare(b.date)||(PRIORITY[a.priority]??1)-(PRIORITY[b.priority]??1)||String(a.created||'').localeCompare(String(b.created||'')));
+    .sort((a,b)=>a.date.localeCompare(b.date)||priorityRank(a.priority)-priorityRank(b.priority)||String(a.created||'').localeCompare(String(b.created||'')));
 }
 export function islandSummary(state,{timer=0,running=false,focusTitle='',executing=0,focusTotal=25*60,focusEndsAt=0}={}){
   const todos=todayTodos(state);

@@ -15,7 +15,8 @@ function ModuleCard({item,definition,position,drag,active,rejected,index,count,o
  const [layoutEnabled,setLayoutEnabled]=useState(true);
  useEffect(()=>{if(moving){setLayoutEnabled(false);return;}const frame=requestAnimationFrame(()=>setLayoutEnabled(true));return()=>cancelAnimationFrame(frame);},[moving]);
  useEffect(()=>{x.set(moving?(settling?drag.settleOffset.x:transform?.x||0):0);y.set(moving?(settling?drag.settleOffset.y:transform?.y||0):0);},[transform?.x,transform?.y,moving,settling,drag.settleOffset.x,drag.settleOffset.y]);
- const [menu,setMenu]=useState(false);
+ const [menu,setMenu]=useState(false),[menuClosing,setMenuClosing]=useState(false);
+ const closeMenu=()=>{if(reduced){setMenu(false);return;}setMenuClosing(true);setTimeout(()=>{setMenu(false);setMenuClosing(false);},t.dur.fast*1000);};
  const isControl=(target:EventTarget|null)=>target instanceof Element&&!!target.closest('button,input,textarea,select,a,[contenteditable="true"],iframe,canvas');
  return <motion.article ref={node=>{setNodeRef(node);setDrop(node);}} {...attributes} tabIndex={0} aria-label={definition.title+' 模块'} aria-grabbed={dragging} data-module-id={item.id} data-order={index} data-size={item.size} data-drag-phase={moving?drag.phase:'idle'} className={'bento-card '+(dragging?'is-dragging':'')+(settling?' is-settling':'')}
   layout={layoutEnabled?'position':false} transition={{layout:reduced?{duration:0}:{duration:t.timing.shift,ease:t.ease.out}}}
@@ -23,8 +24,8 @@ function ModuleCard({item,definition,position,drag,active,rejected,index,count,o
   style={{gridColumn:`${position.x+1} / span ${position.w}`,gridRow:`${position.y+1} / span ${position.h}`,x:moving?x:0,y:moving?y:0,zIndex:moving?30:menu?25:1,opacity:active&&!moving?(drag.hovered===item.id?t.opacity.target:t.opacity.other):1}}
   onMouseDown={e=>{if(!isControl(e.target))listeners?.onMouseDown?.(e);}} onTouchStart={e=>{if(!isControl(e.target))listeners?.onTouchStart?.(e);}} onKeyDown={e=>onKeyDown(e,item.id)} onContextMenu={e=>{if(active)e.preventDefault();}}>
   <motion.div className="module-shell" animate={{x:rejected?[0,-6,4,0]:0}} transition={{duration:reduced?0:t.timing.reject}}>
-   <div className="module-heading"><span className="module-grip" aria-hidden="true"><Grip size={14}/></span><h2>{definition.title}</h2><button className="icon module-menu-button" aria-label={definition.title+' 模块菜单'} aria-expanded={menu} onClick={()=>setMenu(!menu)}><MoreHorizontal size={17}/></button></div>
-   {menu&&<div className="module-menu"><label>移动到<select aria-label={'移动 '+definition.title+' 到'} value={index} onChange={e=>{onMove(item.id,Number(e.target.value));setMenu(false);}}>{Array.from({length:count},(_,i)=><option value={i} key={i}>第 {i+1} 位</option>)}</select></label><label>模块尺寸<select aria-label={definition.title+' 尺寸'} value={item.size} onChange={e=>{onResize(item.id,e.target.value);setMenu(false);}}>{item.allowedSizes.map(size=><option key={size}>{size}</option>)}</select></label><button className="subtle" onClick={()=>setMenu(false)}>完成</button></div>}
+   <div className="module-heading"><span className="module-grip" aria-hidden="true"><Grip size={14}/></span><h2>{definition.title}</h2><button className="icon module-menu-button" aria-label={definition.title+' 模块菜单'} aria-expanded={menu} onClick={()=>menu?closeMenu():setMenu(true)}><MoreHorizontal size={17}/></button></div>
+   {menu&&<div className={'module-menu'+(menuClosing?' is-closing':'')}><label>移动到<select aria-label={'移动 '+definition.title+' 到'} value={index} onChange={e=>{onMove(item.id,Number(e.target.value));closeMenu();}}>{Array.from({length:count},(_,i)=><option value={i} key={i}>第 {i+1} 位</option>)}</select></label><label>模块尺寸<select aria-label={definition.title+' 尺寸'} value={item.size} onChange={e=>{onResize(item.id,e.target.value);closeMenu();}}>{item.allowedSizes.map(size=><option key={size}>{size}</option>)}</select></label><button className="subtle" onClick={closeMenu}>完成</button></div>}
    <div className="module-body">{definition.content}</div>
   </motion.div>
  </motion.article>;

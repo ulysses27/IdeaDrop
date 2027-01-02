@@ -1,0 +1,153 @@
+/* 审计第四批（动效定版）覆盖层：词表见 src/motion.tokens.ts（ease 与 dur 变量同源注入）。
+   本层只用词表变量，不写硬编码时长/缓动；ambient 循环（呼吸/眨眼/脉冲）周期除外。 */
+
+/* #28 切页交叉淡化：新页淡入上移，旧页快照幽灵层同步淡出，无中途空白 */
+.app main{position:relative}
+.page-content.page-enter{animation:page-cross-in var(--dur-base) var(--ease-out)}
+@keyframes page-cross-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.page-content{position:relative;z-index:1}
+.page-ghost{position:absolute;left:0;right:0;pointer-events:none;z-index:0;
+ animation:page-cross-out var(--dur-base) var(--ease-out) forwards}
+@keyframes page-cross-out{to{opacity:0}}
+.content-swap{animation:page-cross-in var(--dur-base) var(--ease-out)}
+
+/* #30 胶囊/页签滑动指示器：底色由指示器承载滑动，按钮不换字重、整排不跳宽 */
+.slide-capsules{position:relative;isolation:isolate}
+.slide-indicator{position:absolute;left:0;top:0;z-index:0;border-radius:inherit;pointer-events:none;
+ background:var(--slide-bg,var(--module-ink,#171717));box-shadow:var(--slide-shadow,none);
+ transition:transform var(--dur-base) var(--ease-spring),width var(--dur-base) var(--ease-spring),height var(--dur-base) var(--ease-spring)}
+.slide-capsules>button{position:relative;z-index:1}
+.slide-capsules>button.active{background:transparent!important;box-shadow:none!important;font-weight:inherit}
+.filter-capsules{--slide-bg:var(--module-ink);border-radius:20px}
+.filter-capsules .slide-indicator{border-radius:20px}
+.segmented{--slide-bg:#fff;--slide-shadow:0 1px 4px #0001;border-radius:12px}
+.segmented .slide-indicator{border-radius:9px}
+.theme-dark .segmented{--slide-bg:var(--module-active)}
+.ai-team-tabs .slide-indicator{border-radius:11px}
+.settings-subnav{--slide-bg:var(--module-ink);border-radius:18px}
+.settings-subnav .slide-indicator{border-radius:11px}
+.capture-kinds{--slide-bg:linear-gradient(150deg,#ffffffee,#ffffffb8);--slide-shadow:0 4px 14px #24271c1f,inset 0 1px 0 #fff;border-radius:99px}
+.capture-kinds .slide-indicator{border-radius:99px}
+.theme-dark .capture-kinds{--slide-bg:linear-gradient(150deg,#ffffff38,#ffffff1c)}
+.capture-priority{--slide-bg:var(--module-ink,#171717);border-radius:99px}
+.capture-priority .slide-indicator{border-radius:99px}
+.capture-priority>button.active{color:#fff}
+.memory-mode-switch{--slide-bg:#ffffff2b;border-radius:99px}
+.memory-mode-switch .slide-indicator{border-radius:99px}
+.memory-kind-chips{--slide-bg:var(--module-ink,#171717);border-radius:99px}
+.memory-kind-chips>button.active{color:var(--module-bg,#fff)}
+.memory-kind-chips .slide-indicator{border-radius:99px}
+.filter-capsules .count,.segmented .count{min-width:22px;text-align:center}
+
+/* #31 日历切月单动画：整格滑动时关掉日期交错入场，不再双重叠加 */
+.gc-grid.gc-slide-next,.gc-grid.gc-slide-prev{animation-duration:var(--dur-base);animation-timing-function:var(--ease-out)}
+.gc-grid.gc-slide-next .gc-day,.gc-grid.gc-slide-prev .gc-day{animation:none}
+.gc-day.gc-dragover{background:var(--yellow,#eaf600)!important;transform:scale(1.12)}
+
+/* #32 弹窗开合统一 + 缺失过渡：新手引导/模块菜单/记忆选项关闭、details 折叠 */
+.onboard-overlay{animation:overlay-in var(--dur-base) var(--ease-out)}
+.onboard-overlay .onboard{animation:dialog-in var(--dur-slow) var(--ease-out)}
+.onboard-overlay.is-closing{animation:overlay-out var(--dur-fast) var(--ease-inOut) forwards}
+.onboard-overlay.is-closing .onboard{animation:dialog-out var(--dur-fast) var(--ease-inOut) forwards}
+@keyframes overlay-in{from{opacity:0}to{opacity:1}}
+@keyframes overlay-out{to{opacity:0}}
+@keyframes dialog-in{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:none}}
+@keyframes dialog-out{to{opacity:0;transform:translateY(8px) scale(.99)}}
+.module-menu{animation:menu-in var(--dur-base) var(--ease-out)}
+.module-menu.is-closing,.memory-options-panel.is-closing{animation:menu-out var(--dur-fast) var(--ease-inOut) forwards}
+@keyframes menu-in{from{opacity:0;transform:translateY(6px) scale(.98)}to{opacity:1;transform:none}}
+@keyframes menu-out{to{opacity:0;transform:translateY(4px) scale(.985)}}
+details>summary{transition:color var(--dur-fast) var(--ease-out)}
+@supports (interpolate-size:allow-keywords){
+ :root{interpolate-size:allow-keywords}
+ details::details-content{transition:height var(--dur-base) var(--ease-inOut),opacity var(--dur-base) var(--ease-inOut),content-visibility var(--dur-base) allow-discrete;overflow:hidden}
+ details:not([open])::details-content{height:0;opacity:0}
+}
+
+/* #33 搜索伸展右锚定覆盖，不推挤顶栏；过滤横幅悬浮插入，不跳内容 */
+.search-slot{position:relative;width:204px;height:40px;flex:none}
+.search-slot .search{position:absolute;right:0;top:50%;transform:translateY(-50%);z-index:40}
+.app .search input{transition:width var(--dur-slow) var(--ease-spring)}
+.filter-banner{position:absolute;left:32px;right:32px;top:158px;z-index:35;margin:0;
+ box-shadow:0 14px 40px #24271c26;animation:banner-in var(--dur-base) var(--ease-out)}
+@keyframes banner-in{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+@media(max-width:1100px){.filter-banner{left:18px;right:18px}}
+@media(max-width:760px){.search-slot{width:132px}.filter-banner{left:12px;right:12px;top:138px}}
+
+/* #36 hover/按压量级分档：大按钮浮起 1px、小图标放大、热力格/日期/灵动岛各档 */
+.app .primary:not(:disabled):hover,.app .btn-primary:not(:disabled):hover{transform:translateY(-1px)}
+.app .primary:not(:disabled):active,.app .btn-primary:not(:disabled):active{transform:translateY(0) scale(.98)}
+.app .icon:not(:disabled):hover,.app .btn-icon:not(:disabled):hover{transform:scale(1.07)}
+.app .icon:not(:disabled):active,.app .btn-icon:not(:disabled):active{transform:scale(.92)}
+.app .tl-cell:hover:not(:disabled){transform:scale(1.25)}
+.app .tl-cell:active:not(:disabled){transform:scale(1.1)}
+.app .gc-day:hover{transform:scale(1.1)}
+.app .gc-day:active{transform:scale(.94)}
+.app .pet-target:hover{transform:scale(1.05)}
+.app .pet-target:active{transform:scale(.97)}
+.app .chip:hover,.app .filter-capsules>button:hover,.app .segmented>button:hover{transform:none}
+.app .filter-capsules>button:active,.app .segmented>button:active{transform:scale(.97)}
+
+/* #37 进度条统一 transform scaleX；专注圆环平滑；spinner linear */
+.project-progress span,.achievement-progress span,.achievement-total-bar span,.member-growth-bar i{
+ width:100%;transform-origin:left center;transition:transform var(--dur-slow) var(--ease-out)}
+@property --focus-pct{syntax:'<number>';inherits:false;initial-value:100}
+.timer-ring{transition:--focus-pct var(--dur-xl) var(--ease-linear)}
+.save-spinner{animation:save-spin calc(var(--dur-xl)*1.6) var(--ease-linear) infinite}
+
+/* #38 骨架/加载态 */
+.skeleton{display:flex;flex-direction:column;gap:12px;padding:8px 0}
+.sk{display:block;border-radius:10px;background:linear-gradient(100deg,var(--module-hover,#e8e8e8) 40%,var(--module-bg,#fff) 50%,var(--module-hover,#e8e8e8) 60%);
+ background-size:200% 100%;animation:sk-shimmer calc(var(--dur-xl)*2.4) var(--ease-linear) infinite}
+@keyframes sk-shimmer{from{background-position:180% 0}to{background-position:-20% 0}}
+.sk-line{height:14px}.sk-w60{width:60%}.sk-w40{width:40%}.sk-w25{width:25%}
+.skeleton-scene{align-items:center;justify-content:center;min-height:440px;border-radius:24px;background:#191d27;gap:16px}
+.skeleton-scene .sk{background:linear-gradient(100deg,#262a33 40%,#343a46 50%,#262a33 60%);background-size:200% 100%}
+.sk-orbit{width:96px;height:96px;border-radius:50%}
+.skeleton-shell{flex-direction:row;gap:0;height:100vh;padding:0}
+.sk-side{width:240px;flex:none;display:flex;flex-direction:column;gap:14px;padding:26px 20px;background:var(--sidebar,#dedede)}
+.sk-logo{width:40px;height:40px;border-radius:12px}.sk-nav{height:36px}
+.sk-main{flex:1;padding:34px;display:flex;flex-direction:column;gap:16px;background:var(--surface,#ebebeb)}
+.sk-title{width:280px;height:34px}.sk-cards{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:10px}
+.sk-card{height:170px;border-radius:18px}
+.skeleton-editor{padding:16px 4px}
+
+/* #35 拖拽反馈：拖影、陪伴球与 drop-dock 同步、上传区高亮、便当盒过渡 */
+.drag-ghost{position:fixed;left:-9999px;top:0;pointer-events:none;opacity:.92;
+ box-shadow:0 18px 44px #24271c38;border-radius:16px;transform:rotate(-2deg) scale(.97)}
+.floating-pet.is-companion{animation:pet-companion var(--dur-slow) var(--ease-inOut) infinite alternate;pointer-events:none}
+@keyframes pet-companion{from{transform:translateY(0) scale(1)}to{transform:translateY(-7px) scale(1.06)}}
+.drop-dock{animation:none}
+.upload-zone{transition:background var(--dur-fast) var(--ease-out),border-color var(--dur-fast) var(--ease-out),transform var(--dur-fast) var(--ease-out)}
+.upload-zone.is-dragover{background:#f3f8d8;border-color:#a8b820;border-style:solid;transform:scale(1.008)}
+.theme-dark .upload-zone.is-dragover{background:#2e331f}
+.bento-card{transition:box-shadow var(--dur-base) var(--ease-out)}
+.bento-card.is-dragging{box-shadow:0 22px 50px #24271c30}
+.bento-ghost{border:1.5px dashed #a8b820;border-radius:18px;background:#f3f8d866;
+ animation:ghost-pulse var(--dur-slow) var(--ease-inOut) infinite alternate}
+@keyframes ghost-pulse{from{opacity:.45}to{opacity:.8}}
+
+/* #40 主题切换一致：切换瞬间全区域同步过渡；tooltip/peek 策略统一 */
+.app.theme-switching,.app.theme-switching *,.app.theme-switching *::before,.app.theme-switching *::after{
+ transition:background-color var(--dur-base) var(--ease-inOut),color var(--dur-base) var(--ease-inOut),border-color var(--dur-base) var(--ease-inOut)!important}
+.peek,.sidebar-tooltip,.memory-tip{animation:tip-in var(--dur-fast) var(--ease-out)}
+@keyframes tip-in{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+/* #26 低项：速记热键框加宽不截断 */
+input[aria-label="速记热键"]{width:280px;max-width:100%}
+
+/* reduced-motion：应用设置 .reduced 与系统偏好同口径，新动效全部静止 */
+.app.reduced .page-content.page-enter,.app.reduced .page-ghost,.app.reduced .content-swap,
+.app.reduced .slide-indicator,.app.reduced .filter-banner,.app.reduced .sk,
+.app.reduced .floating-pet.is-companion,.app.reduced .bento-ghost,
+.app.reduced .onboard-overlay,.app.reduced .onboard-overlay .onboard,
+.app.reduced .module-menu,.app.reduced .memory-options-panel,
+.app.reduced .peek,.app.reduced .sidebar-tooltip,.app.reduced .memory-tip,
+.app.reduced .timer-ring,.app.reduced .save-spinner{animation:none!important;transition:none!important}
+@media(prefers-reduced-motion:reduce){
+ .page-content.page-enter,.page-ghost,.content-swap,.filter-banner,.sk,
+ .floating-pet.is-companion,.bento-ghost,.onboard-overlay,.onboard-overlay .onboard,
+ .module-menu,.memory-options-panel,.peek,.sidebar-tooltip,.memory-tip{animation:none!important}
+ .slide-indicator,.timer-ring{transition:none!important}
+ details::details-content{transition:none!important}
+}

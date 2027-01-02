@@ -56,11 +56,11 @@ button.empty-mark:hover{background:var(--module-ink,#26282b);color:var(--module-
 .toast svg{color:#b9bcc2}
 
 /* ---------- 列表卡片：勾选描边、标题删除线生长、数字滚动 ---------- */
-.check{display:grid;place-items:center;color:#171717;transition:background-color .25s ease,border-color .25s ease,box-shadow .25s ease}
+.check{display:grid;place-items:center;color:#171717;transition:background-color var(--dur-base) var(--ease-out),border-color var(--dur-base) var(--ease-out),box-shadow var(--dur-base) var(--ease-out)}
 .check.checked{box-shadow:inset 0 1px 3px #00000026}
 .check-mark{display:block}
 .item-title-text{position:relative}
-.item-title-text::after{content:'';position:absolute;left:0;right:0;top:55%;height:1.5px;border-radius:2px;background:currentColor;transform:scaleX(0);transform-origin:left center;transition:transform .38s cubic-bezier(.65,0,.35,1)}
+.item-title-text::after{content:'';position:absolute;left:0;right:0;top:55%;height:1.5px;border-radius:2px;background:currentColor;transform:scaleX(0);transform-origin:left center;transition:transform var(--dur-slow) var(--ease-inOut)}
 .item-card.done .item-title{text-decoration:none}
 .item-card.done .item-title-text::after{transform:scaleX(1)}
 .animated-number{font-variant-numeric:tabular-nums}
@@ -101,7 +101,7 @@ button.empty-mark:hover{background:var(--module-ink,#26282b);color:var(--module-
 .achievement-toast.rarity-legendary::after{
   content:'';position:absolute;inset:0;pointer-events:none;
   background:linear-gradient(105deg,transparent 32%,rgba(255,255,255,.34) 48%,rgba(255,157,162,.22) 54%,transparent 68%);
-  transform:translateX(-120%);animation:achievement-shine 1.5s cubic-bezier(.22,1,.36,1) .3s 1 both;
+  transform:translateX(-120%);animation:achievement-shine 1.5s var(--ease-out) var(--dur-base) 1 both;
 }
 @keyframes achievement-shine{to{transform:translateX(120%)}}
 .achievement-toast-more{background:#3a3d40;color:#e8e9ec}

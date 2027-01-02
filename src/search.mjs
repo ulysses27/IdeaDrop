@@ -41,7 +41,19 @@ const ALT={
 
 const indexCache=new Map();
 const CACHE_MAX=8000;
-const INDEX_MAX_CHARS=4000; // 超长正文只索引前 4000 字，避免 20 万字笔记建索引卡住搜索
+export const INDEX_MAX_CHARS=4000; // 拼音索引只建前 4000 字（防 20 万字笔记建索引卡住）；原文子串走全文，见 matchScore
+// 原文全文小写缓存（#10）：长笔记深处关键词可搜；indexOf 便宜，不建拼音索引。
+const rawCache=new Map();
+function rawLower(text){
+ const key=String(text||'');
+ let hit=rawCache.get(key);
+ if(hit===undefined){
+  hit=key.toLowerCase();
+  if(rawCache.size>=CACHE_MAX)rawCache.delete(rawCache.keys().next().value);
+  rawCache.set(key,hit);
+ }
+ return hit;
+}
 // 预计算一条文本的搜索索引：原文小写、全拼串、首字母串、每字拼音区间（供高亮映射）。
 export function searchIndex(text){
   const key=String(text||'').slice(0,INDEX_MAX_CHARS);
@@ -84,9 +96,9 @@ export const pinyinOf=text=>{const ix=searchIndex(text);return {full:ix.full,ini
 
 const isLatinToken=t=>/^[a-z0-9]+$/.test(t);
 // 单 token 对单字段的命中分：0=不命中。标题权重由调用方乘。
-function tokenScore(token,ix){
+function tokenScore(token,ix,raw){
   let best=0;
-  const at=ix.lower.indexOf(token);
+  const at=(raw??ix.lower).indexOf(token); // 原文子串查全文，长笔记深处也可命中（#10）
   if(at===0)best=Math.max(best,100);
   else if(at>0)best=Math.max(best,70);
   if(isLatinToken(token)){
@@ -105,12 +117,12 @@ function tokenScore(token,ix){
 export function matchScore(query,fields){
   const tokens=String(query||'').trim().toLowerCase().split(/\s+/).filter(Boolean);
   if(!tokens.length)return 0;
-  const indexes=(fields||[]).filter(f=>f&&f.text).map(f=>({ix:searchIndex(f.text),weight:f.weight||1}));
+  const indexes=(fields||[]).filter(f=>f&&f.text).map(f=>({ix:searchIndex(f.text),raw:rawLower(f.text),weight:f.weight||1}));
   if(!indexes.length)return -1;
   let total=0;
   for(const token of tokens){
     let best=0;
-    for(const {ix,weight} of indexes)best=Math.max(best,tokenScore(token,ix)*weight);
+    for(const {ix,raw,weight} of indexes)best=Math.max(best,tokenScore(token,ix,raw)*weight);
     if(!best)return -1;
     total+=best;
   }
@@ -123,11 +135,11 @@ export function highlightRanges(text,query){
   const str=String(text||'');
   const tokens=String(query||'').trim().toLowerCase().split(/\s+/).filter(Boolean);
   if(!str||!tokens.length)return [];
-  const ix=searchIndex(str),ranges=[];
+  const ix=searchIndex(str),ranges=[],raw=rawLower(str);
   for(const token of tokens){
     let from=0;
     while(true){
-      const at=ix.lower.indexOf(token,from);
+      const at=raw.indexOf(token,from);
       if(at<0)break;
       ranges.push([at,at+token.length]);from=at+Math.max(1,token.length);
     }

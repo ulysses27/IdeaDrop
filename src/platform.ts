@@ -49,7 +49,7 @@ if(!window.desktop){
   // 恢复备份：校验大小/结构后，文件路径与接口域名默认不授权，由 review 回调逐项确认（无回调时逐项 confirm）。
   restore:async(review?:(risks:any[])=>Promise<Set<string>|null>)=>new Promise(resolve=>{const input=document.createElement('input');input.type='file';input.accept='.json';input.onchange=async()=>{try{
     const file=input.files?.[0];if(!file){resolve(null);return;}
-    if(file.size>MAX_BACKUP_BYTES)throw new Error('备份文件过大（'+(file.size/1048576).toFixed(1)+'MB，上限 64MB），已拒绝恢复');
+    if(file.size>MAX_BACKUP_BYTES)throw new Error('备份文件过大（'+(file.size/1048576).toFixed(1)+'MB，上限 128MB），已拒绝恢复');
     const data=parseBackupText(await file.text(),file.size);
     const risks=collectRestoreRisks(data);
     let approved:Set<string>|null;

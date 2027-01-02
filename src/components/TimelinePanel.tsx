@@ -3,6 +3,10 @@ import {ArrowUpRight,Bot,Check,CheckCheck,CircleDot,Clock,CornerDownLeft,FolderC
 import {AnimatedNumber} from './motionFeel';
 // @ts-ignore 纯逻辑 .mjs，与 domain.mjs 同风格
 import {activityByDay,buildHeatWeeks,groupEventsByDay,streakDays,eventTime,dayGroupLabel} from '../timeline.mjs';
+// @ts-ignore 纯逻辑 .mjs
+import {localDate} from '../domain.mjs';
+// @ts-ignore 纯逻辑 .mjs
+import {timelinePage,TIMELINE_EVENT_BUDGET} from '../perf.mjs';
 
 type Row=Record<string,any>;
 
@@ -16,6 +20,7 @@ function nodeStyle(e:Row){
   case 'review':return{Icon:CheckCheck,color:'#2563eb'};
   case 'flowback':return{Icon:CornerDownLeft,color:'#2563eb'};
   case 'flowback-undo':return{Icon:RotateCcw,color:'#8a8f98'};
+  case 'run-status':return{Icon:Bot,color:'#6d7c00'};
   case 'achievement':return{Icon:Star,color:'#ea580c'};
   case 'memory':return{Icon:Orbit,color:'#7c3aed'};
   case 'project':return{Icon:FolderCheck,color:'#b45309'};
@@ -25,7 +30,8 @@ function nodeStyle(e:Row){
  }
 }
 
-const PAGE_DAYS=14; // 时间轴先渲染最近 14 个有记录的日子，点「显示更早」再展开
+// 审计第三批 #4：时间线按事件数分页（旧实现按天分页，同一天 3000 条也全渲染）。
+// 首屏预算 TIMELINE_EVENT_BUDGET 条事件，「显示更早」每次再扩一个预算，计数显示真实总数。
 
 export default function TimelinePanel({events,selectedDate,todayStr,doneCount,focusMin,reduced,openable,onSelectDate,onOpenEvent,onJumpMemory,onAdd}:{
  events:Row[];selectedDate:string;todayStr:string;doneCount:number;focusMin:number;reduced:boolean;
@@ -36,24 +42,29 @@ export default function TimelinePanel({events,selectedDate,todayStr,doneCount,fo
  const heat=useMemo(()=>buildHeatWeeks(todayStr,counts,26),[todayStr,counts]);
  const groups=useMemo(()=>groupEventsByDay(events,todayStr),[events,todayStr]);
  const streak=useMemo(()=>streakDays(counts,todayStr),[counts,todayStr]);
- const [limit,setLimit]=useState(PAGE_DAYS);
+ const [budget,setBudget]=useState(TIMELINE_EVENT_BUDGET);
  const scrollRef=useRef<HTMLDivElement>(null);
  const selectedIndex=groups.findIndex((g:Row)=>g.date===selectedDate);
- const visible=groups.slice(0,limit);
+ const page=useMemo(()=>timelinePage(groups,budget),[groups,budget]);
+ const visible=page.groups;
+ const visibleDates=new Set(visible.map((g:Row)=>g.date));
+ // 往年今日按本地时区日期比对（#12）：不用 UTC 切片，凌晨事件不错位一天。
  const pastYears=useMemo(()=>events.filter(e=>{
-  const d=String(e.date||'').slice(0,10);
-  return /^\d{4}-\d{2}-\d{2}$/.test(d)&&d.slice(5)===todayStr.slice(5)&&d.slice(0,4)!==todayStr.slice(0,4);
+  const d=localDate(e.date);
+  return !!d&&d.slice(5)===todayStr.slice(5)&&d.slice(0,4)!==todayStr.slice(0,4);
  }),[events,todayStr]);
 
- // 选中日期若在未展开的更早分组里，先扩容再滚动；无记录的日子不滚动（显示空状态）。
+ // 选中日期若不在已渲染预算内，先扩容到能包含它再滚动；无记录的日子不滚动（显示空状态）。
  useEffect(()=>{
-  if(selectedIndex>=limit)setLimit(selectedIndex+PAGE_DAYS);
- },[selectedIndex,limit]);
+  if(selectedIndex<0||visibleDates.has(selectedDate))return;
+  let need=0;for(let i=0;i<=selectedIndex;i++)need+=groups[i].events.length;
+  if(need>budget)setBudget(need);
+ },[selectedIndex,selectedDate,groups,budget]);
  useEffect(()=>{
-  const box=scrollRef.current;if(!box||selectedIndex<0||selectedIndex>=limit)return;
+  const box=scrollRef.current;if(!box||selectedIndex<0||!visibleDates.has(selectedDate))return;
   const el=box.querySelector<HTMLElement>(`[data-tl-date="${selectedDate}"]`);
   if(el)box.scrollTo({top:Math.max(0,box.scrollTop+el.getBoundingClientRect().top-box.getBoundingClientRect().top-6),behavior:reduced?'auto':'smooth'});
- },[selectedDate,selectedIndex,limit,reduced]);
+ },[selectedDate,selectedIndex,budget,reduced]);
 
  const dayWord=selectedDate===todayStr?'今日':'当日';
  return <section className="panel tl-panel">
@@ -106,13 +117,15 @@ export default function TimelinePanel({events,selectedDate,todayStr,doneCount,fo
          </div>;
         })}
        </div>
+       {g.hiddenInDay>0&&<p className="muted tl-hidden-day">这一天还有 {g.hiddenInDay} 条未显示，点下方「显示更早」继续展开。</p>}
       </div>)}
-     {groups.length>limit&&<button type="button" className="tl-more" onClick={()=>setLimit(limit+PAGE_DAYS)}>显示更早的记录</button>}
+     {page.hasMore&&<button type="button" className="tl-more" onClick={()=>setBudget(budget+TIMELINE_EVENT_BUDGET)}>显示更早的记录（已显示 {page.shown} / 共 {page.total} 条）</button>}
     </div>}
 
   {pastYears.length>0&&<div className="tl-past">
    <h3>往年今日</h3>
-   {pastYears.map((e:Row)=><button key={e.id} type="button" className="subtle memory-jump" onClick={()=>onJumpMemory(e)}>{e.title} <Orbit size={13}/></button>)}
+   {pastYears.slice(0,20).map((e:Row)=><button key={e.id} type="button" className="subtle memory-jump" onClick={()=>onJumpMemory(e)}>{e.title} <Orbit size={13}/></button>)}
+   {pastYears.length>20&&<span className="muted">往年今日共 {pastYears.length} 条，已显示前 20 条。</span>}
   </div>}
  </section>;
 }

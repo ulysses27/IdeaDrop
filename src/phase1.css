@@ -83,7 +83,7 @@ mark{background:rgba(241,250,0,.55);color:inherit;border-radius:3px;padding:0 1p
 }
 .theme-dark .onboard kbd,.theme-dark .shortcut-table kbd{background:#2e3138;border-color:#444}
 .onboard-dots{display:flex;gap:6px;margin:18px 0 4px}
-.onboard-dots i{width:8px;height:8px;border-radius:99px;background:#cfd2c4;transition:all .25s}
+.onboard-dots i{width:8px;height:8px;border-radius:99px;background:#cfd2c4;transition:all var(--dur-base)}
 .onboard-dots i.on{width:22px;background:#c9d400}
 .onboard-actions{justify-content:flex-end;flex-wrap:wrap;margin-top:10px}
 .onboard-actions .subtle{margin-right:auto}
@@ -106,3 +106,13 @@ mark{background:rgba(241,250,0,.55);color:inherit;border-radius:3px;padding:0 1p
 .prev-result p{white-space:pre-wrap;max-height:180px;overflow:auto}
 .check{min-height:19px;height:19px;align-self:center}
 .member-badge-main .member-usage{white-space:normal;overflow:visible;text-overflow:clip}
+
+/* 审计第一批：引导暂停恢复 / 已转待办标记 / 素材无文件引导 */
+.onboard-resume{position:fixed;left:22px;bottom:22px;z-index:90;border-radius:999px;padding:10px 18px;background:#171717;color:#fff;border:1px solid #171717;box-shadow:0 10px 28px #24271c33;font-weight:600}
+.onboard-resume:hover{background:#26262b}
+.meta-chip.converted-chip{background:#dcfce7;color:#166534;font-weight:600}
+.app button.icon.is-converted{color:#16a34a}
+.file-capture-note{border:1px dashed #c9cbc0;border-radius:14px;padding:12px 14px;margin:6px 0 10px;display:grid;gap:8px;justify-items:start}
+.file-capture-note p{margin:0}
+.app .modal.capture-modal:has(.file-capture-note){height:min(680px,calc(100vh - 48px))}
+.capture-editing{margin-right:46px}

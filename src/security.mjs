@@ -2,8 +2,13 @@
 // 渲染进程与 Electron 主进程共用同一份规则，避免两边口径不一致。
 import {validateState,createState} from './domain.mjs';
 
-export const MAX_BACKUP_BYTES=64*1024*1024; // 64MB，超限在解析前拒绝
-const MAX_COLLECTION=20000,MAX_DEPTH=32,MAX_NODES=400000,MAX_STRING=2*1024*1024;
+// 审计第三批 #11：恢复上限与应用实际可产生范围对齐。旧上限（单字符串 2M 字/集合 2 万条/
+// 节点 40 万/文件 64MB）低于应用自身产出——一篇长笔记或长期积累的 events 就能让自产备份
+// 恢复被拒。新上限仍防恶意超大备份（文件大小先行拦截），但覆盖正常长期使用量级；
+// events 另有归档剪裁策略（perf.pruneEvents）控制增长，导出前 backupWarnings 预检提示。
+export const MAX_BACKUP_BYTES=128*1024*1024; // 128MB，超限在解析前拒绝
+export const BACKUP_LIMITS={collection:100000,nodes:2000000,string:32*1024*1024,bytes:MAX_BACKUP_BYTES};
+const MAX_COLLECTION=BACKUP_LIMITS.collection,MAX_DEPTH=32,MAX_NODES=BACKUP_LIMITS.nodes,MAX_STRING=BACKUP_LIMITS.string;
 const SECRET_FIELD=/^(api[-_]?key|apikey|authorization|password|passwd|secret|access[-_]?token|refresh[-_]?token|token)$/i;
 const DANGEROUS_KEY=new Set(['__proto__','constructor','prototype']);
 
@@ -67,9 +72,25 @@ function scanValue(value,depth,state){
     scanValue(v,depth+1,state);
   }
 }
+// 导出预检：备份接近/超过恢复上限时提前警告，不让用户导出一份恢复不回来的备份才发现。
+export function backupWarnings(state){
+ const warnings=[];
+ try{
+  const bytes=new TextEncoder().encode(JSON.stringify(state)).length;
+  if(bytes>MAX_BACKUP_BYTES)warnings.push(`备份约 ${(bytes/1048576).toFixed(1)}MB，超过恢复上限 128MB，恢复时会被拒绝；请先精简超大正文或拆分导出。`);
+  else if(bytes>MAX_BACKUP_BYTES*0.8)warnings.push(`备份约 ${(bytes/1048576).toFixed(1)}MB，已接近恢复上限 128MB。`);
+ }catch{warnings.push('备份内容无法序列化预检，请检查数据。');}
+ for(const k of ['items','projects','runs','reviews','events','relations','achievements','focus','favorites','members']){
+  const n=Array.isArray(state?.[k])?state[k].length:0;
+  if(n>MAX_COLLECTION)warnings.push(`${k} 有 ${n} 条，超过恢复上限 ${MAX_COLLECTION} 条，恢复时会被拒绝。`);
+ }
+ const longest=(state?.items||[]).reduce((a,i)=>Math.max(a,String(i?.body||'').length,String(i?.title||'').length),0);
+ if(longest>MAX_STRING)warnings.push(`有单条正文约 ${(longest/1048576).toFixed(1)}M 字，超过恢复上限，恢复时会被拒绝。`);
+ return warnings;
+}
 export function parseBackupText(text,byteLength){
   const bytes=byteLength??new TextEncoder().encode(String(text||'')).length;
-  if(bytes>MAX_BACKUP_BYTES)throw new Error(`备份文件过大（${(bytes/1048576).toFixed(1)}MB，上限 64MB），已拒绝恢复`);
+  if(bytes>MAX_BACKUP_BYTES)throw new Error(`备份文件过大（${(bytes/1048576).toFixed(1)}MB，上限 128MB），已拒绝恢复`);
   let data;try{data=JSON.parse(text);}catch{throw new Error('备份不是有效的 JSON 文件，已拒绝恢复');}
   if(!data||typeof data!=='object'||Array.isArray(data))throw new Error('备份结构无效，已拒绝恢复');
   scanValue(data,0,{nodes:0});

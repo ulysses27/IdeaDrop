@@ -2,7 +2,7 @@ import test from 'node:test';import assert from 'node:assert/strict';import fs f
 const read=p=>fs.readFileSync(new URL('../'+p,import.meta.url),'utf8');
 test('优化8: 关闭按钮可达且形变不闪黄',()=>{
  const d=read('src/components/DialogSurface.tsx'),css=read('src/polish8.css');
- assert.match(d,/setTimeout\(\(\)=>setPhase\('open'\),520\)/);
+ assert.match(d,/setTimeout\(\(\)=>setPhase\('open'\),t\.dur\.xl\*1000\)/);
  assert.match(d,/backgroundColor:panelColor/);assert.doesNotMatch(d,/backgroundColor:source!\.color/);
  assert.match(css,/\.modal \.close\{[^}]*z-index:20;pointer-events:auto/);
  const app=read('src/App.tsx');assert.match(app,/type="button" className="close icon btn-icon" aria-label="关闭弹窗"/);
@@ -21,7 +21,7 @@ test('优化8: 玻璃胶囊/统一尺寸/蓝保存/去小字',()=>{
 test('优化8: 按钮体系与专注圆环',()=>{
  const css=read('src/polish8.css');
  for(const c of ['btn-primary','btn-secondary','btn-outline','btn-text','btn-danger','btn-ghost','btn-icon','btn-pill','btn-group','btn-split','btn-fab'])assert.match(css,new RegExp('\\.'+c));
- assert.match(css,/button:active:not\(:disabled\)\{transform:translateY\(0\) scale\(\.96\)\}/);
+ assert.match(css,/button(?::not\([^)]+\))+:active:not\(:disabled\)\{transform:translateY\(0\) scale\(\.96\)\}/); // #29 全局规则带豁免限定
  assert.match(css,/\.timer-ring\{[^}]*border-radius:50%/);
  assert.match(css,/focus-card\.is-active \.focus-hide\{display:none!important\}/);
 });

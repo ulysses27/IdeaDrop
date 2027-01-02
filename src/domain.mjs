@@ -123,9 +123,14 @@ export function groupTodos(items,todayStr){
  byId.done.items.sort((a,b)=>String(b.completedAt||b.updated||'').localeCompare(String(a.completedAt||a.updated||'')));
  return groups;
 }
-// 子任务进度：subtasks 每行一项，subDone 为 {行号:true}；无子任务返回 null（卡片不显示）。
+// 子任务行解析统一口径（审计第二批 #16）：trim 后非空行才是子任务，
+// 卡片进度、详情勾选、成就计数共用同一解析，空白行不再让勾选与进度错位。
+export function subtaskLines(item){
+ return String(item?.subtasks||'').split('\n').map(s=>s.trim()).filter(Boolean);
+}
+// 子任务进度：subDone 为 {行号:true}（行号按 subtaskLines 口径）；无子任务返回 null（卡片不显示）。
 export function subtaskProgress(item){
- const lines=String(item?.subtasks||'').split('\n').map(s=>s.trim()).filter(Boolean);
+ const lines=subtaskLines(item);
  if(!lines.length)return null;
  const done=lines.filter((_,idx)=>!!item?.subDone?.[idx]).length;
  return {done,total:lines.length};
@@ -227,7 +232,7 @@ export function reviewRun(state, runId, decision, comment) {
   if(!['accepted','rework'].includes(decision)) throw new Error('审核决定无效');
   if(decision==='rework'&&!comment.trim()) throw new Error('请填写返工意见');
   const now=new Date().toISOString();
-  r.status=decision;
+  r.status=decision;r.reviewComment=comment||'';delete r.resultDraft;
   n.reviews.push({id:uid(),runId,decision,comment,date:now});
   n.events.push({id:uid(),title:`${decision==='accepted'?'审核通过':'要求返工'}：${r.title}`,type:'review',date:now,sourceId:r.sourceId});
   if(decision==='rework'){
@@ -241,15 +246,137 @@ export function reviewRun(state, runId, decision, comment) {
   }
   return n;
 }
+// 深校验 + 归一化（审计第一批 #2）：结构性损坏（集合不是数组/id 重复/schema 不符）仍拒绝；
+// 字段类型错乱（旧备份/手改备份常见）就地归一化为安全默认值，不让渲染层因类型崩溃白屏。
+const asStr=(v,fallback='')=>typeof v==='string'?v:fallback;
+const asBool=(v,fallback=false)=>typeof v==='boolean'?v:fallback;
+const asNum=(v,fallback=0)=>Number.isFinite(Number(v))&&v!==null&&v!==''&&typeof v!=='object'?Number(v):fallback;
+const asStrList=v=>Array.isArray(v)?[...new Set(v.filter(x=>typeof x==='string'))]
+  :(typeof v==='string'&&v?[v]:[]);
+function normalizeSettings(settings,achievements){
+  // 只修正「存在但类型错」的字段，不注入缺失的可选字段：同步哈希对本地/远端须算出同一结果，
+  // 归一化若凭空加字段，远端读回哈希会与本地不一致而误判更新。缺失字段由 App 加载时合并默认值。
+  const d=createState().settings;
+  const st=settings&&typeof settings==='object'&&!Array.isArray(settings)?settings:{};
+  st.widgets=asStrList(st.widgets).filter(w=>d.widgets.includes(w));
+  if(!st.widgets.length)st.widgets=[...d.widgets];
+  st.hidden=asStrList(st.hidden).filter(w=>d.widgets.includes(w));
+  // 置顶精选只保留已解锁的 key：字符串形态先包成数组，未解锁/不存在的直接剔除（成就墙不再读 undefined.date）。
+  const unlocked=new Set((achievements||[]).map(a=>a?.key).filter(k=>typeof k==='string'));
+  st.featuredAchievements=asStrList(st.featuredAchievements).filter(k=>unlocked.has(k));
+  for(const k of ['reduced','pet','island','achievementSound','onboarded'])
+    if(st[k]!==undefined)st[k]=asBool(st[k],d[k]);
+  for(const k of ['accent','petSkin','universeBg','nav','activeSpace','view','memory','petColor','quickHotkey','lastBackupAt','backupSnoozeUntil','theme','islandTheme'])
+    if(st[k]!==undefined&&typeof st[k]!=='string')st[k]=d[k]??'';
+  if(st.ratio!==undefined)st.ratio=Math.min(75,Math.max(25,asNum(st.ratio,d.ratio)));
+  if(st.retention!==undefined)st.retention=Math.min(3650,Math.max(0,Math.round(asNum(st.retention,d.retention))));
+  if(st.paletteOpens!==undefined)st.paletteOpens=Math.max(0,Math.round(asNum(st.paletteOpens,0)));
+  if(st.homeLayoutVersion!==undefined)st.homeLayoutVersion=asNum(st.homeLayoutVersion,0);
+  if(st.spacePages!==undefined){
+    if(!st.spacePages||typeof st.spacePages!=='object'||Array.isArray(st.spacePages))st.spacePages={};
+    for(const k of Object.keys(st.spacePages))if(typeof st.spacePages[k]!=='string')delete st.spacePages[k];
+  }
+  if(st.sizes!==undefined){
+    if(!st.sizes||typeof st.sizes!=='object'||Array.isArray(st.sizes))st.sizes={};
+    for(const k of Object.keys(st.sizes)){const n=asNum(st.sizes[k],NaN);if(Number.isFinite(n)&&n>0)st.sizes[k]=n;else delete st.sizes[k];}
+  }
+  if(st.notifiedKeys!==undefined)st.notifiedKeys=asStrList(st.notifiedKeys);
+  for(const k of ['sync','mcp','notify'])
+    if(st[k]!==undefined&&(!st[k]||typeof st[k]!=='object'||Array.isArray(st[k])))st[k]=structuredClone(d[k]);
+  if(st.mcp&&st.mcp.servers!==undefined&&!Array.isArray(st.mcp.servers))st.mcp.servers=[];
+  return st;
+}
+const ITEM_STRING_FIELDS=['title','body','projectId','tags','date','priority','subtasks','repeat','memoryDate','path','created','updated','deleted','sourceIdeaId','convertedTodoId','convertedAt','reviewDate','sourceRunId','sourceItemId','memberId','repeatParentId','completedAt'];
 export function validateState(value) {
-  if(!value||value.schema!==1) throw new Error('备份版本不受支持');
+  if(!value||typeof value!=='object'||value.schema!==1) throw new Error('备份版本不受支持');
   for(const k of ['items','projects','runs','reviews','events','relations','achievements','focus','favorites','members']) {
-    if(!Array.isArray(value[k])||value[k].some(x=>!x||typeof x!=='object'||typeof x.id!=='string')) throw new Error('备份数据格式错误：'+k);
+    if(!Array.isArray(value[k])||value[k].some(x=>!x||typeof x!=='object'||Array.isArray(x)||typeof x.id!=='string')) throw new Error('备份数据格式错误：'+k);
     if(new Set(value[k].map(x=>x.id)).size!==value[k].length) throw new Error('备份中有重复编号');
   }
-  if(!value.settings||!Array.isArray(value.settings.widgets)||!Array.isArray(value.settings.hidden)) throw new Error('备份设置格式错误');
-  for(const i of value.items) if(typeof i.title!=='string'||typeof i.kind!=='string') throw new Error('备份内容格式错误');
+  if(!Array.isArray(value.toolLog))value.toolLog=[];
+  for(const i of value.items){
+    if(!['todo','idea','note','file'].includes(i.kind))i.kind='idea';
+    for(const f of ITEM_STRING_FIELDS)if(i[f]!==undefined&&typeof i[f]!=='string')i[f]='';
+    if(typeof i.title!=='string')i.title='';
+    for(const f of ['done','memory','everCompleted'])if(i[f]!==undefined)i[f]=asBool(i[f]);
+    if(i.subDone!==undefined&&(!i.subDone||typeof i.subDone!=='object'||Array.isArray(i.subDone)))delete i.subDone;
+    if(i.blocks!==undefined&&!Array.isArray(i.blocks))delete i.blocks;
+    if(i.size!==undefined)i.size=asNum(i.size,0);
+    if(i.projectIds!==undefined)i.projectIds=asStrList(i.projectIds); // 回流笔记多归属（#21）
+  }
+  for(const p of value.projects){for(const f of ['title','body','date'])if(p[f]!==undefined)p[f]=asStr(p[f]);if(p.archived!==undefined)p.archived=asBool(p.archived);}
+  for(const r of value.runs){
+    for(const f of ['group','sourceId','memberId','title','input','instruction','status','result','resultDraft','reviewComment','error','errorAt','created','parentId','previousResult'])
+      if(r[f]!==undefined&&typeof r[f]!=='string')r[f]='';
+    if(r.attachments!==undefined)r.attachments=Array.isArray(r.attachments)?r.attachments.filter(x=>typeof x==='string'):[];
+    if(r.flowbacks!==undefined&&!Array.isArray(r.flowbacks))r.flowbacks=[];
+    if(r.attempt!==undefined)r.attempt=Math.max(1,Math.round(asNum(r.attempt,1)));
+  }
+  for(const r of value.reviews)for(const f of ['runId','decision','comment','date'])if(r[f]!==undefined)r[f]=asStr(r[f]);
+  for(const e of value.events){for(const f of ['title','type','date'])if(e[f]!==undefined)e[f]=asStr(e[f]);if(e.sourceId!==undefined&&typeof e.sourceId!=='string')delete e.sourceId;}
+  for(const r of value.relations)for(const f of ['from','to','label'])if(r[f]!==undefined)r[f]=asStr(r[f],f==='label'?'参考':'');
+  for(const a of value.achievements)for(const f of ['key','title','date'])if(a[f]!==undefined)a[f]=asStr(a[f]);
+  for(const f of value.focus){if(f.taskId!==undefined)f.taskId=asStr(f.taskId);if(f.seconds!==undefined)f.seconds=Math.max(0,asNum(f.seconds,0));if(f.date!==undefined)f.date=asStr(f.date);}
+  for(const f of value.favorites)for(const k of ['title','url','page'])if(f[k]!==undefined)f[k]=asStr(f[k]);
+  for(const m of value.members){
+    if(m.name!==undefined)m.name=asStr(m.name,m.id);
+    for(const f of ['color','path','role'])if(m[f]!==undefined)m[f]=asStr(m[f],f==='color'?'#b9c5de':'');
+    if(m.skills!==undefined)m.skills=Array.isArray(m.skills)?m.skills.filter(x=>typeof x==='string'):[];
+    if(m.api!==undefined&&(!m.api||typeof m.api!=='object'||Array.isArray(m.api)))delete m.api;
+    if(m.capabilities!==undefined&&(!m.capabilities||typeof m.capabilities!=='object'))delete m.capabilities;
+  }
+  value.settings=normalizeSettings(value.settings,value.achievements);
   return value;
+}
+
+// ---- 审计第一批：每日复盘同日覆盖（#17）/ 想法转待办防重（#18）/ AI 回传草稿（#3）----
+export function findDailyReview(items,date){
+  return (items||[]).find(i=>i&&!i.deleted&&i.kind==='note'&&
+    (i.reviewDate===date||(i.title===date+' 每日复盘'&&String(i.tags||'').split(/[\s,，、;；]+/).includes('复盘'))))||null;
+}
+export function upsertDailyReview(state,options={}){
+  const {date,body,now=new Date().toISOString(),id}=options;
+  const n=structuredClone(state),existing=findDailyReview(n.items,date);
+  if(existing){
+    existing.body=body;existing.memory=true;existing.date=date;existing.reviewDate=date;
+    if(!String(existing.tags||'').split(/[\s,，、;；]+/).includes('复盘'))existing.tags=[existing.tags,'复盘'].filter(Boolean).join(' ');
+    existing.updated=now;
+    n.events.push({id:uid(),title:'更新每日复盘',type:'review-note',date:now,sourceId:existing.id});
+    return {state:n,created:false,itemId:existing.id};
+  }
+  const itemId=id||uid();
+  n.items.push({id:itemId,kind:'note',title:date+' 每日复盘',body,projectId:'',tags:'复盘',date,memory:true,reviewDate:date,created:now,updated:now});
+  n.events.push({id:uid(),title:'保存每日复盘',type:'review-note',date:now,sourceId:itemId});
+  return {state:n,created:true,itemId};
+}
+export function convertedTodoOf(items,ideaId){
+  return (items||[]).find(i=>i&&!i.deleted&&i.kind==='todo'&&i.sourceIdeaId===ideaId)||null;
+}
+export function convertIdeaToTodo(state,itemId,options={}){
+  const {now=new Date().toISOString(),date}=options;
+  const n=structuredClone(state),item=n.items.find(i=>i.id===itemId&&!i.deleted);
+  if(!item||!['idea','note'].includes(item.kind))throw new Error('找不到要转成待办的内容');
+  const existing=convertedTodoOf(n.items,itemId);
+  if(existing)return {state:n,created:false,todoId:existing.id};
+  // 子任务：优先带原有子任务；没有则从正文清单行（- [ ] / - / *）提取，不把整段正文塞成子任务。
+  let subtasks=String(item.subtasks||'').trim();
+  if(!subtasks)subtasks=String(item.body||'').split('\n')
+    .map(line=>line.match(/^\s*(?:[-*+]\s+\[[ xX]\]\s*|[-*+]\s+)(.+)$/)?.[1]?.trim()).filter(Boolean).join('\n');
+  const id=uid();
+  n.items.push({id,kind:'todo',title:item.title,body:item.body||'',projectId:item.projectId||'',tags:item.tags||'',
+    date:date||today(),priority:['紧急','重要','普通'].includes(item.priority)?item.priority:'普通',
+    subtasks,repeat:'无',memory:false,created:now,updated:now,sourceIdeaId:item.id});
+  item.convertedTodoId=id;item.convertedAt=now;
+  if(!n.relations.some(r=>r.from===item.id&&r.to===id))n.relations.push({id:uid(),from:item.id,to:id,label:'转为待办'});
+  n.events.push({id:uid(),title:'想法转待办：'+item.title,type:'todo',date:now,sourceId:id});
+  return {state:n,created:true,todoId:id};
+}
+// 回传草稿防抖落盘的纯逻辑：只写草稿字段，不动已保存结果与状态。
+export function applyRunDraft(state,runId,result,comment){
+  const n=structuredClone(state),r=n.runs.find(r=>r.id===runId);
+  if(!r)return n;
+  r.resultDraft=String(result??'');r.reviewComment=String(comment??'');
+  return n;
 }
 
 // ---- AI 闭环：结果回流 / 员工成长 / 失败记录（纯函数，可单测） ----
@@ -270,16 +397,28 @@ export function flowbackRun(state,runId,mode,options={}){
     source.body=mode==='append'?(source.body||'')+suffix:r.result.trim();delete source.blocks; // body 已变，旧块作废，下次打开按 body 重新迁移，避免详情/导出仍显示旧内容
     source.updated=now;record.appliedBody=source.body;
   }else{
-    let projectId=source?.projectId||'';
-    if(mode==='project'){
-      if(!options.projectId||!n.projects.some(p=>p.id===options.projectId))throw new Error('请选择要归入的项目');
-      projectId=options.projectId;
+    // #21 多选组合只落一份笔记：存笔记/加入记忆/归入项目共用同一条回流笔记，
+    // 记忆用 memory 标记、项目用 projectIds 多归属（projectId 保留为主归属），不再产生多份同名拷贝。
+    if(mode==='project'&&(!options.projectId||!n.projects.some(p=>p.id===options.projectId)))
+      throw new Error('请选择要归入的项目');
+    const sharedRecord=r.flowbacks.find(f=>!f.undone&&['note','memory','project'].includes(f.mode)
+      &&n.items.some(i=>i.id===f.itemId&&!i.deleted));
+    let item=sharedRecord?n.items.find(i=>i.id===sharedRecord.itemId):null;
+    if(!item){
+      item={id:uid(),kind:'note',title:(options.title||r.title+' · AI 结果').slice(0,80),body:r.result.trim(),
+        projectId:source?.projectId||'',projectIds:source?.projectId?[source.projectId]:[],
+        tags:'AI结果',date:today(),priority:'普通',subtasks:'',repeat:'无',
+        memory:false,created:now,updated:now,sourceRunId:r.id,sourceItemId:r.sourceId||'',memberId:r.memberId};
+      n.items.push(item);record.createdItem=true;
+      if(source){const rel={id:uid(),from:source.id,to:item.id,label:'AI 结果'};n.relations.push(rel);record.relationId=rel.id;}
     }
-    const item={id:uid(),kind:'note',title:(options.title||r.title+' · AI 结果').slice(0,80),body:r.result.trim(),
-      projectId,tags:'AI结果',date:today(),priority:'普通',subtasks:'',repeat:'无',
-      memory:mode==='memory',created:now,updated:now,sourceRunId:r.id,sourceItemId:r.sourceId||'',memberId:r.memberId};
-    n.items.push(item);record.itemId=item.id;
-    if(source){const rel={id:uid(),from:source.id,to:item.id,label:'AI 结果'};n.relations.push(rel);record.relationId=rel.id;}
+    if(mode==='memory')item.memory=true;
+    if(mode==='project'){
+      record.projectId=options.projectId;
+      item.projectIds=[...new Set([...(item.projectIds||[]),...(item.projectId?[item.projectId]:[]),options.projectId])];
+      if(!item.projectId)item.projectId=options.projectId;
+    }
+    item.updated=now;record.itemId=item.id;
   }
   r.flowbacks.push(record);
   n.events.push({id:uid(),type:'flowback',title:`结果回流（${FLOWBACK_MODES[mode]}）：${r.title}`,date:now,sourceId:record.itemId});
@@ -295,9 +434,25 @@ export function undoFlowback(state,runId,flowbackId){
     if((item.body||'')!==record.appliedBody)throw new Error('原文在回流后已被修改，为避免覆盖新内容，请手动处理');
     item.body=record.prevBody;delete item.blocks;item.updated=new Date().toISOString();
   }else if(item&&!item.deleted){
-    item.deleted=new Date().toISOString(); // 软删除，可在回收站恢复
+    // #21 共享笔记：还有其他未撤销回流指向同一条时，只摘掉本方式的归属/标记，不删整条。
+    const others=r.flowbacks.filter(f=>f.id!==record.id&&!f.undone&&f.itemId===record.itemId
+      &&['note','memory','project'].includes(f.mode));
+    if(!others.length){
+      item.deleted=new Date().toISOString(); // 软删除，可在回收站恢复
+    }else{
+      if(record.mode==='memory'&&!others.some(f=>f.mode==='memory'))item.memory=false;
+      if(record.mode==='project'&&record.projectId){
+        item.projectIds=(item.projectIds||[]).filter(id=>id!==record.projectId);
+        if(item.projectId===record.projectId)item.projectId=item.projectIds[0]||'';
+      }
+      item.updated=new Date().toISOString();
+    }
   }
-  if(record.relationId)n.relations=n.relations.filter(rel=>rel.id!==record.relationId);
+  if(record.relationId){
+    // 关系只在共享笔记被整体撤销时移除；还有其他回流引用时保留关联。
+    const stillUsed=r.flowbacks.some(f=>f.id!==record.id&&!f.undone&&f.itemId===record.itemId);
+    if(!stillUsed)n.relations=n.relations.filter(rel=>rel.id!==record.relationId);
+  }
   record.undone=true;record.undoneAt=new Date().toISOString();
   n.events.push({id:uid(),type:'flowback-undo',title:`撤销回流（${FLOWBACK_MODES[record.mode]}）：${r.title}`,date:record.undoneAt,sourceId:record.itemId});
   return n;
@@ -507,4 +662,155 @@ export function motionLabTarget(href){
     return {ok:true,url:new URL('motion-lab.html',url.href).href,message:''};
   }
   return {ok:false,url:'',message:'动效台未打进正式安装包（依赖源码目录）。请在源码目录运行 npm run motion-lab 打开；开发服务下也可从应用内入口直接打开。'};
+}
+
+
+// ---- 审计第二批：闭环与搜索（#19/#20/#21/#8/#9/#14/#24/#25 与顺手小项）纯逻辑 ----
+// #19 源内容 AI 状态：按 runs 派生徽标。优先级 待审核 > 已发送/待交接/阻塞 > 需返工 > 已通过。
+export const AI_STATUS_LABELS={prepared:'已交 AI·待交接',sent:'已交 AI·等待结果',review:'已交 AI·待审核',
+ accepted:'AI 已通过',rework:'AI 需返工',blocked:'AI 执行阻塞'};
+const AI_STATUS_PRIORITY=['review','sent','prepared','blocked','rework','accepted'];
+export function aiStatusOfItem(state,itemId){
+ const runs=(state?.runs||[]).filter(r=>r&&r.sourceId===itemId);
+ if(!runs.length)return null;
+ const status=AI_STATUS_PRIORITY.find(st=>runs.some(r=>r.status===st))||runs.at(-1).status;
+ return {status,label:AI_STATUS_LABELS[status]||('已交 AI·'+status),count:runs.length,
+  active:runs.filter(r=>['prepared','sent','review','blocked'].includes(r.status)).length};
+}
+// #19 重复派活：同一源内容对同一成员已有进行中任务（待交接/已发送/待审核/阻塞）即视为重复。
+export function duplicateDispatches(state,sourceId,memberIds){
+ const targets=new Set(memberIds||[]);
+ return (state?.runs||[]).filter(r=>r&&r.sourceId===sourceId&&targets.has(r.memberId)
+  &&['prepared','sent','review','blocked'].includes(r.status));
+}
+// #20 看板拖拽状态校验：返回 {ok,needsConfirm,reason}。已通过只能经审核、需返工只能经审核意见，
+// 拖拽不许绕过；退回类跳转需确认；已回流的已通过任务不许拖回（先撤销回流）。
+export function runStatusTransition(run,to){
+ if(!run||!AI_STATUS_LABELS[to])return {ok:false,reason:'状态无效'};
+ const from=run.status;
+ if(from===to)return {ok:true,noop:true};
+ if(to==='accepted')return {ok:false,reason:'请打开结果并审核通过，不能直接拖到已通过'};
+ if(to==='rework')return {ok:false,reason:'需返工请打开任务填写返工意见，系统会生成返工任务'};
+ if(to==='review'&&!String(run.result||'').trim())return {ok:false,reason:'请先回传结果，再移到待审核'};
+ if(from==='accepted'){
+  if((run.flowbacks||[]).some(f=>!f.undone))return {ok:false,reason:'结果已回流，先撤销回流才能改状态'};
+  return {ok:true,needsConfirm:true,reason:'把已通过任务退回「'+AI_STATUS_LABELS[to].replace('已交 AI·','')+'」'};
+ }
+ if(from==='rework')return {ok:true,needsConfirm:true,reason:'这是已要求返工的旧任务，确定重新交接它吗'};
+ if(from==='review'&&['prepared','sent'].includes(to))
+  return {ok:true,needsConfirm:true,reason:'结果已回传待审核，退回后需重新走审核'};
+ if(to==='blocked')return {ok:true,needsConfirm:true,reason:'手动把任务标为阻塞'};
+ return {ok:true};
+}
+export function moveRunStatus(state,runId,to,now=new Date().toISOString()){
+ const n=structuredClone(state),r=n.runs.find(x=>x.id===runId);
+ if(!r)throw new Error('找不到这个 AI 任务');
+ const check=runStatusTransition(r,to);
+ if(!check.ok)throw new Error(check.reason);
+ if(check.noop)return n;
+ const from=r.status;r.status=to;
+ n.events.push({id:uid(),type:'run-status',
+  title:`AI 任务状态：${AI_STATUS_LABELS[from]||from} → ${AI_STATUS_LABELS[to]||to}：${r.title}`,
+  date:now,sourceId:r.sourceId});
+ return n;
+}
+// #21 项目归属判定：主归属 projectId + 回流多归属 projectIds 都算属于该项目。
+export function itemInProject(item,projectId){
+ return !!item&&!!projectId&&(item.projectId===projectId
+  ||(Array.isArray(item.projectIds)&&item.projectIds.includes(projectId)));
+}
+export function projectItemCount(items,projectId){
+ return (items||[]).filter(i=>i&&!i.deleted&&itemInProject(i,projectId)).length;
+}
+// #8 搜索口径：哪些页真过滤、哪些页搜索不适用（横幅文案与实际一致）。
+export const SEARCH_FILTER_PAGES=['home','tasks','ideas','projects','files'];
+export function searchScope(page){
+ return SEARCH_FILTER_PAGES.includes(page)
+  ?{filters:true,note:'当前页原地过滤'}
+  :{filters:false,note:'本页不按搜索过滤，可在全部内容中搜索'};
+}
+// #9 首页「最近留下的」：搜索时取相关度前 5（filtered 已按相关度降序）；
+// 无搜索时按创建时间新→旧取 5（旧数据无 created 时保持插入序尾部）。
+export function recentItems(filtered,query,limit=5){
+ const list=Array.isArray(filtered)?filtered:[];
+ if(String(query||'').trim())return list.slice(0,limit);
+ return [...list].sort((a,b)=>String(b?.created||'').localeCompare(String(a?.created||''))).slice(0,limit);
+}
+// #14 专注分钟统一口径：秒数汇总后四舍五入到分钟；有专注但不足 30 秒显示「<1 分钟」语义值 0，
+// 时间线事件、复盘、任务卡、项目卡、日历共用，避免一处 1 分钟一处 0 分钟。
+export function focusMinutes(seconds){
+ const s=Math.max(0,Number(seconds)||0);
+ return Math.round(s/60);
+}
+export function focusMinutesLabel(seconds){
+ const s=Math.max(0,Number(seconds)||0);
+ if(s<=0)return '';
+ const m=focusMinutes(s);
+ return m>0?('专注 '+m+' 分钟'):'专注不足 1 分钟';
+}
+export function focusSecondsOn(focus,dateStr){
+ return (focus||[]).filter(f=>f&&localDate(f.date)===dateStr)
+  .reduce((a,f)=>a+(Number(f.seconds)||0),0);
+}
+// #24 删除成员/项目/常用入口：项目删除只解除关联不删内容；成员删除保留历史 runs（名字快照进 run）。
+export function deleteMember(state,memberId){
+ const n=structuredClone(state),m=n.members.find(x=>x.id===memberId);
+ if(!m)throw new Error('找不到这个 AI 成员');
+ for(const r of n.runs)if(r.memberId===memberId&&!r.memberName)r.memberName=m.name;
+ n.members=n.members.filter(x=>x.id!==memberId);
+ n.events.push({id:uid(),type:'member',title:'删除 AI 成员：'+m.name,date:new Date().toISOString()});
+ return n;
+}
+export function deleteProject(state,projectId){
+ const n=structuredClone(state),p=n.projects.find(x=>x.id===projectId);
+ if(!p)throw new Error('找不到这个项目');
+ let unlinked=0;
+ for(const i of n.items){
+  let touched=false;
+  if(i.projectId===projectId){i.projectId='';touched=true;}
+  if(Array.isArray(i.projectIds)&&i.projectIds.includes(projectId)){
+   i.projectIds=i.projectIds.filter(id=>id!==projectId);touched=true;
+   if(!i.projectId&&i.projectIds.length)i.projectId=i.projectIds[0];
+  }
+  if(touched)unlinked++;
+ }
+ n.projects=n.projects.filter(x=>x.id!==projectId);
+ n.events.push({id:uid(),type:'project',title:'删除项目：'+p.title+'（'+unlinked+' 条内容解除关联，内容保留）',date:new Date().toISOString()});
+ return {state:n,unlinked};
+}
+export function deleteFavorite(state,favoriteId){
+ const n=structuredClone(state),f=n.favorites.find(x=>x.id===favoriteId);
+ if(!f)throw new Error('找不到这个常用入口');
+ n.favorites=n.favorites.filter(x=>x.id!==favoriteId);
+ return n;
+}
+// 顺手小项：素材多选清理（只留现存未删素材）+ 筛选指向已删项目时回退全部。
+export function pruneSelectedFiles(selected,items){
+ const alive=new Set((items||[]).filter(i=>i&&!i.deleted&&i.kind==='file').map(i=>i.id));
+ return [...new Set(selected||[])].filter(id=>alive.has(id));
+}
+export function resolveFileFilter(filter,projects){
+ if(typeof filter==='string'&&filter.startsWith('project:')){
+  const id=filter.slice('project:'.length);
+  if(!(projects||[]).some(p=>p&&p.id===id))return 'all';
+ }
+ return filter||'all';
+}
+// 顺手小项：Toast 撤销保护——带 action 的 toast 不被新消息挤掉（队列上限内优先保留）。
+export function pushToast(queue,toast,cap=6){
+ const next=[...(queue||[]),toast];
+ if(next.length<=cap)return next;
+ const overflow=next.length-cap;
+ let dropped=0;
+ const kept=next.filter(t=>{
+  if(dropped<overflow&&!t.actionLabel&&t.id!==toast.id){dropped++;return false;}
+  return true;
+ });
+ // 全是带 action 时仍须有界：从最旧的非新 toast 开始丢。
+ while(kept.length>cap){
+  const idx=kept.findIndex(t=>t.id!==toast.id);
+  if(idx<0)break;
+  kept.splice(idx,1);
+ }
+ return kept;
 }
